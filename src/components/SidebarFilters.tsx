@@ -9,6 +9,7 @@ import Radio from "@/shared/Radio/Radio";
 import MySwitch from "@/components/MySwitch";
 import { SORT_OPTIONS } from "@/lib/filters/constants";
 import { facetLabel } from "@/lib/filters/facets";
+import { colorSwatch } from "@/lib/products/color-swatch";
 import { useFilterParams } from "@/hooks/useFilterParams";
 import type { FilterCategoryOption } from "@/components/TabFilters";
 
@@ -42,7 +43,10 @@ const SidebarFilters = ({
   const PRICE_RANGE = useMemo<[number, number]>(() => [priceMin, priceMax], [priceMin, priceMax]);
   const hasPrice = Boolean(priceRange && priceRange[1] > priceRange[0]);
   const DATA_categories = categories.map((c) => ({ name: c.name }));
-  const DATA_colors = availableColors.map((name) => ({ name, label: facetLabel(name) }));
+  const DATA_colors = availableColors.map((name) => {
+    const s = colorSwatch(name);
+    return { name, label: s.name || facetLabel(name), hex: s.hex };
+  });
   const DATA_sizes = availableSizes.map((name) => ({ name, label: facetLabel(name) }));
   const DATA_sortOrderRadios = SORT_OPTIONS;
 
@@ -157,16 +161,24 @@ const SidebarFilters = ({
         <h3 className="font-bold text-xs uppercase tracking-wider text-slate-400">Colors</h3>
         <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
           {DATA_colors.map((item) => (
-            <Checkbox
-              key={item.name}
-              id={`color-filter-${item.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
-              sizeClassName="w-4 h-4 rounded"
-              labelClassName="text-xs font-semibold text-slate-700 dark:text-slate-300"
-              name={item.name}
-              label={(item as { label?: string }).label ?? item.name}
-              checked={colorsState.includes(item.name)}
-              onChange={(checked) => handleChangeColors(checked, item.name)}
-            />
+            <div key={item.name} className="flex items-center justify-between group">
+              <Checkbox
+                id={`color-filter-${item.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
+                sizeClassName="w-4 h-4 rounded"
+                labelClassName="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                name={item.name}
+                label={item.label}
+                checked={colorsState.includes(item.name)}
+                onChange={(checked) => handleChangeColors(checked, item.name)}
+              />
+              {item.hex && (
+                <span
+                  className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-600 shadow-2xs shrink-0"
+                  style={{ backgroundColor: item.hex }}
+                  title={item.label}
+                />
+              )}
+            </div>
           ))}
         </div>
       </div>

@@ -24,7 +24,7 @@ const SectionPromo1: FC<SectionPromo1Props> = ({ className = "", banner }) => {
   const bannerImg = (banner as any)?.imageDesktop || (banner as any)?.image ? safeImageSrc((banner as any).imageDesktop || (banner as any).image) : null;
   const mobileImg = (banner as any)?.imageMobile ? safeImageSrc((banner as any).imageMobile) : null;
   const bgPosClass = getObjectPositionClass((banner as any)?.backgroundPosition);
-  if (!heading && !bannerImg) return null;
+  if (!bannerImg || !heading) return null;
 
   return (
     <div

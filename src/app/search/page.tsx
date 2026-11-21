@@ -115,7 +115,7 @@ const PageSearch = async ({ searchParams }: { searchParams: RawSearchParams }) =
             <SectionSliderCollections data={featured} />
           </>
         )}
-        {promoBanner && (
+        {promoBanner && (promoBanner.imageDesktop || (promoBanner as any).image) && (
           <>
             <hr className="border-slate-200 dark:border-slate-700" />
             <SectionPromo1 banner={promoBanner} />

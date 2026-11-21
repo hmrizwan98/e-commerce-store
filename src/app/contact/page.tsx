@@ -158,7 +158,7 @@ const PageContact = async () => {
       </div>
 
       {/* Real Merchant Promo (Only when configured and non-sample) */}
-      {showPromo && promoBanner && (
+      {showPromo && promoBanner && (promoBanner.imageDesktop || (promoBanner as any).image) && (
         <div className="container mt-12 mb-20">
           <div className="relative py-12 lg:py-16">
             <BackgroundSection />

@@ -14,6 +14,7 @@ import MySwitch from "@/components/MySwitch";
 import { SORT_OPTIONS } from "@/lib/filters/constants";
 import { useFormatMoney } from "@/lib/currency/CurrencyContext";
 import { facetLabel } from "@/lib/filters/facets";
+import { colorSwatch } from "@/lib/products/color-swatch";
 import { useFilterParams } from "@/hooks/useFilterParams";
 
 export interface FilterCategoryOption {
@@ -39,7 +40,10 @@ const TabFilters = ({ categories = [], showSorting = true, colors = [], sizes = 
   const formatMoney = useFormatMoney();
   const PRICE_RANGE: [number, number] = priceRange ?? [0, 0];
   const hasPrice = Boolean(priceRange && priceRange[1] > priceRange[0]);
-  const DATA_colors = colors.map((name) => ({ name, label: facetLabel(name) }));
+  const DATA_colors = colors.map((name) => {
+    const s = colorSwatch(name);
+    return { name, label: s.name || facetLabel(name), hex: s.hex };
+  });
   const DATA_sizes = sizes.map((name) => ({ name, label: facetLabel(name) }));
   const { filters, applyFilters, clearAll } = useFilterParams();
   // Category filter values round-trip through the URL as category *names*
@@ -490,17 +494,24 @@ const TabFilters = ({ categories = [], showSorting = true, colors = [], sizes = 
             >
               <Popover.Panel className="absolute z-40 w-screen max-w-sm px-4 mt-3 left-0 sm:px-0 lg:max-w-sm">
                 <div className="overflow-hidden rounded-2xl shadow-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700">
-                  <div className="relative flex flex-col px-5 py-6 space-y-5">
+                  <div className="relative flex flex-col px-5 py-6 space-y-4 max-h-72 overflow-y-auto">
                     {DATA_colors.map((item) => (
-                      <div key={item.name} className="">
+                      <div key={item.name} className="flex items-center justify-between group">
                         <Checkbox
                           name={item.name}
-                          label={(item as { label?: string }).label ?? item.name}
+                          label={item.label}
                           defaultChecked={colorsState.includes(item.name)}
                           onChange={(checked) =>
                             handleChangeColors(checked, item.name)
                           }
                         />
+                        {item.hex && (
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-600 shadow-2xs shrink-0"
+                            style={{ backgroundColor: item.hex }}
+                            title={item.label}
+                          />
+                        )}
                       </div>
                     ))}
                   </div>

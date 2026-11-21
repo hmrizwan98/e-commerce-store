@@ -26,10 +26,15 @@ const DiscoverMoreSlider: React.FC<DiscoverMoreSliderProps> = ({
   data,
 }) => {
   const sliderRef = useRef(null);
-
   const [isShow, setIsShow] = useState(false);
 
+  // The merchant's own tiles only (no demo gift cards / "80% off" tiles); none -> nothing.
+  const items = data ?? [];
+  const itemsKey = JSON.stringify(items);
+
   useEffect(() => {
+    if (!sliderRef.current || !items.length) return;
+
     const OPTIONS: Partial<Glide.Options> = {
       // direction: document.querySelector("html")?.getAttribute("dir") || "ltr",
       perView: 2.8,
@@ -58,34 +63,41 @@ const DiscoverMoreSlider: React.FC<DiscoverMoreSliderProps> = ({
         },
       },
     };
-    if (!sliderRef.current) return;
 
-    let slider = new Glide(sliderRef.current, OPTIONS);
-    slider.mount();
-    setIsShow(true);
+    let slider: any = null;
+    const timer = setTimeout(() => {
+      if (!sliderRef.current) return;
+      slider = new Glide(sliderRef.current, OPTIONS);
+      slider.mount();
+      setIsShow(true);
+    }, 20);
+
     return () => {
-      slider.destroy();
+      clearTimeout(timer);
+      if (slider) {
+        try {
+          slider.destroy();
+        } catch (_) {}
+      }
     };
-  }, [sliderRef]);
+  }, [items.length, itemsKey]);
 
-  // The merchant's own tiles only (no demo gift cards / "80% off" tiles); none -> nothing.
-  const items = data ?? [];
   if (!items.length) return null;
 
   return (
     <div
       ref={sliderRef}
-      className={`nc-DiscoverMoreSlider nc-p-l-container ${
+      className={`nc-DiscoverMoreSlider flow-root ${
         isShow ? '' : 'invisible'
       }`}>
       <Heading
-        className="mb-12 lg:mb-14 text-neutral-900 dark:text-neutral-50 nc-p-r-container "
+        className="mb-8 lg:mb-10 text-neutral-900 dark:text-neutral-50"
         desc=""
         rightDescText={rightDescText}
         hasNextPrev>
         {heading}
       </Heading>
-      <div className="" data-glide-el="track">
+      <div className="glide__track overflow-hidden" data-glide-el="track">
         <ul className="glide__slides">
           {items.map((item, index) => (
             <li key={index} className={`glide__slide`}>
