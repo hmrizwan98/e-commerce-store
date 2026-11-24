@@ -16,7 +16,8 @@ import BagIcon from "@/components/BagIcon";
 import { useCardAddToBag } from "@/components/AddToBagToast";
 import { trackEvent } from "@/lib/analytics/track";
 import { safeImageSrc } from "@/utils/safeImageSrc";
-import { aspectRatioClass, type ProductCardVariantProps } from "./ProductCardVariantProps";
+import { type ProductCardVariantProps } from "./ProductCardVariantProps";
+import ProductCardImage from "./ProductCardImage";
 
 export default function BoldGridCard({ data, className = "", productCardSettings }: ProductCardVariantProps) {
   const addToBag = useCardAddToBag();
@@ -47,25 +48,14 @@ export default function BoldGridCard({ data, className = "", productCardSettings
           onClick={() => trackEvent("product_click", { productId: data.id })}
         />
 
-        <div className={`relative w-full ${aspectRatioClass(productCardSettings?.aspectRatio)} overflow-hidden bg-slate-100`}>
-          <NcImage
-            src={image}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
-            containerClassName="w-full h-full"
-            className={`object-cover w-full h-full transition-opacity duration-200 group-hover:scale-110 ${showSecondaryImageOnHover ? "group-hover:opacity-0" : ""}`}
-            alt={name}
-          />
-          {showSecondaryImageOnHover && secondaryImage && (
-            <NcImage
-              src={secondaryImage}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
-              containerClassName="absolute inset-0 w-full h-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-              className="object-cover w-full h-full"
-              alt={name}
-            />
-          )}
+        <ProductCardImage
+          image={image}
+          secondaryImage={secondaryImage}
+          showSecondaryImageOnHover={showSecondaryImageOnHover}
+          name={name}
+          productCardSettings={productCardSettings}
+          fallbackAspectRatio="1:1"
+        >
           {badge && <ProductStatus status={badge} position={badgePosition} />}
           <div className="absolute top-3 start-3 z-10 flex flex-col gap-2">
             {showWishlist && <LikeButton productId={data.id} />}
@@ -83,7 +73,7 @@ export default function BoldGridCard({ data, className = "", productCardSettings
               <ArrowsPointingOutIcon className="w-4 h-4" />
             </button>
           )}
-        </div>
+        </ProductCardImage>
 
         <div className="p-4 flex flex-col flex-1 justify-between space-y-3">
           {(productCardSettings?.showColorSwatches ?? true) && colorAttribute && colorAttribute.values.length > 0 && (

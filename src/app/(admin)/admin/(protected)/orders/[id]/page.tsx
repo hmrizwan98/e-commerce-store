@@ -191,6 +191,68 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
               <OrderActions order={order} fulfillmentBlockedReason={fulfillmentBlockedReason} />
             </div>
 
+            {/* Delivery & Customer Verification Card (Integrity Protection) */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-xs h-fit">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">Delivery &amp; Integrity Check</h2>
+                <span className="text-[10px] font-mono font-bold uppercase text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded">
+                  Protection
+                </span>
+              </div>
+              <div className="space-y-3 text-xs">
+                {/* Customer Delivery Confirmation */}
+                <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-slate-600 dark:text-slate-400 font-medium">Customer Confirmation</span>
+                  {order.customerDeliveryDisputed ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-300 dark:border-rose-800">
+                      ⚠️ Disputed by customer
+                    </span>
+                  ) : order.deliveryConfirmedAt ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800">
+                      ✓ Confirmed ({new Date(order.deliveryConfirmedAt).toLocaleDateString()})
+                    </span>
+                  ) : order.orderStatus === "delivered" ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400">
+                      ⏳ Verification Pending
+                    </span>
+                  ) : (
+                    <span className="text-slate-400 italic">Generated on delivery</span>
+                  )}
+                </div>
+
+                {/* COD Commission Ledger Lock */}
+                {order.paymentMethod === "cod" && (
+                  <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800">
+                    <span className="text-slate-600 dark:text-slate-400 font-medium">Platform Commission</span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
+                        order.orderStatus === "delivered"
+                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
+                          : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                      }`}
+                    >
+                      {order.orderStatus === "delivered" ? "🔒 Auto-Locked in Ledger" : "⏳ Locks on Delivery"}
+                    </span>
+                  </div>
+                )}
+
+                {/* Courier Service & Consignment */}
+                <div className="flex justify-between items-center py-1.5">
+                  <span className="text-slate-600 dark:text-slate-400 font-medium">Courier Provider</span>
+                  <div className="flex items-center gap-2 text-right">
+                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                      {order.courierName || "Self-managed"}
+                    </span>
+                    {order.trackingNumber && (
+                      <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded">
+                        #{order.trackingNumber}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <OrderMessagesCard order={JSON.parse(JSON.stringify(order))} />
 
             {/* Order Analytics Card */}

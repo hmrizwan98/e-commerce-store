@@ -166,11 +166,22 @@ const ProductCard: FC<ProductCardProps> = ({
         ></Link>
 
         <div className="relative flex-shrink-0 bg-slate-50 dark:bg-slate-800/50 rounded-xl lg:rounded-2xl overflow-hidden z-0">
-          <Link href={getTenantHref(`/product/${slug}`) as any} className="block">
+          <Link href={getTenantHref(`/product/${slug}`) as any} className="block relative w-full aspect-[3/4]">
+            {/* Ambient blurred backdrop so the container space is fully covered without cropping */}
+            <div className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
+              <NcImage
+                src={image}
+                fill
+                sizes="10vw"
+                containerClassName="w-full h-full"
+                className="object-cover w-full h-full scale-125 blur-2xl opacity-35 dark:opacity-45"
+                alt=""
+              />
+            </div>
             <NcImage
-              containerClassName="flex aspect-w-11 aspect-h-12 w-full h-0 transition-transform duration-500 ease-out group-hover:scale-105"
+              containerClassName="w-full h-full relative z-[1] flex items-center justify-center p-1"
               src={image}
-              className="object-cover w-full h-full"
+              className="object-contain max-h-full max-w-full w-full h-full transition-transform duration-500 ease-out group-hover:scale-102"
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
               alt={name}

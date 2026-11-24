@@ -10,6 +10,7 @@ import { PlusIcon, MagnifyingGlassIcon, FunnelIcon } from "@heroicons/react/24/o
 
 import { getPlatformBaseUrl } from "@/lib/platform/base-url";
 import { getStorefrontUrl, getStoreAdminUrl } from "@/lib/platform/tenant-url";
+import { getStoreReturnRates } from "@/lib/finance/platform-analytics-service";
 
 export const dynamic = "force-dynamic";
 
@@ -48,12 +49,17 @@ export default async function SuperAdminStoresPage({
   const cursorStack = parseCursorStack(searchParams.cursor);
   const startAfter = cursorStack.length ? cursorStack[cursorStack.length - 1] : undefined;
 
-  const { stores, total, hasMore } = await searchAdminStores({
-    q,
-    status: statusFilter,
-    startAfter,
-    pageSize: PAGE_SIZE,
-  });
+  const [{ stores, total, hasMore }, returnRates] = await Promise.all([
+    searchAdminStores({
+      q,
+      status: statusFilter,
+      startAfter,
+      pageSize: PAGE_SIZE,
+    }),
+    getStoreReturnRates().catch(() => []),
+  ]);
+
+  const rateMap = new Map(returnRates.map((r) => [r.storeId, r]));
 
   const lastStore = stores.length ? stores[stores.length - 1] : undefined;
   const lastCursorValue: string | number | undefined = q ? lastStore?.nameLower : lastStore?.createdAt;
@@ -143,6 +149,7 @@ export default async function SuperAdminStoresPage({
                 <th className="p-4">Owner</th>
                 <th className="p-4">Theme</th>
                 <th className="p-4">Status</th>
+                <th className="p-4">Return Rate</th>
                 <th className="p-4">Created</th>
                 <th className="p-4">Last Activity</th>
                 <th className="p-4 text-right pr-6">Actions</th>
@@ -182,6 +189,28 @@ export default async function SuperAdminStoresPage({
                     <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_BADGE_CLASS[store.status]}`}>
                       {store.status}
                     </span>
+                  </td>
+                  <td className="p-4">
+                    {(() => {
+                      const rateInfo = rateMap.get(store.id);
+                      if (!rateInfo || rateInfo.totalOrders === 0) {
+                        return <span className="text-neutral-400 text-xs font-mono">0% (0)</span>;
+                      }
+                      return (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold font-mono ${
+                            rateInfo.risk === "critical"
+                              ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400"
+                              : rateInfo.risk === "warning"
+                              ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400"
+                              : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
+                          }`}
+                        >
+                          {rateInfo.risk === "critical" ? "🔴" : rateInfo.risk === "warning" ? "🟡" : "🟢"}{" "}
+                          {rateInfo.returnRate}%
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="p-4 text-xs font-mono text-neutral-500">
                     {store.createdAt ? new Date(store.createdAt).toLocaleDateString() : "—"}

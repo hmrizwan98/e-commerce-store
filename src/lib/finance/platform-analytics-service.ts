@@ -253,3 +253,46 @@ export async function getPlatformAnalytics(opts: { range: AnalyticsRange; storeI
   cache.set(key, { at: Date.now(), data });
   return data;
 }
+
+// ---------------------------------------------------------------- Layer 2: Return-rate anomaly detection
+
+export interface StoreReturnRateRow {
+  storeId: string;
+  storeName: string;
+  totalOrders: number;
+  deliveredOrders: number;
+  cancelledOrders: number;
+  returnedOrders: number;
+  returnRate: number;           // (cancelled + returned) / total * 100
+  risk: "ok" | "warning" | "critical";
+}
+
+/**
+ * Scans all stores for suspicious return/cancellation rates.
+ * Risk thresholds: warning > 20%, critical > 35%.
+ * Super Admin only — called server-side in the dashboard.
+ */
+export async function getStoreReturnRates(): Promise<StoreReturnRateRow[]> {
+  const storesSnap = await adminDb().collection("stores").select("name").get();
+  const rows = await Promise.all(
+    storesSnap.docs.map(async (storeDoc) => {
+      const storeId = storeDoc.id;
+      const storeName = (storeDoc.data().name as string) ?? storeId;
+      const ordersCol = adminDb().collection("stores").doc(storeId).collection("orders");
+      const [totalSnap, deliveredSnap, cancelledSnap, returnedSnap] = await Promise.all([
+        ordersCol.count().get(),
+        ordersCol.where("orderStatus", "==", "delivered").count().get(),
+        ordersCol.where("orderStatus", "==", "cancelled").count().get(),
+        ordersCol.where("returnStatus", "in", ["completed", "approved"]).count().get(),
+      ]);
+      const totalOrders = totalSnap.data().count;
+      const deliveredOrders = deliveredSnap.data().count;
+      const cancelledOrders = cancelledSnap.data().count;
+      const returnedOrders = returnedSnap.data().count;
+      const returnRate = totalOrders > 0 ? Math.round(((cancelledOrders + returnedOrders) / totalOrders) * 100) : 0;
+      const risk: StoreReturnRateRow["risk"] = returnRate > 35 ? "critical" : returnRate > 20 ? "warning" : "ok";
+      return { storeId, storeName, totalOrders, deliveredOrders, cancelledOrders, returnedOrders, returnRate, risk };
+    })
+  );
+  return rows.sort((a, b) => b.returnRate - a.returnRate);
+}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getStoreStatusCounts, getRecentStores } from "@/lib/firebase/repositories/stores";
 import { STATUS_BADGE_CLASS } from "@/lib/superadmin/status-badge";
 import { getPlatformAnalytics } from "@/lib/finance/platform-analytics-service";
+import { getStoreReturnRates } from "@/lib/finance/platform-analytics-service";
 import PlatformAnalyticsClient from "./PlatformAnalyticsClient";
 import {
   BuildingStorefrontIcon,
@@ -11,12 +12,13 @@ import {
   PlusIcon,
   ArrowRightIcon,
   SparklesIcon,
+  ShieldExclamationIcon,
 } from "@heroicons/react/24/outline";
 
 export const dynamic = "force-dynamic";
 
 export default async function SuperAdminDashboardPage() {
-  const [{ total: totalLiveStores, active: activeCount, suspended: disabledCount }, recentStores, analytics] =
+  const [{ total: totalLiveStores, active: activeCount, suspended: disabledCount }, recentStores, analytics, returnRates] =
     await Promise.all([
       getStoreStatusCounts(),
       getRecentStores(5),
@@ -25,9 +27,14 @@ export default async function SuperAdminDashboardPage() {
         console.error("[superadmin] analytics failed", err);
         return null;
       }),
+      getStoreReturnRates().catch((err) => {
+        console.error("[superadmin] return rates failed", err);
+        return [] as Awaited<ReturnType<typeof getStoreReturnRates>>;
+      }),
     ]);
 
   const activePct = totalLiveStores ? Math.round((activeCount / totalLiveStores) * 100) : 0;
+  const riskStores = returnRates.filter((r) => r.risk !== "ok");
 
   return (
     <div className="space-y-8">
@@ -113,6 +120,47 @@ export default async function SuperAdminDashboardPage() {
       </div>
 
       <PlatformAnalyticsClient initial={analytics} />
+
+      {/* Return Rate Anomaly Panel — Layer 2 Commission Protection */}
+      {riskStores.length > 0 && (
+        <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-neutral-900 border border-amber-200/80 dark:border-amber-800/50 shadow-sm space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <ExclamationTriangleIcon className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-neutral-900 dark:text-white tracking-tight">Return Rate Alert</h2>
+              <p className="text-xs text-neutral-500">{riskStores.length} store{riskStores.length > 1 ? "s" : ""} with elevated cancellation/return rates</p>
+            </div>
+          </div>
+          <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+            {riskStores.map((s) => (
+              <div key={s.storeId} className="flex items-center justify-between py-3 gap-4">
+                <div className="min-w-0">
+                  <Link
+                    href={`/superadmin/${s.storeId}/edit` as any}
+                    className="font-semibold text-sm text-neutral-900 dark:text-white hover:text-primary-6000 dark:hover:text-primary-400 transition-colors truncate block"
+                  >
+                    {s.storeName}
+                  </Link>
+                  <p className="text-xs text-neutral-500 font-mono">
+                    {s.totalOrders} orders · {s.cancelledOrders} cancelled · {s.returnedOrders} returned
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-bold ${
+                    s.risk === "critical"
+                      ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                      : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                  }`}
+                >
+                  {s.risk === "critical" ? "🔴" : "🟡"} {s.returnRate}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Recent Stores Table Section */}
       <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm space-y-6">

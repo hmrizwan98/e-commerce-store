@@ -103,6 +103,7 @@ export interface ThemeProductCard {
   hoverEffect?: HoverEffect;
   buttonStyle?: "solid" | "outline";
   showColorSwatches?: boolean;
+  imageFit?: "contain" | "cover";
 }
 
 export interface ThemeHeader {

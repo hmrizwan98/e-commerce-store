@@ -107,6 +107,28 @@ export interface ShippingSettings {
   trackingMode?: "external_courier" | "in_house" | "both";
   defaultCourierName?: string;
   defaultCourierTrackingUrlTemplate?: string;
+
+  /** Courier integration — optional. Stores not using it are unaffected. */
+  courier?: {
+    provider: "none" | "postex" | "leopards" | "trax";
+    postex?: {
+      apiToken: string;
+      pickupAddress?: string;
+      originCity?: string;
+    };
+    leopards?: {
+      apiKey: string;
+      apiPassword: string;
+      originCity?: string;
+    };
+    trax?: {
+      apiKey?: string;
+    };
+    /** Auto-book shipment when order status changes to "shipped". */
+    autoBookOnShip?: boolean;
+    /** Show live tracking timeline on order detail page. */
+    autoTrackEnabled?: boolean;
+  };
 }
 
 export interface PaymentMethodSetting {

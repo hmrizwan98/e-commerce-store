@@ -190,7 +190,24 @@ export default function OrdersTableClient({ orders }: OrdersTableClientProps) {
                   </td>
 
                   <td className="px-6 py-4 whitespace-nowrap">
-                    {renderStatusBadge(o.orderStatus)}
+                    <div className="flex flex-col gap-1">
+                      <div>{renderStatusBadge(o.orderStatus)}</div>
+                      {o.customerDeliveryDisputed && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800">
+                          ⚠️ Disputed by customer
+                        </span>
+                      )}
+                      {o.deliveryConfirmedAt && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                          ✓ Confirmed by customer
+                        </span>
+                      )}
+                      {o.courierName && (
+                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                          🚚 {o.courierName}
+                        </span>
+                      )}
+                    </div>
                   </td>
 
                   <td className="px-6 py-4 whitespace-nowrap text-right">

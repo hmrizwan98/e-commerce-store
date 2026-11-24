@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
+import { randomUUID } from "crypto";
 import { AggregateField, FieldPath, Timestamp } from "firebase-admin/firestore";
 import { adminDb, adminAuth, serverTimestamp } from "../admin";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
@@ -357,6 +358,8 @@ export async function createGuestOrder(input: CreateGuestOrderInput): Promise<Cr
         paymentTransactionRef: input.paymentTransactionRef || undefined,
         orderStatus: "pending",
         statusHistory: [{ status: "pending", at: now }],
+        // Layer 3 — delivery confirmation token (sent via WhatsApp on dispatch).
+        deliveryConfirmToken: randomUUID(),
         // Updated with the real outcome once the background send finishes (see below).
         notificationDelivery: {
           confirmationEmail: isValidEmail(input.guestEmail)

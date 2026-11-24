@@ -56,7 +56,9 @@ export function buildWhatsAppMessageText(
   order: Partial<Order> & { orderNumber: string },
   currency?: CurrencySettings | null,
   /** The store's storefront URL - enables the tracking link in "dispatched" messages. */
-  storefrontUrl?: string | null
+  storefrontUrl?: string | null,
+  /** storeId used to build the delivery-confirmation link (Layer 3). */
+  storeId?: string | null
 ): string {
   const customerName = order.guestName || order.shippingAddress?.fullName || "Valued Customer";
   const orderNum = order.orderNumber;
@@ -113,12 +115,19 @@ ${courierText}${trackingInfoText}
 Get ready to receive your parcel soon! Thank you for choosing us.`;
 
     case "ORDER_DELIVERED":
+      // Layer 3 — build a delivery confirmation link if the order has a token.
+      const baseUrl = storefrontUrl || "";
+      const deliveryConfirmLink =
+        order.deliveryConfirmToken && baseUrl
+          ? `\n\n✅ *Received your order?* Tap to confirm:\n${baseUrl}/api/verify-delivery?token=${order.deliveryConfirmToken}&store=${(order as any).storeId ?? ""}&action=confirm` +
+            `\n\n❓ *Didn't get it?* Tap to dispute:\n${baseUrl}/api/verify-delivery?token=${order.deliveryConfirmToken}&store=${(order as any).storeId ?? ""}&action=dispute`
+          : "";
       return `🎁 *Order Delivered - We value your feedback!*
 
 Hi *${customerName}*, your Order *#${orderNum}* has been delivered! 
 
 We hope you love your purchase! ❤️
-Please reply to this message with your review or let us know if you need any assistance. Your feedback helps us serve you better.
+Please reply to this message with your review or let us know if you need any assistance. Your feedback helps us serve you better.${deliveryConfirmLink}
 
 Thank you for shopping with us!`;
     default:

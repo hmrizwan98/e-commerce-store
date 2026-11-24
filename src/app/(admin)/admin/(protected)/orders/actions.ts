@@ -21,8 +21,7 @@ import { requireCurrentTenant } from "@/lib/tenant/current";
 import { getPlatformBaseUrl } from "@/lib/platform/base-url";
 import { getReliableStorefrontUrl } from "@/lib/platform/tenant-url";
 import { ALLOWED_ORDER_STATUS_TRANSITIONS } from "@/lib/orders/order-status-transitions";
-import type { Order, OrderStatus, PaymentStatus, ReturnStatus } from "@/types/order";
-import type { OrderVerificationDecision } from "@/types/order-verification";
+import type { Order, OrderStatus, PaymentStatus, ReturnStatus } from "@/types/order";import type { OrderVerificationDecision } from "@/types/order-verification";
 import type { OrderDocumentType } from "@/types/order-document";
 
 /** COD Order Verification: cancelling through the existing controls (status dropdown or
@@ -106,6 +105,30 @@ export async function updateOrderStatus(id: string, status: OrderStatus, note?: 
       await logOrderActivity(id, "verification_rejected", decoded.uid, { source: "order_status" });
     }
 
+    // Layer 1 — COD delivery auto-lock: when admin marks a COD order as "delivered",
+    // cash has been physically collected. Auto-record payment so commission is locked in
+    // the ledger even if the admin never manually marks paymentStatus = "paid".
+    if (status === "delivered" && order.paymentMethod === "cod") {
+      const tenant = await requireCurrentTenant();
+      try {
+        const { created } = await recordPaymentRecognized({ storeId: tenant.id, orderId: id, actorUid: decoded.uid });
+        if (created) {
+          // Also flip paymentStatus to "paid" so the UI reflects the change.
+          const col2 = await tenantCollection("orders");
+          const now2 = Date.now();
+          await col2.doc(id).update({
+            paymentStatus: "paid" satisfies PaymentStatus,
+            paymentStatusHistory: FieldValue.arrayUnion({ status: "paid", at: now2, note: "Auto-recorded on COD delivery" }),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          await logOrderActivity(id, "payment_status_changed", decoded.uid, { status: "paid", note: "auto-cod-delivery-lock" });
+        }
+      } catch (err) {
+        // Commission lock is best-effort — a ledger failure must NOT block the status update.
+        console.error("[commission] COD delivery auto-lock failed", err);
+      }
+    }
+
     // Trigger WhatsApp notification for status transition
     try {
       const { sendWhatsAppNotification } = await import("@/lib/notifications/whatsapp-service");
@@ -117,10 +140,41 @@ export async function updateOrderStatus(id: string, status: OrderStatus, note?: 
         await sendWhatsAppNotification("ORDER_CONFIRMED", order, undefined, null, { enabled: waEnabled });
       } else if (status === "shipped" || status === "packed") {
         // The store's real storefront (custom domain or {slug}.webriiz.com) for the tracking link.
-        const storefrontUrl = getReliableStorefrontUrl(await requireCurrentTenant(), getPlatformBaseUrl());
+        const tenant = await requireCurrentTenant();
+        const storefrontUrl = getReliableStorefrontUrl(tenant, getPlatformBaseUrl());
+
+        // Auto-book shipment with configured courier (best-effort — never blocks status update).
+        if (status === "shipped") {
+          try {
+            const { bookOrderWithCourier } = await import("@/lib/courier/courier-service");
+            const { getShippingSettings } = await import("@/lib/firebase/repositories/site-settings");
+            const shippingCfg = await getShippingSettings();
+            if (shippingCfg.courier?.autoBookOnShip && shippingCfg.courier.provider !== "none") {
+              const booking = await bookOrderWithCourier(id, tenant.id);
+              if (booking) {
+                const col2 = await tenantCollection("orders");
+                await col2.doc(id).update({
+                  trackingNumber: booking.trackingNumber,
+                  courierName: booking.courierName,
+                  updatedAt: FieldValue.serverTimestamp(),
+                });
+                await logOrderActivity(id, "shipment_updated", decoded.uid, {
+                  field: "auto-courier-booking",
+                  courier: booking.courierName,
+                  trackingNumber: booking.trackingNumber,
+                });
+              }
+            }
+          } catch (courierErr) {
+            console.error("[courier] auto-book on ship failed", courierErr);
+          }
+        }
+
         await sendWhatsAppNotification("ORDER_DISPATCHED", order, undefined, storefrontUrl, { enabled: waEnabled });
       } else if (status === "delivered") {
-        await sendWhatsAppNotification("ORDER_DELIVERED", order, undefined, null, { enabled: waEnabled });
+        // Pass storefrontUrl so the delivery-confirmation link can be built (Layer 3).
+        const storefrontUrl = getReliableStorefrontUrl(await requireCurrentTenant(), getPlatformBaseUrl());
+        await sendWhatsAppNotification("ORDER_DELIVERED", order, undefined, storefrontUrl, { enabled: waEnabled });
       }
     } catch (err) {
       console.error("[WhatsApp Status Update Trigger Error]:", err);
@@ -317,6 +371,28 @@ export async function updateReturnStatus(id: string, status: ReturnStatus, note?
     updatedAt: FieldValue.serverTimestamp(),
   });
   await logOrderActivity(id, "return_updated", decoded.uid, { status });
+
+  // Layer 2b — Notify Super Admin whenever a return is marked completed so they can verify
+  // the admin isn't fraudulently suppressing commission by routing real deliveries as returns.
+  if (status === "completed" || status === "approved") {
+    try {
+      const { createSuperAdminNotification } = await import("@/lib/firebase/repositories/superadmin-notifications");
+      const tenant = await requireCurrentTenant();
+      const order = await getOrderById(id);
+      await createSuperAdminNotification({
+        type: "return_completed",
+        storeId: tenant.id,
+        storeName: tenant.name ?? tenant.id,
+        title: `Return ${status} on order #${order?.orderNumber ?? id}`,
+        detail: note ?? "No reason provided",
+        refId: id,
+        href: `/${tenant.id}/edit?tab=Finance`,
+      });
+    } catch (err) {
+      console.error("[commission] return notification to super admin failed", err);
+    }
+  }
+
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${id}`);
 }

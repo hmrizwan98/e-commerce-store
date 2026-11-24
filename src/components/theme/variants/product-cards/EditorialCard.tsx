@@ -12,7 +12,8 @@ import ModalQuickView from "@/components/ModalQuickView";
 import { useCardAddToBag } from "@/components/AddToBagToast";
 import { trackEvent } from "@/lib/analytics/track";
 import { safeImageSrc } from "@/utils/safeImageSrc";
-import { aspectRatioClass, type ProductCardVariantProps } from "./ProductCardVariantProps";
+import { type ProductCardVariantProps } from "./ProductCardVariantProps";
+import ProductCardImage from "./ProductCardImage";
 
 export default function EditorialCard({ data, className = "", productCardSettings }: ProductCardVariantProps) {
   const addToBag = useCardAddToBag();
@@ -42,25 +43,15 @@ export default function EditorialCard({ data, className = "", productCardSetting
           onClick={() => trackEvent("product_click", { productId: data.id })}
         />
 
-        <div className={`relative w-full ${aspectRatioClass(productCardSettings?.aspectRatio, "3:4")} overflow-hidden bg-stone-100 dark:bg-stone-900 border border-[var(--border)]/40`}>
-          <NcImage
-            src={image}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
-            containerClassName="w-full h-full"
-            className={`object-cover w-full h-full transition-opacity duration-500 ${showSecondaryImageOnHover ? "group-hover:opacity-0" : "group-hover:opacity-90"}`}
-            alt={name}
-          />
-          {showSecondaryImageOnHover && secondaryImage && (
-            <NcImage
-              src={secondaryImage}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
-              containerClassName="absolute inset-0 w-full h-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-              className="object-cover w-full h-full"
-              alt={name}
-            />
-          )}
+        <ProductCardImage
+          image={image}
+          secondaryImage={secondaryImage}
+          showSecondaryImageOnHover={showSecondaryImageOnHover}
+          name={name}
+          productCardSettings={productCardSettings}
+          fallbackAspectRatio="3:4"
+          containerClassName="border border-[var(--border)]/40"
+        >
           <ProductStatus status={badge} position={badgePosition} />
           <div className="absolute top-3 end-3 z-10 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
             {showWishlist && <LikeButton productId={data.id} />}
@@ -78,7 +69,7 @@ export default function EditorialCard({ data, className = "", productCardSetting
               Quick View
             </button>
           )}
-        </div>
+        </ProductCardImage>
 
         <div className="flex flex-col items-center space-y-1.5">
           <h2 className="font-serif text-lg text-[var(--heading)] tracking-wide line-clamp-1">{name}</h2>

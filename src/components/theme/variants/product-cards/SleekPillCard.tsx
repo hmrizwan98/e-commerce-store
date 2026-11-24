@@ -12,7 +12,8 @@ import Prices from "@/components/Prices";
 import { trackEvent } from "@/lib/analytics/track";
 import { safeImageSrc } from "@/utils/safeImageSrc";
 import { colorSwatch } from "@/lib/products/color-swatch";
-import { aspectRatioClass, type ProductCardVariantProps } from "./ProductCardVariantProps";
+import { type ProductCardVariantProps } from "./ProductCardVariantProps";
+import ProductCardImage from "./ProductCardImage";
 
 const COLOR_NAME_MAP: Record<string, string> = {
   black: "#18181b",
@@ -135,57 +136,38 @@ export default function SleekPillCard({ data, className = "", productCardSetting
         />
 
         {/* Soft Background Image Wrapper */}
-        <div
-          className={`relative w-full ${aspectRatioClass(
-            productCardSettings?.aspectRatio,
-            "1:1"
-          )} bg-slate-100/80 dark:bg-slate-800/60 rounded-3xl overflow-hidden p-6 flex items-center justify-center transition-all duration-300 group-hover:bg-slate-200/70 dark:group-hover:bg-slate-800/90`}
+        <ProductCardImage
+          image={mainImage}
+          secondaryImage={secondaryImage}
+          showSecondaryImageOnHover={showSecondaryImageOnHover}
+          name={name}
+          productCardSettings={productCardSettings}
+          fallbackAspectRatio="1:1"
+          containerClassName="rounded-3xl"
         >
           {/* Badge Top Left */}
           <div className={`absolute top-3.5 ${badgeRight ? "end-3.5" : "start-3.5"} z-10`}>{renderBadge()}</div>
 
           {/* Heart Wishlist Button (opposite the badge) */}
           {showWishlist && (
-          <button
-            type="button"
-            className={`absolute top-3.5 ${badgeRight ? "start-3.5" : "end-3.5"} z-10 w-9 h-9 rounded-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-sm flex items-center justify-center transition-transform hover:scale-110 active:scale-95`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setIsLiked(!isLiked);
-              trackEvent("product_click", { productId: id });
-            }}
-          >
-            {isLiked ? (
-              <HeartSolid className="w-5 h-5 text-rose-500" />
-            ) : (
-              <HeartOutline className="w-5 h-5 text-slate-600 dark:text-slate-300" />
-            )}
-          </button>
+            <button
+              type="button"
+              className={`absolute top-3.5 ${badgeRight ? "start-3.5" : "end-3.5"} z-10 w-9 h-9 rounded-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-sm flex items-center justify-center transition-transform hover:scale-110 active:scale-95`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsLiked(!isLiked);
+                trackEvent("product_click", { productId: id });
+              }}
+            >
+              {isLiked ? (
+                <HeartSolid className="w-5 h-5 text-rose-500" />
+              ) : (
+                <HeartOutline className="w-5 h-5 text-slate-600 dark:text-slate-300" />
+              )}
+            </button>
           )}
-
-          {/* Product Image */}
-          <NcImage
-            src={mainImage}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
-            containerClassName="w-full h-full p-4 flex items-center justify-center"
-            className={`object-contain max-h-full w-full transition-all duration-500 group-hover:scale-105 ${
-              showSecondaryImageOnHover ? "group-hover:opacity-0" : ""
-            }`}
-            alt={name}
-          />
-          {showSecondaryImageOnHover && secondaryImage && (
-            <NcImage
-              src={secondaryImage}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
-              containerClassName="absolute inset-0 w-full h-full p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center"
-              className="object-contain max-h-full w-full"
-              alt={name}
-            />
-          )}
-        </div>
+        </ProductCardImage>
 
         {/* Dynamic Color Swatches - Only rendered if enabled and product actually has color variants */}
         {(productCardSettings?.showColorSwatches ?? true) && colorValues.length > 0 && (

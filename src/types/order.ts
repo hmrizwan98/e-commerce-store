@@ -127,6 +127,12 @@ export interface Order {
   returnRequestedAt?: number;
   returnResolvedAt?: number;
   returnResolvedBy?: string;
+
+  // Layer 3 — Customer delivery confirmation token (WhatsApp OTP-link approach)
+  deliveryConfirmToken?: string;
+  deliveryConfirmedAt?: number;
+  customerDeliveryDisputed?: boolean;
+  customerDeliveryDisputedAt?: number;
 }
 
 export interface PaymentProof {

@@ -31,6 +31,7 @@ import {
   LinkIcon,
 } from "@heroicons/react/24/outline";
 import CustomDomainPanel from "./CustomDomainPanel";
+import CourierSettingsPanel from "./CourierSettingsPanel";
 import { describeChannels, TEMPLATE_SUPPORT, type PlatformChannels } from "@/lib/notifications/channel-availability";
 import { adoptLegacyBrandingLogoAction } from "./actions";
 import CommissionRequestPanel from "./CommissionRequestPanel";
@@ -301,6 +302,7 @@ const TABS = [
   "SEO",
   "Social",
   "Shipping",
+  "Courier",
   "Payments",
   "Commission",
   "Tax",
@@ -323,6 +325,7 @@ const TAB_ICONS: Record<Tab, React.ComponentType<{ className?: string }>> = {
   SEO: MagnifyingGlassIcon,
   Social: ShareIcon,
   Shipping: TruckIcon,
+  Courier: TruckIcon,
   Payments: CreditCardIcon,
   Commission: BanknotesIcon,
   Tax: DocumentCheckIcon,
@@ -891,6 +894,24 @@ export default function SettingsPageClient({
           </div>
 
           <SaveButton onClick={() => updateShippingSettings(shipping)} />
+        </section>
+      )}
+
+      {/* Courier Integration Tab */}
+      {tab === "Courier" && (
+        <section className={cardClass}>
+          <SectionHeader
+            icon={TruckIcon}
+            title="Courier Integration"
+            subtitle="Connect PostEx or Leopards to auto-book and track shipments directly from your orders."
+          />
+          <CourierSettingsPanel
+            initial={(shipping as any).courier}
+            onSave={async (cfg) => {
+              const { updateCourierSettings } = await import("./actions");
+              await updateCourierSettings(cfg);
+            }}
+          />
         </section>
       )}
 

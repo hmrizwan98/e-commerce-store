@@ -18,16 +18,16 @@ const VARIANTS: { value: NonNullable<ProductCardThemeConfig["variant"]>; label: 
   { value: "editorial", label: "Editorial", description: "Serif type, 3:4 imagery, understated actions." },
 ];
 
-type CardOption = "aspectRatio" | "badgePosition" | "showSecondaryImageOnHover" | "showQuickAdd" | "showWishlist" | "showCompare" | "showQuickView" | "showColorSwatches";
+type CardOption = "aspectRatio" | "imageFit" | "badgePosition" | "showSecondaryImageOnHover" | "showQuickAdd" | "showWishlist" | "showCompare" | "showQuickView" | "showColorSwatches";
 
 /** Which options each card design actually renders (checked against the card components). */
 const SUPPORTED: Record<string, CardOption[]> = {
-  "sleek-pill": ["aspectRatio", "badgePosition", "showSecondaryImageOnHover", "showWishlist", "showColorSwatches"],
-  "trend-glass": ["aspectRatio", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showQuickView"],
-  "deal-card": ["aspectRatio", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView"],
-  minimal: ["aspectRatio", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView"],
-  "bold-grid": ["aspectRatio", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView", "showColorSwatches"],
-  editorial: ["aspectRatio", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView"],
+  "sleek-pill": ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showWishlist", "showColorSwatches"],
+  "trend-glass": ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showQuickView"],
+  "deal-card": ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView"],
+  minimal: ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView"],
+  "bold-grid": ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView", "showColorSwatches"],
+  editorial: ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView"],
   classic: ["showColorSwatches"],
 };
 
@@ -88,7 +88,7 @@ export default function ProductCardTab({ draft, onChange }: TabProps) {
         <p className="text-xs text-slate-500 -mt-4">No design chosen yet - your store uses the classic card. Pick one above to unlock its options.</p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6">
         <div className={`space-y-1.5 py-2 ${supports("aspectRatio") ? "" : "opacity-50"}`}>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             Image aspect ratio
@@ -103,6 +103,20 @@ export default function ProductCardTab({ draft, onChange }: TabProps) {
             <option value="4:3">Landscape (4:3)</option>
             <option value="3:4">Portrait (3:4)</option>
             <option value="4:5">Portrait (4:5)</option>
+          </NativeSelect>
+        </div>
+        <div className={`space-y-1.5 py-2 ${supports("imageFit") ? "" : "opacity-50"}`}>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+            Image display fit
+          </label>
+          <NativeSelect size="sm"
+            disabled={!supports("imageFit")}
+            value={productCard.imageFit ?? "contain"}
+            onChange={(e) => setProductCard({ imageFit: e.target.value as any })}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
+          >
+            <option value="contain">Smart Fit (Full image, never cut off)</option>
+            <option value="cover">Crop to fill (Zoom &amp; fill box)</option>
           </NativeSelect>
         </div>
         <div className={`space-y-1.5 py-2 ${supports("badgePosition") ? "" : "opacity-50"}`}>

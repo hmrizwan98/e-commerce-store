@@ -44,6 +44,14 @@ export async function updateShippingSettings(settings: ShippingSettings): Promis
   revalidateStorefront();
 }
 
+/** Saves only the courier sub-object within shipping settings (does not touch other shipping fields). */
+export async function updateCourierSettings(courier: ShippingSettings["courier"]): Promise<void> {
+  await requireAdmin();
+  const col = await tenantCollection("siteSettings");
+  await col.doc("shipping").set({ courier: courier ?? null }, { merge: true });
+  revalidateStorefront();
+}
+
 export async function updatePaymentSettings(settings: PaymentSettings): Promise<void> {
   await requireAdmin();
   const col = await tenantCollection("siteSettings");
