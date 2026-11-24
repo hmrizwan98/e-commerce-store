@@ -22,94 +22,56 @@ export default function ProductCardImage({
   showSecondaryImageOnHover = false,
   name,
   productCardSettings,
-  fallbackAspectRatio = "1:1",
+  fallbackAspectRatio = "3:4",
   containerClassName = "",
   children,
 }: ProductCardImageProps) {
-  // Default to "contain" (smart fit) so images are never cropped, while ambient backdrop
-  // gracefully fills the card area without voids.
-  const isCover = productCardSettings?.imageFit === "cover";
+  // Default to "cover" with object-top:
+  // - Anchored to the top (object-top) ensures model heads, faces, hijabs, and top text/banners (e.g. "ABAYA")
+  //   are NEVER cropped or cut off.
+  // - Fully covers the card width and height, eliminating ugly side pillar gaps, letterboxing, or blur halos.
+  const isContain = productCardSettings?.imageFit === "contain";
   const hasSecondary = Boolean(showSecondaryImageOnHover && secondaryImage);
   const aspectClass = aspectRatioClass(productCardSettings?.aspectRatio, fallbackAspectRatio);
 
+  const imgFitClass = isContain
+    ? "object-contain object-center w-full h-full"
+    : "object-cover object-top w-full h-full";
+
   return (
     <div
-      className={`relative w-full ${aspectClass} overflow-hidden bg-slate-50/90 dark:bg-slate-900/60 transition-all ${containerClassName}`}
+      className={`relative w-full ${aspectClass} overflow-hidden bg-slate-100 dark:bg-slate-800/60 ${containerClassName}`}
     >
-      {/* 
-        Ambient blurred background fill for contain mode:
-        Naturally matches the exact color tones and atmosphere of the product image,
-        ensuring the full card area is covered smoothly without cropping any part of the image.
-      */}
-      {!isCover && (
-        <div className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
-          <NcImage
-            src={image}
-            fill
-            sizes="10vw"
-            containerClassName="w-full h-full"
-            className="object-cover w-full h-full scale-125 blur-2xl opacity-35 dark:opacity-45"
-            alt=""
-          />
-        </div>
-      )}
+      {/* Primary Product Image */}
+      <div className="absolute inset-0 w-full h-full">
+        <NcImage
+          src={image}
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
+          containerClassName="w-full h-full relative"
+          className={`${imgFitClass} transition-opacity duration-300 ease-in-out ${
+            hasSecondary ? "group-hover:opacity-0" : "group-hover:scale-105"
+          }`}
+          alt={name}
+        />
+      </div>
 
-      {/* Main product image */}
-      <NcImage
-        src={image}
-        fill
-        sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
-        containerClassName="w-full h-full relative z-[1] flex items-center justify-center"
-        className={`${
-          isCover
-            ? "object-cover object-top w-full h-full"
-            : "object-contain max-h-full max-w-full w-full h-full"
-        } transition-all duration-500 ${
-          hasSecondary
-            ? "group-hover:opacity-0"
-            : isCover
-              ? "group-hover:opacity-90"
-              : "group-hover:scale-102"
-        }`}
-        alt={name}
-      />
-
-      {/* Secondary image on hover */}
+      {/* Secondary Image on Hover: 100% sharp, perfectly aligned, no blur */}
       {hasSecondary && secondaryImage && (
-        <>
-          {!isCover && (
-            <div
-              className="absolute inset-0 overflow-hidden pointer-events-none select-none opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-              aria-hidden="true"
-            >
-              <NcImage
-                src={secondaryImage}
-                fill
-                sizes="10vw"
-                containerClassName="w-full h-full"
-                className="object-cover w-full h-full scale-125 blur-2xl opacity-35 dark:opacity-45"
-                alt=""
-              />
-            </div>
-          )}
+        <div className="absolute inset-0 w-full h-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 ease-in-out pointer-events-none">
           <NcImage
             src={secondaryImage}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
-            containerClassName="absolute inset-0 w-full h-full opacity-0 group-hover:opacity-100 transition-opacity duration-500 relative z-[2] flex items-center justify-center"
-            className={`${
-              isCover
-                ? "object-cover object-top w-full h-full"
-                : "object-contain max-h-full max-w-full w-full h-full"
-            }`}
+            containerClassName="w-full h-full relative"
+            className={`${imgFitClass}`}
             alt={name}
           />
-        </>
+        </div>
       )}
 
-      {/* Badges, Quick View, Wishlist, Compare overlays */}
+      {/* Overlays: Badges, Wishlist, Compare, Quick View */}
       {children}
     </div>
   );
 }
-

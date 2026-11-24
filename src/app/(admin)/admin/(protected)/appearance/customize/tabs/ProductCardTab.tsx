@@ -28,7 +28,7 @@ const SUPPORTED: Record<string, CardOption[]> = {
   minimal: ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView"],
   "bold-grid": ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView", "showColorSwatches"],
   editorial: ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView"],
-  classic: ["showColorSwatches"],
+  classic: ["aspectRatio", "imageFit", "showColorSwatches"],
 };
 
 function Toggle({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
@@ -111,12 +111,12 @@ export default function ProductCardTab({ draft, onChange }: TabProps) {
           </label>
           <NativeSelect size="sm"
             disabled={!supports("imageFit")}
-            value={productCard.imageFit ?? "contain"}
+            value={productCard.imageFit ?? "cover"}
             onChange={(e) => setProductCard({ imageFit: e.target.value as any })}
             className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
           >
-            <option value="contain">Smart Fit (Full image, never cut off)</option>
-            <option value="cover">Crop to fill (Zoom &amp; fill box)</option>
+            <option value="cover">Fill Card &amp; Anchor Top (Full card, no gaps, heads visible)</option>
+            <option value="contain">Contain (Keep entire original photo inside)</option>
           </NativeSelect>
         </div>
         <div className={`space-y-1.5 py-2 ${supports("badgePosition") ? "" : "opacity-50"}`}>

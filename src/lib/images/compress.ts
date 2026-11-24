@@ -20,7 +20,7 @@ const QUALITY_STEP = 5;
  * so a bypassed/tampered client can never skip these guarantees.
  */
 export async function compressImage(buffer: Buffer, preset: ImagePreset): Promise<CompressResult> {
-  const oriented = sharp(buffer).rotate();
+  const oriented = sharp(buffer).rotate().trim();
   const pipeline = oriented.resize({
     width: preset.maxDimension,
     height: preset.maxDimension,

@@ -18,6 +18,7 @@ import NcImage from "@/shared/NcImage/NcImage";
 import { trackEvent } from "@/lib/analytics/track";
 import { safeImageSrc } from "@/utils/safeImageSrc";
 import { getTenantHref } from "@/utils/getTenantHref";
+import ProductCardImage from "./theme/variants/product-cards/ProductCardImage";
 
 import type { ProductCardThemeConfig } from "@/lib/theme/theme-types";
 
@@ -48,6 +49,8 @@ const ProductCard: FC<ProductCardProps> = ({
   } = data;
 
   const image = safeImageSrc(images[0]);
+  const secondaryImage = images[1] ? safeImageSrc(images[1]) : undefined;
+  const showSecondaryImageOnHover = (productCardSettings?.showSecondaryImageOnHover ?? true) && Boolean(secondaryImage);
   // Color-type attribute swatches render straight off the product doc (zero
   // extra reads across a grid of cards). Image/style-type swatches and true
   // per-size stock are PDP-only (would otherwise be an N+1 variants fetch here).
@@ -165,33 +168,20 @@ const ProductCard: FC<ProductCardProps> = ({
           onClick={() => trackEvent("product_click", { productId: data.id })}
         ></Link>
 
-        <div className="relative flex-shrink-0 bg-slate-50 dark:bg-slate-800/50 rounded-xl lg:rounded-2xl overflow-hidden z-0">
-          <Link href={getTenantHref(`/product/${slug}`) as any} className="block relative w-full aspect-[3/4]">
-            {/* Ambient blurred backdrop so the container space is fully covered without cropping */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
-              <NcImage
-                src={image}
-                fill
-                sizes="10vw"
-                containerClassName="w-full h-full"
-                className="object-cover w-full h-full scale-125 blur-2xl opacity-35 dark:opacity-45"
-                alt=""
-              />
-            </div>
-            <NcImage
-              containerClassName="w-full h-full relative z-[1] flex items-center justify-center p-1"
-              src={image}
-              className="object-contain max-h-full max-w-full w-full h-full transition-transform duration-500 ease-out group-hover:scale-102"
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 40vw"
-              alt={name}
-            />
-          </Link>
+        <ProductCardImage
+          image={image}
+          secondaryImage={secondaryImage}
+          showSecondaryImageOnHover={showSecondaryImageOnHover}
+          name={name}
+          productCardSettings={productCardSettings}
+          fallbackAspectRatio="3:4"
+          containerClassName="rounded-xl lg:rounded-2xl"
+        >
           <ProductStatus status={badge} />
           <LikeButton liked={isLiked} productId={data.id} className="absolute top-3 end-3 z-20 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 rounded-full p-0.5 shadow-md" />
           <CompareButton productId={data.id} className="absolute top-14 end-3 z-20 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 rounded-full p-0.5 shadow-md" />
           {sizeHints.length ? renderSizeList() : renderGroupButtons()}
-        </div>
+        </ProductCardImage>
 
         <div className="space-y-3 px-1 pt-4 pb-1 flex flex-col flex-1 justify-between">
           <div>
