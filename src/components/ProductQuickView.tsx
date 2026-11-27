@@ -210,12 +210,12 @@ const ProductQuickView: FC<ProductQuickViewProps> = ({
       <div className="lg:flex">
         <div className="w-full lg:w-[50%] ">
           <div className="relative">
-            <div className="aspect-w-16 aspect-h-16">
+            <div className="aspect-w-16 aspect-h-16 bg-slate-50 dark:bg-slate-800 rounded-xl overflow-hidden">
               <Image
                 src={images[0]}
                 fill
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                className="w-full rounded-xl object-cover"
+                className="w-full rounded-xl object-contain"
                 alt={name}
               />
             </div>
@@ -226,12 +226,12 @@ const ProductQuickView: FC<ProductQuickViewProps> = ({
           {images.length > 1 && (
             <div className="hidden lg:grid grid-cols-2 gap-3 mt-3 sm:gap-6 sm:mt-6 xl:gap-5 xl:mt-5">
               {images.slice(1, 3).map((item, index) => (
-                <div key={index} className="aspect-w-3 aspect-h-4">
+                <div key={index} className="aspect-w-3 aspect-h-4 bg-slate-50 dark:bg-slate-800 rounded-xl overflow-hidden">
                   <Image
                     fill
                     src={item}
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    className="w-full rounded-xl object-cover"
+                    className="w-full rounded-xl object-contain"
                     alt={name}
                   />
                 </div>

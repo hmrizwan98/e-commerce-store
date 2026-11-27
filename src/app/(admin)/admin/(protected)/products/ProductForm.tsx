@@ -21,6 +21,7 @@ import type { Brand } from "@/types/brand";
 import type { Supplier } from "@/types/supplier";
 import type { Collection } from "@/types/collection";
 import type { ProductActivityLog } from "@/types/product-activity-log";
+import AttributeEditor from "./AttributeEditor";
 
 interface AttributeDraft {
   key: string;
@@ -588,51 +589,13 @@ const ProductForm: React.FC<ProductFormProps> = ({
           </div>
 
           <div className={cardClass}>
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Attributes</h2>
-              <button type="button" onClick={addAttribute} className="text-sm text-primary-6000 font-medium">
-                + Add attribute
-              </button>
-            </div>
-            <p className="text-xs text-neutral-500">
-              Define unlimited attribute types (Color, Size, Material, …). For &quot;color&quot; type, one value per
-              line as <code>Label|#hex</code>; other types are one value per line.
-            </p>
-            {attributes.map((attr) => (
-              <div key={attr.key} className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 space-y-3">
-                <div className="grid grid-cols-3 gap-3">
-                  <input
-                    className={inputClass}
-                    placeholder="Name (e.g. Color)"
-                    value={attr.name}
-                    onChange={(e) => updateAttribute(attr.key, { name: e.target.value })}
-                  />
-                  <NativeSelect
-                    className={inputClass}
-                    value={attr.type}
-                    onChange={(e) => updateAttribute(attr.key, { type: e.target.value as ProductAttributeType })}
-                  >
-                    <option value="text">Text</option>
-                    <option value="color">Color</option>
-                    <option value="image">Image/Style</option>
-                  </NativeSelect>
-                  <button
-                    type="button"
-                    onClick={() => removeAttribute(attr.key)}
-                    className="text-sm text-red-600"
-                  >
-                    Remove
-                  </button>
-                </div>
-                <textarea
-                  className={inputClass}
-                  rows={3}
-                  placeholder={attr.type === "color" ? "Black|#000000\nWhite|#ffffff" : "S\nM\nL"}
-                  value={attr.valuesText}
-                  onChange={(e) => updateAttribute(attr.key, { valuesText: e.target.value })}
-                />
-              </div>
-            ))}
+            <AttributeEditor
+              attributes={attributes}
+              onAdd={addAttribute}
+              onRemove={removeAttribute}
+              onUpdate={updateAttribute}
+              inputClass={inputClass}
+            />
           </div>
 
           <div className={cardClass}>

@@ -9,9 +9,10 @@ import Radio from "@/shared/Radio/Radio";
 import MySwitch from "@/components/MySwitch";
 import { SORT_OPTIONS } from "@/lib/filters/constants";
 import { facetLabel } from "@/lib/filters/facets";
-import { colorSwatch } from "@/lib/products/color-swatch";
+import { colorSwatch, isHexColor, nameForHex } from "@/lib/products/color-swatch";
 import { useFilterParams } from "@/hooks/useFilterParams";
 import type { FilterCategoryOption } from "@/components/TabFilters";
+import { AdjustmentsHorizontalIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
 
 export interface SidebarFiltersProps {
   categories?: FilterCategoryOption[];
@@ -43,10 +44,22 @@ const SidebarFilters = ({
   const PRICE_RANGE = useMemo<[number, number]>(() => [priceMin, priceMax], [priceMin, priceMax]);
   const hasPrice = Boolean(priceRange && priceRange[1] > priceRange[0]);
   const DATA_categories = categories.map((c) => ({ name: c.name }));
-  const DATA_colors = availableColors.map((name) => {
-    const s = colorSwatch(name);
-    return { name, label: s.name || facetLabel(name), hex: s.hex };
-  });
+
+  // Deduplicate and canonicalize colors so hex codes (like #000000) and lowercase variants merge cleanly
+  const DATA_colors = useMemo(() => {
+    const map = new Map<string, { name: string; label: string; hex: string | null }>();
+    for (const raw of availableColors) {
+      const s = colorSwatch(raw);
+      const canonicalName = isHexColor(raw) ? nameForHex(raw) : s.name || raw;
+      const label = facetLabel(canonicalName);
+      const key = label.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, { name: raw, label, hex: s.hex });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
+  }, [availableColors]);
+
   const DATA_sizes = availableSizes.map((name) => ({ name, label: facetLabel(name) }));
   const DATA_sortOrderRadios = SORT_OPTIONS;
 
@@ -73,14 +86,15 @@ const SidebarFilters = ({
     ]);
   }, [filters, PRICE_RANGE]);
 
-  const hasActiveFilters =
-    categoriesState.length > 0 ||
-    colorsState.length > 0 ||
-    sizesState.length > 0 ||
-    isOnSale ||
-    Boolean(sortOrderStates) ||
-    filters.minPrice !== undefined ||
-    filters.maxPrice !== undefined;
+  const activeCount =
+    categoriesState.length +
+    colorsState.length +
+    sizesState.length +
+    (isOnSale ? 1 : 0) +
+    (sortOrderStates ? 1 : 0) +
+    (filters.minPrice !== undefined || filters.maxPrice !== undefined ? 1 : 0);
+
+  const hasActiveFilters = activeCount > 0;
 
   const handleClearAll = () => {
     setCategoriesState([]);
@@ -100,8 +114,21 @@ const SidebarFilters = ({
     applyFilters({ category: next });
   };
 
-  const handleChangeColors = (checked: boolean, name: string) => {
-    const next = checked ? [...colorsState, name] : colorsState.filter((i) => i !== name);
+  const isColorSelected = (item: { name: string; label: string }) => {
+    const key = item.name.toLowerCase();
+    const labelKey = item.label.toLowerCase();
+    return colorsState.some((c) => {
+      const lower = c.toLowerCase();
+      return lower === key || lower === labelKey;
+    });
+  };
+
+  const handleChangeColors = (checked: boolean, item: { name: string; label: string }) => {
+    const key = item.name.toLowerCase();
+    const labelKey = item.label.toLowerCase();
+    const next = checked
+      ? [...colorsState.filter((c) => c.toLowerCase() !== key && c.toLowerCase() !== labelKey), item.name]
+      : colorsState.filter((c) => c.toLowerCase() !== key && c.toLowerCase() !== labelKey);
     setColorsState(next);
     applyFilters({ color: next });
   };
@@ -135,20 +162,31 @@ const SidebarFilters = ({
 
   const renderTabsCategories = () => {
     return (
-      <div className="relative flex flex-col py-5 space-y-3">
-        <h3 className="font-bold text-xs uppercase tracking-wider text-slate-400">Categories</h3>
-        <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+      <div className="relative flex flex-col py-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Categories</h3>
+          {categoriesState.length > 0 && (
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              {categoriesState.length}
+            </span>
+          )}
+        </div>
+        <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
           {DATA_categories.map((item) => (
-            <Checkbox
+            <div
               key={item.name}
-              id={`cat-filter-${item.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
-              name={item.name}
-              label={(item as { label?: string }).label ?? item.name}
-              checked={categoriesState.includes(item.name)}
-              sizeClassName="w-4 h-4 rounded"
-              labelClassName="text-xs font-semibold text-slate-700 dark:text-slate-300"
-              onChange={(checked) => handleChangeCategories(checked, item.name)}
-            />
+              className="flex items-center justify-between py-1 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+            >
+              <Checkbox
+                id={`cat-filter-${item.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
+                name={item.name}
+                label={(item as { label?: string }).label ?? item.name}
+                checked={categoriesState.includes(item.name)}
+                sizeClassName="w-4 h-4 rounded"
+                labelClassName="text-xs font-medium text-slate-700 dark:text-slate-300 group-hover:text-slate-900"
+                onChange={(checked) => handleChangeCategories(checked, item.name)}
+              />
+            </div>
           ))}
         </div>
       </div>
@@ -157,29 +195,50 @@ const SidebarFilters = ({
 
   const renderTabsColor = () => {
     return (
-      <div className="relative flex flex-col py-5 space-y-3">
-        <h3 className="font-bold text-xs uppercase tracking-wider text-slate-400">Colors</h3>
-        <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
-          {DATA_colors.map((item) => (
-            <div key={item.name} className="flex items-center justify-between group">
-              <Checkbox
-                id={`color-filter-${item.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
-                sizeClassName="w-4 h-4 rounded"
-                labelClassName="text-xs font-semibold text-slate-700 dark:text-slate-300"
-                name={item.name}
-                label={item.label}
-                checked={colorsState.includes(item.name)}
-                onChange={(checked) => handleChangeColors(checked, item.name)}
-              />
-              {item.hex && (
-                <span
-                  className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-600 shadow-2xs shrink-0"
-                  style={{ backgroundColor: item.hex }}
-                  title={item.label}
+      <div className="relative flex flex-col py-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Colors</h3>
+          {colorsState.length > 0 && (
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              {colorsState.length}
+            </span>
+          )}
+        </div>
+        <div className="space-y-1 max-h-52 overflow-y-auto pr-1">
+          {DATA_colors.map((item) => {
+            const checked = isColorSelected(item);
+            return (
+              <label
+                key={item.label}
+                htmlFor={`color-filter-${item.label.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
+                className="flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors group"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="w-4 h-4 rounded-full border border-black/10 dark:border-white/20 shadow-2xs shrink-0"
+                    style={{ backgroundColor: item.hex || "#e2e8f0" }}
+                    title={item.label}
+                  />
+                  <span
+                    className={`text-xs truncate ${
+                      checked
+                        ? "font-bold text-slate-900 dark:text-white"
+                        : "font-medium text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white"
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </div>
+                <input
+                  id={`color-filter-${item.label.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
+                  type="checkbox"
+                  checked={checked}
+                  onChange={(e) => handleChangeColors(e.target.checked, item)}
+                  className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-indigo-600 focus:ring-2 focus:ring-indigo-500/20 w-4 h-4 cursor-pointer transition-all shrink-0"
                 />
-              )}
-            </div>
-          ))}
+              </label>
+            );
+          })}
         </div>
       </div>
     );
@@ -187,9 +246,16 @@ const SidebarFilters = ({
 
   const renderTabsSize = () => {
     return (
-      <div className="relative flex flex-col py-5 space-y-3">
-        <h3 className="font-bold text-xs uppercase tracking-wider text-slate-400">Sizes</h3>
-        <div className="flex flex-wrap gap-2">
+      <div className="relative flex flex-col py-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Sizes</h3>
+          {sizesState.length > 0 && (
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              {sizesState.length}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
           {DATA_sizes.map((item) => {
             const isSelected = sizesState.includes(item.name);
             return (
@@ -197,10 +263,10 @@ const SidebarFilters = ({
                 key={item.name}
                 type="button"
                 onClick={() => handleChangeSizes(!isSelected, item.name)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer ${
                   isSelected
-                    ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
-                    : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400"
+                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs"
+                    : "bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-slate-400"
                 }`}
               >
                 {(item as { label?: string }).label ?? item.name}
@@ -214,9 +280,9 @@ const SidebarFilters = ({
 
   const renderTabsPriceRange = () => {
     return (
-      <div className="relative flex flex-col py-5 space-y-4">
-        <h3 className="font-bold text-xs uppercase tracking-wider text-slate-400">Price Range</h3>
-        <div className="px-1">
+      <div className="relative flex flex-col py-4 space-y-3.5">
+        <h3 className="font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Price Range</h3>
+        <div className="px-1.5 pt-1">
           <Slider
             range
             min={PRICE_RANGE[0]}
@@ -231,22 +297,22 @@ const SidebarFilters = ({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <div className="rounded-xl border border-slate-200/70 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/60 p-2 text-center">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Min Price
-            </label>
-            <div className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 flex items-center justify-between text-xs font-bold text-slate-900 dark:text-slate-100">
-              <span>{formatMoney(rangePrices[0])}</span>
-            </div>
+            </span>
+            <span className="block text-xs font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+              {formatMoney(rangePrices[0])}
+            </span>
           </div>
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+          <div className="rounded-xl border border-slate-200/70 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/60 p-2 text-center">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Max Price
-            </label>
-            <div className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 flex items-center justify-between text-xs font-bold text-slate-900 dark:text-slate-100">
-              <span>{formatMoney(rangePrices[1])}</span>
-            </div>
+            </span>
+            <span className="block text-xs font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+              {formatMoney(rangePrices[1])}
+            </span>
           </div>
         </div>
       </div>
@@ -255,20 +321,24 @@ const SidebarFilters = ({
 
   const renderTabsSortOrder = () => {
     return (
-      <div className="relative flex flex-col py-5 space-y-3">
-        <h3 className="font-bold text-xs uppercase tracking-wider text-slate-400">Sort Order</h3>
-        <div className="space-y-2">
+      <div className="relative flex flex-col py-4 space-y-2.5">
+        <h3 className="font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Sort Order</h3>
+        <div className="space-y-1">
           {DATA_sortOrderRadios.map((item) => (
-            <Radio
-              id={item.id}
+            <div
               key={item.id}
-              name="radioNameSort"
-              label={item.name}
-              defaultChecked={sortOrderStates === item.id}
-              sizeClassName="w-4 h-4"
-              onChange={handleChangeSortOrder}
-              className="!text-xs font-semibold"
-            />
+              className="py-1 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+            >
+              <Radio
+                id={item.id}
+                name="radioNameSort"
+                label={item.name}
+                defaultChecked={sortOrderStates === item.id}
+                sizeClassName="w-4 h-4"
+                onChange={handleChangeSortOrder}
+                className="!text-xs font-medium text-slate-700 dark:text-slate-300"
+              />
+            </div>
           ))}
         </div>
       </div>
@@ -278,17 +348,30 @@ const SidebarFilters = ({
   return (
     <div className="text-slate-900 dark:text-slate-100">
       {showHeader && (
-        <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-100 dark:border-slate-800">
-          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <span>⚡</span> Filters
-          </h3>
+        <div className="flex items-center justify-between pb-3.5 mb-2 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 flex items-center justify-center shadow-2xs">
+              <AdjustmentsHorizontalIcon className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+                Filters
+              </h3>
+            </div>
+            {hasActiveFilters && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 ml-1">
+                {activeCount}
+              </span>
+            )}
+          </div>
           {hasActiveFilters && (
             <button
               type="button"
               onClick={handleClearAll}
-              className="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer transition-all"
+              className="inline-flex items-center gap-1 text-xs font-bold text-rose-500 hover:text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
             >
-              Clear All
+              <ArrowPathIcon className="w-3.5 h-3.5" />
+              <span>Reset</span>
             </button>
           )}
         </div>
@@ -298,7 +381,7 @@ const SidebarFilters = ({
         {DATA_colors.length > 0 && renderTabsColor()}
         {DATA_sizes.length > 0 && renderTabsSize()}
         {hasPrice && renderTabsPriceRange()}
-        <div className="py-5">
+        <div className="py-4">
           <MySwitch
             label="On Sale Only"
             desc="Discounted items"

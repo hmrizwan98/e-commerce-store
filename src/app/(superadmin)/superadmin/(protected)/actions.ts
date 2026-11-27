@@ -1016,6 +1016,7 @@ const ROOT_STOREID_COLLECTIONS = [
   "analyticsEvents",
   "activeSessions",
   "visitors",
+  "superAdminNotifications",
 ] as const;
 
 /** Deletes every doc in `collectionName` matching `storeId`, batched at Firestore's 500-

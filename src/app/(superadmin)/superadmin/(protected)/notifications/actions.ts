@@ -6,6 +6,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { requireSuperAdmin } from "@/lib/firebase/require-super-admin";
 import { docData } from "@/lib/firebase/repositories/utils";
 import {
+  deleteSuperAdminNotification,
   getUnreadNotificationSummary,
   markAllNotificationsRead,
   setNotificationRead,
@@ -40,6 +41,18 @@ export async function markAllNotificationsReadAction(): Promise<Result> {
   await markAllNotificationsRead();
   revalidatePath("/superadmin/notifications");
   return { ok: true };
+}
+
+export async function deleteNotificationAction(id: string): Promise<Result> {
+  await requireSuperAdmin();
+  try {
+    await deleteSuperAdminNotification(String(id));
+    revalidatePath("/superadmin/notifications");
+    return { ok: true };
+  } catch (err) {
+    console.error("[notifications] delete failed", err);
+    return { ok: false, error: "Could not delete the notification." };
+  }
 }
 
 /** Allowed backup request transitions. "completed" must only be set once the backup was

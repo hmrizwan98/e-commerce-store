@@ -54,6 +54,10 @@ export async function setNotificationRead(id: string, read: boolean): Promise<vo
   await adminDb().collection(COLLECTION).doc(id).update({ read, updatedAt: FieldValue.serverTimestamp() });
 }
 
+export async function deleteSuperAdminNotification(id: string): Promise<void> {
+  await adminDb().collection(COLLECTION).doc(id).delete();
+}
+
 export async function markAllNotificationsRead(): Promise<number> {
   const snap = await adminDb().collection(COLLECTION).where("read", "==", false).limit(400).get();
   if (snap.empty) return 0;

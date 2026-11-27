@@ -18,9 +18,16 @@ export interface FilterFacets {
   categoryIds: string[];
 }
 
+import { colorSwatch, isHexColor, nameForHex } from "../products/color-swatch";
+
 const SIZE_ORDER = ["xxs", "xs", "s", "m", "l", "xl", "xxl", "xxxl", "2xl", "3xl", "4xl"];
 
-const clean = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase() : "");
+const clean = (v: unknown) => {
+  if (typeof v !== "string") return "";
+  const t = v.trim().toLowerCase();
+  if (isHexColor(t)) return nameForHex(t).toLowerCase();
+  return t;
+};
 
 export function buildFilterFacets(products: FacetProduct[]): FilterFacets {
   const colors = new Set<string>();

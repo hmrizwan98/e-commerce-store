@@ -109,7 +109,7 @@ export default async function CollectionPageView({
                 {/* Left Checkbox Filter Sidebar ("Show filters" off -> hidden) */}
                 {showFilters && (
                   <div className="w-full lg:w-64 xl:w-72 shrink-0">
-                    <div className="sticky top-28 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div className="sticky top-28 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-slate-800 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)]">
                       <SidebarFilters categories={categories} availableColors={facets.colors} availableSizes={facets.sizes} priceRange={facets.priceRange} showHeader={true} showSorting={showSorting} />
                     </div>
                   </div>

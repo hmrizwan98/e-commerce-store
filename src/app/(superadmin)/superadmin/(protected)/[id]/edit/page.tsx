@@ -17,7 +17,27 @@ export const dynamic = "force-dynamic";
 
 export default async function EditStorePage({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string } }) {
   const store = await getStoreById(params.id);
-  if (!store) notFound();
+  if (!store) {
+    return (
+      <div className="p-8 max-w-lg mx-auto text-center space-y-4 bg-white dark:bg-neutral-900 rounded-3xl border border-neutral-200 dark:border-neutral-800 shadow-sm my-12">
+        <div className="w-12 h-12 mx-auto rounded-full bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-600 dark:text-amber-400 font-bold text-xl">
+          ⚠️
+        </div>
+        <h1 className="text-xl font-bold text-neutral-900 dark:text-white">Store Not Found</h1>
+        <p className="text-sm text-neutral-500">
+          This store (ID: <code className="font-mono text-xs">{params.id}</code>) does not exist or has been permanently deleted.
+        </p>
+        <div className="pt-2">
+          <Link
+            href={"/stores" as any}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors"
+          >
+            Back to Store Directory
+          </Link>
+        </div>
+      </div>
+    );
+  }
   const [activity, deployment, deploymentLogs, commission] = await Promise.all([
     getRecentActivity(store.id, 20),
     getDeploymentMetadataByStoreId(store.id),

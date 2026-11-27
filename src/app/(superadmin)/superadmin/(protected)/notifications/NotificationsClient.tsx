@@ -4,7 +4,12 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { markAllNotificationsReadAction, resolveBackupRequestAction, setNotificationReadAction } from "./actions";
+import {
+  deleteNotificationAction,
+  markAllNotificationsReadAction,
+  resolveBackupRequestAction,
+  setNotificationReadAction,
+} from "./actions";
 import type { SuperAdminNotification } from "@/types/superadmin-notification";
 import SoundToggle from "@/components/notifications/SoundToggle";
 
@@ -48,6 +53,11 @@ export default function NotificationsClient({
     if (decision === "completed" && !window.confirm("Mark as completed only if the backup has actually been produced and delivered. Continue?")) return;
     const note = decision === "rejected" ? window.prompt("Reason for rejecting (shown to the store):") ?? undefined : undefined;
     run(`${n.id}:${decision}`, () => resolveBackupRequestAction(n.id, decision, note), `Request ${decision}.`);
+  };
+
+  const handleDelete = (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this notification?")) return;
+    run(`${id}:delete`, () => deleteNotificationAction(id), "Notification deleted.");
   };
 
   return (
@@ -139,6 +149,14 @@ export default function NotificationsClient({
                     className="text-xs font-semibold text-neutral-500 hover:text-neutral-900 dark:hover:text-white disabled:opacity-50"
                   >
                     {n.read ? "Mark unread" : "Mark read"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => handleDelete(n.id)}
+                    className="text-xs font-semibold text-rose-500 hover:text-rose-700 disabled:opacity-50"
+                  >
+                    Delete
                   </button>
                 </div>
               </div>

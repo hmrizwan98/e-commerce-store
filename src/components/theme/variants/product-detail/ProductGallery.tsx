@@ -65,7 +65,7 @@ export default function ProductGallery({
                   i === index ? "border-[var(--heading,#0f172a)]" : "border-transparent opacity-70 hover:opacity-100"
                 } ${clickable ? "cursor-pointer" : "cursor-default"}`}
               >
-                <Image fill sizes="80px" src={src} className="object-cover" alt={`${alt} - image ${i + 1}`} />
+                <Image fill sizes="80px" src={src} className="object-contain" alt={`${alt} - image ${i + 1}`} />
               </button>
             ))}
           </div>
@@ -78,7 +78,7 @@ export default function ProductGallery({
           className={`relative w-full lg:w-auto lg:flex-1 lg:self-start rounded-2xl overflow-hidden bg-[var(--surface,#f5f5f4)] ${mainImageClassName}`}
           style={{ aspectRatio: "1 / 1" }}
         >
-          <Image fill priority sizes="(max-width: 1024px) 100vw, 50vw" src={displayedImage} className="object-cover" alt={alt} />
+          <Image fill priority sizes="(max-width: 1024px) 100vw, 50vw" src={displayedImage} className="object-contain" alt={alt} />
           {canBrowse && (
             <>
               <button
@@ -109,12 +109,12 @@ export default function ProductGallery({
 
   return (
     <div className={className}>
-      <div className={`aspect-w-16 aspect-h-16 relative ${mainImageClassName}`}>
+      <div className={`aspect-w-16 aspect-h-16 relative bg-[var(--surface,#f5f5f4)] rounded-2xl overflow-hidden ${mainImageClassName}`}>
         <Image
           fill
           sizes="(max-width: 640px) 100vw, 33vw"
           src={displayedImage}
-          className="w-full rounded-2xl object-cover"
+          className="w-full rounded-2xl object-contain"
           alt={alt}
         />
       </div>
@@ -125,12 +125,12 @@ export default function ProductGallery({
               key={index}
               type="button"
               disabled={!clickable}
-              className={`aspect-w-11 xl:aspect-w-10 2xl:aspect-w-11 aspect-h-16 relative ${
+              className={`aspect-w-11 xl:aspect-w-10 2xl:aspect-w-11 aspect-h-16 relative bg-[var(--surface,#f5f5f4)] rounded-2xl overflow-hidden ${
                 clickable ? "cursor-pointer" : "cursor-default"
               } ${displayedImage === src ? "ring-2 ring-primary-6000 rounded-2xl" : ""}`}
               onClick={() => clickable && setManualImage(src)}
             >
-              <Image sizes="(max-width: 640px) 100vw, 33vw" fill src={src} className="w-full rounded-2xl object-cover" alt={alt} />
+              <Image sizes="(max-width: 640px) 100vw, 33vw" fill src={src} className="w-full rounded-2xl object-contain" alt={alt} />
             </button>
           ))}
         </div>
