@@ -49,8 +49,10 @@ export default function AttributeSwatches({ product, selections, selectAttribute
                       className="flex flex-col items-center gap-1.5 group"
                     >
                       <span
-                        className={`w-9 h-9 rounded-full border border-black/10 ring-offset-2 ring-offset-[var(--background,#fff)] transition ${
-                          isActive ? "ring-2 ring-[var(--heading,#0f172a)]" : "group-hover:ring-1 group-hover:ring-[var(--border,#e2e8f0)]"
+                        className={`w-9 h-9 rounded-full border-2 border-white shadow-sm transition ring-offset-2 ring-offset-[var(--background,#fff)] ${
+                          isActive
+                            ? "ring-2 ring-[var(--heading,#0f172a)]"
+                            : "ring-1 ring-black/15 group-hover:ring-[var(--heading,#0f172a)] group-hover:ring-2"
                         }`}
                         style={{ backgroundColor: swatch.hex ?? "#e5e7eb" }}
                       />
