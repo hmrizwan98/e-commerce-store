@@ -40,9 +40,9 @@ const SAMPLE_CSV_ROWS: (string | number)[][] = [
     1499,
     "TRM-001",
     50,
-    "Personal Care, Grooming",
+    "Personal Care",
     "Rechargeable vintage style hair trimmer with durable metal body and USB charger.",
-    "https://images.unsplash.com/photo-1621607512214-68297480165e?w=800",
+    "https://images.unsplash.com/photo-1621607512214-68297480165e?w=800, https://images.unsplash.com/photo-1503602642458-232111445657?w=800",
     "active",
   ],
   [
@@ -51,9 +51,9 @@ const SAMPLE_CSV_ROWS: (string | number)[][] = [
     3999,
     "WCH-002",
     30,
-    "Accessories, Watches",
+    "Accessories",
     "Water resistant quartz movement wristwatch with date display.",
-    "https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=800",
+    "https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=800, https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?w=800, https://images.unsplash.com/photo-1434056886845-dac89ffe9b56?w=800",
     "active",
   ],
   [
@@ -367,6 +367,37 @@ const BulkActionsPanel: React.FC<{ history: ProductBulkOperation[] }> = ({
             <ArrowDownTrayIcon className="w-4 h-4" />
             Download Sample CSV
           </button>
+        </div>
+
+        {/* Column Guide */}
+        <div className="mt-2 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+          <div className="px-4 py-2.5 bg-slate-50 dark:bg-neutral-800/60 text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
+            Column Guide — What to fill in each column
+          </div>
+          <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+            {[
+              { col: "Name", req: true,  hint: "Product title. Example: Luxury Diamond Watch for Women" },
+              { col: "Price", req: true,  hint: "Selling price (numbers only, no Rs/₹). Example: 1299" },
+              { col: "CompareAtPrice", req: false, hint: "Original / crossed-out price. Example: 1999  (leave blank if no sale)" },
+              { col: "SKU", req: false, hint: "Your unique product code. Example: WCH-001" },
+              { col: "Stock", req: false, hint: "Available quantity. Example: 50  (default: 0)" },
+              { col: "Category", req: false, hint: "Category name. Example: Accessories  (must match an existing category)" },
+              { col: "Description", req: false, hint: "Short product description in plain text." },
+              { col: "Images", req: false, hint: "One or more image URLs separated by commas. Example:  https://…/img1.jpg, https://…/img2.jpg, https://…/img3.jpg  — First URL = featured image." },
+              { col: "Status", req: false, hint: 'Either "active" or "draft". Default: active' },
+            ].map(({ col, req, hint }) => (
+              <div key={col} className="flex gap-3 px-4 py-2.5 text-xs items-start hover:bg-slate-50/60 dark:hover:bg-neutral-800/30 transition">
+                <span className="font-mono font-semibold text-indigo-700 dark:text-indigo-400 w-36 shrink-0 pt-0.5">
+                  {col}
+                  {req && <span className="ml-1 text-rose-500">*</span>}
+                </span>
+                <span className="text-neutral-600 dark:text-neutral-400 leading-relaxed">{hint}</span>
+              </div>
+            ))}
+          </div>
+          <div className="px-4 py-2 bg-slate-50 dark:bg-neutral-800/40 text-[10px] text-neutral-400">
+            <span className="text-rose-500 font-bold">*</span> Required &nbsp;·&nbsp; All other columns are optional
+          </div>
         </div>
       </div>
 
