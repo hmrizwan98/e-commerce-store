@@ -118,6 +118,10 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
   const initialValueRef = useRef<Set<string>>(new Set(value));
   const valueRef = useRef<string[]>(value);
 
+  // --- Drag-to-reorder state ---
+  const dragIndexRef = useRef<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
   useEffect(() => {
     valueRef.current = value;
   }, [value]);
@@ -126,6 +130,43 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
   useEffect(() => {
     onUploadingChange?.(anyInFlight);
   }, [anyInFlight, onUploadingChange]);
+
+  // --- Drag-to-reorder handlers ---
+  const handleImageDragStart = (index: number) => {
+    dragIndexRef.current = index;
+  };
+
+  const handleImageDragEnter = (index: number) => {
+    if (dragIndexRef.current === null || dragIndexRef.current === index) return;
+    setDragOverIndex(index);
+  };
+
+  const handleImageDragOver = (e: React.DragEvent, index: number) => {
+    if (dragIndexRef.current === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOverIndex(index);
+  };
+
+  const handleImageDrop = (e: React.DragEvent, dropIndex: number) => {
+    if (dragIndexRef.current !== null && dragIndexRef.current !== dropIndex) {
+      e.preventDefault();
+      e.stopPropagation();
+      const dragIdx = dragIndexRef.current;
+      const next = [...valueRef.current];
+      const [moved] = next.splice(dragIdx, 1);
+      next.splice(dropIndex, 0, moved);
+      valueRef.current = next;
+      onChange(next);
+    }
+    dragIndexRef.current = null;
+    setDragOverIndex(null);
+  };
+
+  const handleImageDragEnd = () => {
+    dragIndexRef.current = null;
+    setDragOverIndex(null);
+  };
 
   const updateItem = (id: string, patch: Partial<QueueItem>) => {
     setQueue((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
@@ -217,6 +258,8 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDraggingOver(false);
+    // Ignore if this is an image-reorder drag (not a file drop)
+    if (dragIndexRef.current !== null) return;
     handleFiles(e.dataTransfer.files);
   };
 
@@ -265,18 +308,46 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
 
       {hasImages && (
         <div className="flex flex-wrap gap-3 mb-3">
+          {multiple && value.length > 1 && (
+            <p className="w-full text-xs text-neutral-400 dark:text-neutral-500 flex items-center gap-1 -mb-1">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+              Drag to reorder · First image is featured
+            </p>
+          )}
           {value.map((url, index) => (
             <div
               key={url + index}
-              className="relative w-24 h-24 rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-700 bg-neutral-100"
+              draggable={multiple}
+              onDragStart={() => handleImageDragStart(index)}
+              onDragEnter={() => handleImageDragEnter(index)}
+              onDragOver={(e) => handleImageDragOver(e, index)}
+              onDrop={(e) => handleImageDrop(e, index)}
+              onDragEnd={handleImageDragEnd}
+              className={`relative w-24 h-24 rounded-lg overflow-hidden border-2 bg-neutral-100 transition-all select-none ${
+                dragOverIndex === index
+                  ? "border-primary-6000 scale-105 shadow-lg"
+                  : dragIndexRef.current === index
+                  ? "border-neutral-400 opacity-50"
+                  : "border-neutral-200 dark:border-neutral-700"
+              } ${multiple ? "cursor-grab active:cursor-grabbing" : ""}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" className="w-full h-full object-cover" />
+              <img src={url} alt="" className="w-full h-full object-cover pointer-events-none" />
+              {/* Drag handle hint */}
+              {multiple && (
+                <div className="absolute top-1 left-1 opacity-0 group-hover:opacity-100 transition pointer-events-none">
+                  <svg className="w-3.5 h-3.5 text-white drop-shadow" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 8h16M4 16h16" />
+                  </svg>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => removeAt(index)}
                 title="Remove image"
-                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-xs flex items-center justify-center"
+                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-xs flex items-center justify-center hover:bg-red-600 transition"
               >
                 ×
               </button>
@@ -284,6 +355,11 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                 <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] text-center py-0.5">
                   {multiple ? "Featured" : "Current"}
                 </span>
+              )}
+              {dragOverIndex === index && dragIndexRef.current !== null && dragIndexRef.current !== index && (
+                <div className="absolute inset-0 bg-primary-6000/20 flex items-center justify-center">
+                  <div className="w-1 h-full absolute left-0 bg-primary-6000 rounded-r" />
+                </div>
               )}
             </div>
           ))}
