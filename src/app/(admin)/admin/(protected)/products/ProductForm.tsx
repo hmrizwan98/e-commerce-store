@@ -146,6 +146,7 @@ const ProductForm: React.FC<ProductFormProps> = ({
   const [isNewArrival, setIsNewArrival] = useState(product?.isNewArrival ?? false);
   const [isBestSeller, setIsBestSeller] = useState(product?.isBestSeller ?? false);
   const [isOnSale, setIsOnSale] = useState(product?.isOnSale ?? false);
+  const [hideDiscountBadge, setHideDiscountBadge] = useState(product?.hideDiscountBadge ?? false);
   const [relatedProductIds, setRelatedProductIds] = useState<string[]>(
     product?.relatedProductIds ?? []
   );
@@ -335,6 +336,7 @@ const ProductForm: React.FC<ProductFormProps> = ({
       isNewArrival,
       isBestSeller,
       isOnSale,
+      hideDiscountBadge,
       relatedProductIds,
       crossSellProductIds,
       upsellProductIds,
@@ -485,6 +487,16 @@ const ProductForm: React.FC<ProductFormProps> = ({
                   value={compareAtPrice}
                   onChange={(e) => setCompareAtPrice(e.target.value)}
                 />
+                {/* The discount % is calculated from Price vs Compare-at price. */}
+                {Number(compareAtPrice) > Number(price) && Number(price) > 0 && (
+                  <p className="mt-1 text-xs text-neutral-500">
+                    Shows as {Math.round(((Number(compareAtPrice) - Number(price)) / Number(compareAtPrice)) * 100)}% off.
+                  </p>
+                )}
+                <label className="mt-2 flex items-center gap-2 text-sm cursor-pointer">
+                  <input type="checkbox" checked={hideDiscountBadge} onChange={(e) => setHideDiscountBadge(e.target.checked)} />
+                  Hide discount badge for this product
+                </label>
               </div>
               <div>
                 <label className={labelClass}>SKU</label>

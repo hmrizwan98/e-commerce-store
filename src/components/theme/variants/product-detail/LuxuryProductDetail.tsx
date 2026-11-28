@@ -1,5 +1,6 @@
 "use client";
 
+import { discountPercent as calcDiscountPercent, shouldShowDiscountBadge } from "@/lib/products/discount";
 import React from "react";
 import { StarIcon } from "@heroicons/react/24/solid";
 import LikeButton from "@/components/LikeButton";
@@ -49,10 +50,11 @@ export default function LuxuryProductDetail({
 
   const reviewCount = product.numberOfReviews ?? 0;
   const rating = product.rating ?? 0;
-  const discount =
-    s.activeCompareAtPrice && s.activeCompareAtPrice > s.activePrice
-      ? Math.round(((s.activeCompareAtPrice - s.activePrice) / s.activeCompareAtPrice) * 100)
-      : 0;
+  // Same switches as the cards: Customizer → Product Cards → Discount badge, and the
+  // product's own "Hide discount badge".
+  const discount = shouldShowDiscountBadge(product, productCardSettings)
+    ? calcDiscountPercent(s.activePrice, s.activeCompareAtPrice) ?? 0
+    : 0;
   const lowStockAt = product.lowStockThreshold ?? 5;
   const stockState = s.isOutOfStock
     ? { dot: "bg-rose-500", text: "Sold out" }

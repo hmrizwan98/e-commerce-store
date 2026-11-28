@@ -127,7 +127,7 @@ const StoreStatusActions: React.FC<{ id: string; status: StoreStatus; assistantE
           onClick={handleAssistantToggle}
           className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
             assistantOn
-              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+              ? "bg-emerald-500/[0.15] text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
               : "bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border border-neutral-300 dark:border-neutral-700"
           }`}
         >

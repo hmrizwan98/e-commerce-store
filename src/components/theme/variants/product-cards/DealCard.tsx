@@ -1,5 +1,6 @@
 "use client";
 
+import { discountPercent as calcDiscountPercent, savingsAmount as calcSavings, shouldShowDiscountBadge, shouldShowSavings } from "@/lib/products/discount";
 import { useFormatMoney } from "@/lib/currency/CurrencyContext";
 
 import React, { useState } from "react";
@@ -35,11 +36,9 @@ export default function DealCard({ data, className = "", productCardSettings }: 
 
   const [showModalQuickView, setShowModalQuickView] = useState(false);
 
-  // Calculate discount percentage if compareAtPrice is higher than price
-  const discountPercent =
-    compareAtPrice && compareAtPrice > price
-      ? Math.round(((compareAtPrice - price) / compareAtPrice) * 100)
-      : null;
+  // Calculated from Price vs Compare-at price; shown unless turned off store-wide
+  // (Customizer → Product Cards) or for this product (Admin → Products).
+  const discountPercent = shouldShowDiscountBadge(data, productCardSettings) ? calcDiscountPercent(price, compareAtPrice) : null;
 
   return (
     <>

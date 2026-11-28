@@ -159,3 +159,31 @@ test("Customizer: product/collection page sections open an inspector and save to
   assert.match(shell, /const NON_EDITABLE_PAGE_SECTIONS = \["sec-prod-related", "sec-col-promo", "sec-col-categories"\];/);
   assert.match(read("src/app/product/[slug]/page.tsx"), /productPageSections\(theme\.productDetail\)/);
 });
+
+// ------------------------------------------------------------------ Discount badge control
+import { discountPercent, savingsAmount, shouldShowDiscountBadge, shouldShowSavings } from "../src/lib/products/discount";
+
+test("discount: calculated from Price vs Compare-at; store-wide and per-product switches", () => {
+  assert.equal(discountPercent(78, 95), 18);
+  assert.equal(discountPercent(145, 180), 19);
+  assert.equal(discountPercent(100, undefined), null);
+  assert.equal(discountPercent(100, 100), null);
+  assert.equal(savingsAmount(78, 95), 17);
+  assert.equal(shouldShowDiscountBadge({}, undefined), true, "default on (no change for existing stores)");
+  assert.equal(shouldShowDiscountBadge({}, { showDiscountBadge: false }), false, "store-wide off");
+  assert.equal(shouldShowDiscountBadge({ hideDiscountBadge: true }, { showDiscountBadge: true }), false, "per-product off");
+  assert.equal(shouldShowSavings({}, { showSavings: false }), false);
+  assert.equal(shouldShowSavings({ hideDiscountBadge: true }, {}), false);
+  for (const f of [
+    "src/components/theme/variants/product-cards/DealCard.tsx",
+    "src/components/theme/variants/product-cards/TrendGlassCard.tsx",
+    "src/components/theme/variants/product-cards/SleekPillCard.tsx",
+    "src/components/theme/variants/product-detail/LuxuryProductDetail.tsx",
+  ]) {
+    const s = read(f);
+    assert.match(s, /shouldShowDiscountBadge\(/, f);
+    assert.doesNotMatch(s, /Math\.round\(\(\(compareAtPrice - price\)|Math\.round\(\(\(s\.activeCompareAtPrice/, f);
+  }
+  assert.match(read("src/app/(admin)/admin/(protected)/appearance/customize/tabs/ProductCardTab.tsx"), /setProductCard\(\{ showDiscountBadge: v \}\)/);
+  assert.match(read("src/app/(admin)/admin/(protected)/products/ProductForm.tsx"), /Hide discount badge for this product/);
+});

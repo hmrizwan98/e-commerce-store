@@ -185,7 +185,7 @@ export default function SuperAdminShell({
               <Bars3Icon className="w-6 h-6" />
             </button>
             <div className="flex items-center gap-2 text-xs font-semibold text-white/90">
-              <span className="bg-white/15 px-2.5 py-1 rounded-md">Super Admin</span>
+              <span className="bg-white/[0.15] px-2.5 py-1 rounded-md">Super Admin</span>
               <span>/</span>
               <span className="capitalize font-bold text-white">
                 {pathname.split("/").pop() || "Dashboard"}
@@ -195,7 +195,7 @@ export default function SuperAdminShell({
 
           <div className="flex items-center gap-2 sm:gap-3">
             <NotificationBell count={unread} />
-            {email && <span className="text-xs font-semibold text-white/90 bg-white/15 px-3 py-1.5 rounded-lg">{email}</span>}
+            {email && <span className="text-xs font-semibold text-white/90 bg-white/[0.15] px-3 py-1.5 rounded-lg">{email}</span>}
           </div>
         </header>
 

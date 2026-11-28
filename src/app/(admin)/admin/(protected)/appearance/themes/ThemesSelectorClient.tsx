@@ -152,7 +152,7 @@ function Swatches({ preset, size = "w-5 h-5" }: { preset: SystemThemeConfig; siz
   return (
     <div className="flex items-center gap-1.5">
       {swatches.map(([label, c]) => (
-        <span key={label} title={`${label}: ${c}`} className={`${size} rounded-full ring-1 ring-black/10 dark:ring-white/15 shadow-2xs`} style={{ background: c }} />
+        <span key={label} title={`${label}: ${c}`} className={`${size} rounded-full ring-1 ring-black/10 dark:ring-white/[0.15] shadow-2xs`} style={{ background: c }} />
       ))}
     </div>
   );

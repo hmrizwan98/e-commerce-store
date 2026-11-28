@@ -1649,6 +1649,20 @@ export const KNOWLEDGE_REGISTRY: KnowledgeEntry[] = [
     exampleQuestions: ["Store create hone ke baad owner ko email kaise milegi?", "How does the store owner receive their welcome email?"],
   },
   {
+    id: "discount_badge",
+    title: "Discount Badge (% OFF) on Products",
+    category: "catalog",
+    keywords: ["discount badge", "off tag", "% off", "percent off", "18% off", "discount tag", "red tag", "save rs", "savings", "discount percentage", "hide discount", "discount kahan se", "off ka tag"],
+    navigationPath: ["Catalog", "Products", "Compare-at price"],
+    route: "/admin/products",
+    actionLabel: "Open Products",
+    instructionsUrdu:
+      "Product card par laal **\"18% OFF\"** tag aur product page par **\"-18%\"** khud calculate hote hain: (Compare-at price − Price) ÷ Compare-at price. Badalne ke liye **Catalog → Products** mein product kholein aur **Price** / **Compare-at price** badlein (field ke neeche likha hota hai kitna % off dikhega).\n- **Poore store par band/chalu:** **Appearance → Customize Storefront → Global Settings → Product Cards** mein **Discount badge** aur **Savings amount** (\"Save Rs X\") ke toggles.\n- **Sirf ek product par chhupana:** us product mein **Hide discount badge for this product** tick karein - kati hui purani qeemat phir bhi dikhegi.\nCompare-at price khali ho ya Price ke barabar ho to koi tag nahi aata.",
+    instructionsEnglish:
+      "The red **\"18% OFF\"** tag on product cards and the **\"-18%\"** on the product page are calculated automatically: (Compare-at price − Price) ÷ Compare-at price. To change it, open the product in **Catalog → Products** and change **Price** / **Compare-at price** (the field shows what % off will display).\n- **Store-wide on/off:** **Appearance → Customize Storefront → Global Settings → Product Cards** has **Discount badge** and **Savings amount** (\"Save Rs X\") toggles.\n- **Hide on one product only:** tick **Hide discount badge for this product** in that product - the struck-through old price still shows.\nNo tag appears when Compare-at price is empty or not higher than Price.",
+    exampleQuestions: ["Product par % OFF ka tag kahan se aata hai?", "How do I hide the discount badge?"],
+  },
+  {
     id: "discount_coupons",
     title: "Discount Coupons (not available yet)",
     category: "general",

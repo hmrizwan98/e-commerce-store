@@ -2936,6 +2936,12 @@ Details, inventory and the Store Admin source of every section: `PLATFORM_AUDIT_
 - **Hero banner** (`banner.imageFit`): `"full"` (default) shows the whole image without cropping; `"cover"` = fixed height. `banner.rounded` (default off). Both in Customizer → Hero.
 - **Product page sections**: Customizer → Product page sections (built-in "Special Offer Banner" + added sections) are editable and render in order via `productPageSections()`. Placeholder images count as no image (`lib/images/real-image.ts`).
 
+## Discount badge (% OFF) control
+- The "18% OFF" badge / product-page "-18%" and the "Save Rs X" pill are calculated from **Price** vs **Compare-at price** (`lib/products/discount.ts`).
+- Store-wide: Customizer → Product Cards → **Discount badge** / **Savings amount** (`productCard.showDiscountBadge` / `showSavings`, default on).
+- Per product: Admin → Products → **Hide discount badge for this product** (`product.hideDiscountBadge`; the struck-through compare-at price still shows).
+- Tailwind is 3.3.5: opacity steps like `/15` don't exist there - use arbitrary values such as `ring-black/[0.15]`.
+
 ## Tests
 
 Plain `node:test` scripts run with `tsx` (no test framework needed):

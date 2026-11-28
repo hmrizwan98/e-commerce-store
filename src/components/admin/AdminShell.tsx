@@ -521,7 +521,7 @@ export default function AdminShell({
                     href={resolvedStorefrontUrl || "/"}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs font-semibold text-white/90 hover:text-white bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-lg transition-colors backdrop-blur-xs flex items-center gap-1.5 cursor-pointer"
+                    className="text-xs font-semibold text-white/90 hover:text-white bg-white/[0.15] hover:bg-white/25 px-2.5 py-1.5 rounded-lg transition-colors backdrop-blur-xs flex items-center gap-1.5 cursor-pointer"
                     title="Open live storefront website in new tab"
                   >
                     <BuildingStorefrontIcon className="w-3.5 h-3.5" />

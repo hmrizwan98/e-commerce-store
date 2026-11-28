@@ -52,7 +52,7 @@ export default function AttributeSwatches({ product, selections, selectAttribute
                         className={`w-9 h-9 rounded-full border-2 border-white shadow-sm transition ring-offset-2 ring-offset-[var(--background,#fff)] ${
                           isActive
                             ? "ring-2 ring-[var(--heading,#0f172a)]"
-                            : "ring-1 ring-black/15 group-hover:ring-[var(--heading,#0f172a)] group-hover:ring-2"
+                            : "ring-1 ring-black/[0.15] group-hover:ring-[var(--heading,#0f172a)] group-hover:ring-2"
                         }`}
                         style={{ backgroundColor: swatch.hex ?? "#e5e7eb" }}
                       />

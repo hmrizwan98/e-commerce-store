@@ -76,7 +76,7 @@ export default async function CollectionPageView({
           {showHero && (
             <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950/80 to-slate-900 text-white ${heroHeightClass} px-6 sm:px-12 shadow-xl border border-slate-800`}>
               {/* Subtle ambient mesh glow */}
-              <div className="absolute -top-24 -right-24 w-96 h-96 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute -top-24 -right-24 w-96 h-96 bg-indigo-500/[0.15] rounded-full blur-3xl pointer-events-none" />
               <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-primary-500/10 rounded-full blur-3xl pointer-events-none" />
 
               {heroImage && (

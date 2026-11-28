@@ -267,7 +267,7 @@ export default function AttributeEditor({
                       >
                         {/* Interactive Color Swatch Picker */}
                         <label
-                          className="relative w-5 h-5 rounded-full border border-black/15 shadow-2xs cursor-pointer shrink-0 overflow-hidden block"
+                          className="relative w-5 h-5 rounded-full border border-black/[0.15] shadow-2xs cursor-pointer shrink-0 overflow-hidden block"
                           style={{ backgroundColor: item.hex }}
                           title="Click to change color shade"
                         >
@@ -308,7 +308,7 @@ export default function AttributeEditor({
                 <div className="flex items-center gap-2 pt-1 max-w-md">
                   <div className="relative flex items-center">
                     <label
-                      className="w-8 h-8 rounded-xl border border-black/15 shadow-2xs cursor-pointer shrink-0 overflow-hidden flex items-center justify-center transition-transform hover:scale-105"
+                      className="w-8 h-8 rounded-xl border border-black/[0.15] shadow-2xs cursor-pointer shrink-0 overflow-hidden flex items-center justify-center transition-transform hover:scale-105"
                       style={{ backgroundColor: autoDetectedHex }}
                       title="Pick exact custom hex color"
                     >

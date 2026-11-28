@@ -25,7 +25,7 @@ function PakistanEcosystemSection() {
   return (
     <section className="relative overflow-hidden py-16 lg:py-24 bg-gradient-to-b from-neutral-900 via-neutral-950 to-neutral-900 text-white">
       {/* Radial glow background */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-7xl h-[500px] bg-gradient-to-r from-emerald-600/10 via-indigo-600/15 to-cyan-600/10 blur-3xl pointer-events-none -z-10" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-7xl h-[500px] bg-gradient-to-r from-emerald-600/10 via-indigo-600/[0.15] to-cyan-600/10 blur-3xl pointer-events-none -z-10" />
 
       <div className="container max-w-6xl mx-auto px-4 space-y-12 lg:space-y-14">
         {/* Header */}

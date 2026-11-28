@@ -147,6 +147,13 @@ export default function ProductCardTab({ draft, onChange }: TabProps) {
         <Toggle label="Compare" disabled={!supports("showCompare")} checked={productCard.showCompare ?? true} onChange={(v) => setProductCard({ showCompare: v })} />
         <Toggle label="Quick view" disabled={!supports("showQuickView")} checked={productCard.showQuickView ?? true} onChange={(v) => setProductCard({ showQuickView: v })} />
         <Toggle label="Show color swatches (circles)" disabled={!supports("showColorSwatches")} checked={productCard.showColorSwatches ?? true} onChange={(v) => setProductCard({ showColorSwatches: v })} />
+        {/* Not tied to the card design: the badge also shows on the product page. */}
+        <Toggle label="Discount badge (e.g. 18% OFF) - cards & product page" checked={productCard.showDiscountBadge ?? true} onChange={(v) => setProductCard({ showDiscountBadge: v })} />
+        <Toggle label="Savings amount (e.g. Save Rs 17)" checked={productCard.showSavings ?? true} onChange={(v) => setProductCard({ showSavings: v })} />
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+          The discount is calculated from each product&apos;s Price and Compare-at price. To hide it on one product only, use
+          &quot;Hide discount badge&quot; in that product.
+        </p>
       </div>
     </div>
   );

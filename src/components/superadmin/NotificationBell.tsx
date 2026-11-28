@@ -10,7 +10,7 @@ export default function NotificationBell({ count }: { count: number }) {
     <Link
       href={"/notifications" as any}
       aria-label={count ? `${count} unread notifications` : "Notifications"}
-      className="relative p-2 rounded-xl text-white hover:bg-white/15 transition-colors"
+      className="relative p-2 rounded-xl text-white hover:bg-white/[0.15] transition-colors"
     >
       <BellIcon className="w-6 h-6" />
       {count > 0 && (

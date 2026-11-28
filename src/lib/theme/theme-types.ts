@@ -50,6 +50,10 @@ export interface ProductCardThemeConfig extends ThemeProductCard {
   showCompare?: boolean;
   showQuickView?: boolean;
   showColorSwatches?: boolean;
+  /** "18% OFF" badge on cards and the "-18%" on the product page (default on). */
+  showDiscountBadge?: boolean;
+  /** "Save Rs X" pill on cards that have one (default on). */
+  showSavings?: boolean;
 }
 
 export interface ProductDetailThemeConfig {

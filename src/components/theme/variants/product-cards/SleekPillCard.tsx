@@ -1,5 +1,6 @@
 "use client";
 
+import { discountPercent as calcDiscountPercent, savingsAmount as calcSavings, shouldShowDiscountBadge, shouldShowSavings } from "@/lib/products/discount";
 import React, { useState } from "react";
 import Link from "next/link";
 import { getTenantHref } from "@/utils/getTenantHref";
@@ -95,8 +96,8 @@ export default function SleekPillCard({ data, className = "", productCardSetting
         </span>
       );
     }
-    if (compareAtPrice && compareAtPrice > price) {
-      const discount = Math.round(((compareAtPrice - price) / compareAtPrice) * 100);
+    const discount = shouldShowDiscountBadge(data, productCardSettings) ? calcDiscountPercent(price, compareAtPrice) : null;
+    if (discount) {
       return (
         <span className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold text-slate-800 dark:text-slate-200 border border-slate-200/60 dark:border-slate-700/60 shadow-xs flex items-center gap-1.5">
           <span>🏷️</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { discountPercent as calcDiscountPercent, savingsAmount as calcSavings, shouldShowDiscountBadge, shouldShowSavings } from "@/lib/products/discount";
 import { useFormatMoney } from "@/lib/currency/CurrencyContext";
 
 import React, { useState } from "react";
@@ -32,13 +33,10 @@ export default function TrendGlassCard({ data, className = "", productCardSettin
 
   const [showModalQuickView, setShowModalQuickView] = useState(false);
 
-  // Calculate discount and savings amount
-  const discountPercent =
-    compareAtPrice && compareAtPrice > price
-      ? Math.round(((compareAtPrice - price) / compareAtPrice) * 100)
-      : null;
-
-  const savingsAmount = compareAtPrice && compareAtPrice > price ? compareAtPrice - price : null;
+  // Calculated from Price vs Compare-at price; each callout can be turned off store-wide
+  // (Customizer → Product Cards) or for this product (Admin → Products).
+  const discountPercent = shouldShowDiscountBadge(data, productCardSettings) ? calcDiscountPercent(price, compareAtPrice) : null;
+  const savingsAmount = shouldShowSavings(data, productCardSettings) ? calcSavings(price, compareAtPrice) : null;
 
   return (
     <>

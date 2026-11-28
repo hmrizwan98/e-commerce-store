@@ -41,11 +41,11 @@ const SectionNewsletter: FC<SectionNewsletterProps> = ({
     <div className={`nc-SectionNewsletter relative ${className}`}>
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-8 sm:p-14 border border-slate-800 shadow-2xl">
         {/* Ambient Glow & Decorative Elements */}
-        <div className="absolute -top-24 -right-24 w-72 h-72 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-sky-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -right-24 w-72 h-72 bg-indigo-500/[0.15] rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-sky-500/[0.15] rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 text-center max-w-2xl mx-auto space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold tracking-wide text-indigo-200 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/[0.15] text-xs font-semibold tracking-wide text-indigo-200 backdrop-blur-md">
             <EnvelopeIcon className="w-4 h-4 text-indigo-300" />
             <span>Stay Updated</span>
           </div>
@@ -65,7 +65,7 @@ const SectionNewsletter: FC<SectionNewsletterProps> = ({
                 placeholder={placeholderText || "Enter your email"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-5 py-3.5 rounded-2xl bg-white/10 dark:bg-white/5 border border-white/20 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white/15 text-sm font-medium transition-all shadow-inner"
+                className="w-full px-5 py-3.5 rounded-2xl bg-white/10 dark:bg-white/5 border border-white/20 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white/[0.15] text-sm font-medium transition-all shadow-inner"
               />
             </div>
             <ButtonPrimary

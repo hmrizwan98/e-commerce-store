@@ -29,6 +29,8 @@ export interface Product {
   shortDescription?: string;
   price: number;
   compareAtPrice?: number;
+  /** Hide the discount badge / savings callout for this product (price stays struck through). */
+  hideDiscountBadge?: boolean;
   sku?: string;
   barcode?: string;
   brandId?: string;

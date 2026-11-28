@@ -42,6 +42,7 @@ export interface ProductVariantInput {
 }
 
 export interface ProductFormInput {
+  hideDiscountBadge?: boolean;
   name: string;
   slug: string;
   description: string;
