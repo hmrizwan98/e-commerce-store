@@ -1,34 +1,39 @@
-import {
-  Inter,
-  Montserrat,
-  Roboto,
-  Open_Sans,
-  Lato,
-  Nunito,
-  Playfair_Display,
-  Raleway,
-  Work_Sans,
-} from "next/font/google";
+import localFont from "next/font/local";
 import { poppins } from "./default-font";
 import type { FontKey } from "@/types/theme";
 
 export { poppins };
 
 /**
- * Curated Google Font list loaded via next/font (self-hosted, no runtime
- * network request, no FOUT/CLS) - admins pick from this list rather than
- * typing an arbitrary font name, which would require a runtime <link> tag
- * and undermine the Lighthouse performance goal.
+ * Curated font list, self-hosted from src/assets/fonts (latin subset, same files Google Fonts
+ * serves) via next/font/local - no runtime network request, no FOUT/CLS, and no build-time
+ * download from Google (a Google Fonts URL change once broke every Vercel build). Admins pick
+ * from this list rather than typing an arbitrary font name, which would require a runtime
+ * <link> tag and undermine the Lighthouse performance goal.
+ * Variable fonts are one file covering the 400-700 weights used here.
  */
-export const inter = Inter({ subsets: ["latin"], display: "swap", weight: ["400", "500", "600", "700"], variable: "--font-inter" });
-export const montserrat = Montserrat({ subsets: ["latin"], display: "swap", weight: ["400", "500", "600", "700"], variable: "--font-montserrat" });
-export const roboto = Roboto({ subsets: ["latin"], display: "swap", weight: ["400", "500", "700"], variable: "--font-roboto" });
-export const openSans = Open_Sans({ subsets: ["latin"], display: "swap", weight: ["400", "500", "600", "700"], variable: "--font-open-sans" });
-export const lato = Lato({ subsets: ["latin"], display: "swap", weight: ["400", "700"], variable: "--font-lato" });
-export const nunito = Nunito({ subsets: ["latin"], display: "swap", weight: ["400", "500", "600", "700"], variable: "--font-nunito" });
-export const playfairDisplay = Playfair_Display({ subsets: ["latin"], display: "swap", weight: ["400", "500", "600", "700"], variable: "--font-playfair-display" });
-export const raleway = Raleway({ subsets: ["latin"], display: "swap", weight: ["400", "500", "600", "700"], variable: "--font-raleway" });
-export const workSans = Work_Sans({ subsets: ["latin"], display: "swap", weight: ["400", "500", "600", "700"], variable: "--font-work-sans" });
+export const inter = localFont({ src: "../../assets/fonts/inter-latin-variable.woff2", weight: "400 700", display: "swap", variable: "--font-inter" });
+export const montserrat = localFont({ src: "../../assets/fonts/montserrat-latin-variable.woff2", weight: "400 700", display: "swap", variable: "--font-montserrat" });
+export const roboto = localFont({ src: "../../assets/fonts/roboto-latin-variable.woff2", weight: "400 700", display: "swap", variable: "--font-roboto" });
+export const openSans = localFont({ src: "../../assets/fonts/open-sans-latin-variable.woff2", weight: "400 700", display: "swap", variable: "--font-open-sans" });
+export const lato = localFont({
+  src: [
+    { path: "../../assets/fonts/lato-latin-400.woff2", weight: "400", style: "normal" },
+    { path: "../../assets/fonts/lato-latin-700.woff2", weight: "700", style: "normal" },
+  ],
+  display: "swap",
+  variable: "--font-lato",
+});
+export const nunito = localFont({ src: "../../assets/fonts/nunito-latin-variable.woff2", weight: "400 700", display: "swap", variable: "--font-nunito" });
+export const playfairDisplay = localFont({
+  src: "../../assets/fonts/playfair-display-latin-variable.woff2",
+  weight: "400 700",
+  display: "swap",
+  variable: "--font-playfair-display",
+  adjustFontFallback: "Times New Roman",
+});
+export const raleway = localFont({ src: "../../assets/fonts/raleway-latin-variable.woff2", weight: "400 700", display: "swap", variable: "--font-raleway" });
+export const workSans = localFont({ src: "../../assets/fonts/work-sans-latin-variable.woff2", weight: "400 700", display: "swap", variable: "--font-work-sans" });
 
 /**
  * `variable` is next/font's generated CLASS name (e.g. "__variable_8b3a0b") - adding it to an
