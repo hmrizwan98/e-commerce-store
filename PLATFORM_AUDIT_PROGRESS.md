@@ -1,6 +1,6 @@
 # Webriiz platform audit - progress
 
-Last updated: 2026-11-30 (security: courier keys / Meta token out of public settings, image delete scope)
+Last updated: 2026-11-30 (HHC Dropshipping Phase 0+1; security fixes; self-hosted fonts)
 
 | Phase | Status |
 |---|---|
@@ -16,7 +16,52 @@ Last updated: 2026-11-30 (security: courier keys / Meta token out of public sett
 | **Bulk Product Import & Export Engine (CSV & Excel)** | **Done in working tree - tested & verified** (not committed, not deployed) |
 | **Security: store credentials + image delete scope** | **Done in working tree - tested** (not committed, not deployed; rules + migration need approval) |
 | **Build fix: self-hosted fonts** | **Done in working tree - clean build OK** (not committed) |
+| **HHC Dropshipping - all phases (connect, import, sync, orders, tracking, RCP) + private cost price** | **Done in working tree - tested with a mock HHC API** (not committed; rules deploy, `CRON_SECRET`, cost migration pending) |
 | P3 | Not started - waits for approval |
+
+## HHC Dropshipping - Phase 0 + 1 (2026-11-30)
+
+Admin **Catalog → HHC Dropshipping**: connect the store's own HHC app key (encrypted, server-only),
+browse/search HHC's catalog, import a product with a markup (draft or live). See README
+"HHC Dropshipping integration". Images stay on HHC's CDN (free).
+
+**Security choices:** key never reaches the browser (hint only); HHC data parsed defensively; supplier
+HTML sanitised (11 XSS payloads tested); image links https-only; wholesale price / variation ids /
+supplier name kept in server-only `supplierLinks` (not on the public product doc); import re-fetches
+from HHC on the server; transactional claim stops double imports; rate limits; API base override only
+for a localhost mock.
+
+**Tests:** unit 9/9, emulator 5/5, rules 3/3 (now incl. `supplierLinks`). Browser QA on a local
+production build with emulators + a mock HHC API: 26/26 checks (connect, wrong key, catalog, search,
+price preview, low-price warning, variable + simple import, badges after reload, Firestore contents,
+storefront product page with variants and clean description, no private data in the page).
+Not tested against the real HHC API yet (no app key) - first real connect should be watched.
+
+### Phases 2-4 (same day)
+- **Sync:** stock follows HHC (product + variants; gone -> 0), cost changes flagged, prices only change on
+  "Apply my markup". Manual "Sync now" + daily cron `/api/cron/hhc-sync` (needs `CRON_SECRET`).
+- **Orders:** "HHC Dropshipping" card on the order page - confirmed/approved orders only, server-resolved
+  HHC variations, HHC city list, cost preview, transaction-locked send, failed vs unknown outcomes
+  (unknown never auto-retried; resolve by linking the HHC order number or marking not sent).
+- **Tracking:** HHC status + tracking copied onto the order only when the store has none.
+- **RCP:** failed deliveries listed and matched to orders; re-attempt / return sent to HHC and recorded.
+- **Hardening from tests:** recording a successful HHC order could fail on undefined fields with a plain
+  Firestore instance (the app's `adminDb()` ignores undefined, so production was likely safe). Now the
+  snapshot is stripped and a minimal-write fallback ensures a placed order is never recorded as "unknown".
+- **Added after review:** category chosen at import (shows on category pages/menus); order status moves
+  forward automatically from HHC (never back, no courier auto-book, COD delivered -> paid + commission
+  ledger); HHC returns/cancellations/on-hold only flag a warning. Tests: unit 14/14, flows 10/10, browser 10/10.
+
+### Fixed: product cost price was public
+`costPrice` moved to server-only `productPrivate` (create/update/duplicate/edit page). Legacy values move on
+next save or with `scripts/migrate-product-costs.ts` (dry run by default) - needs your approval for production.
+
+**Tests:** unit 13/13; emulator: HHC connect/import 5/5, flows 8/8, product cost 2/2, credentials 7/7,
+rules 3/3 (now incl. supplierLinks, productPrivate, hhcOrders). Browser QA (local build + emulators + mock
+HHC): 17/17 for phases 2-4 (+ 26/26 earlier for connect/import). Not yet run against the real HHC API.
+
+**To go live:** commit + push; deploy rules; add `CRON_SECRET` in Vercel; run `migrate-product-costs.ts`
+(dry run, then apply); connect a real HHC app key and watch the first import + order.
 
 ## Build fix (2026-11-30): fonts self-hosted
 
@@ -45,11 +90,11 @@ in that store's name. Separately, any store admin could delete another store's C
 All existing suites pass except the 3 known pre-existing failures (test-p2 #10, Store Assistant
 export troubleshooting + bulk-import example). `tsc`, lint, `next build` OK.
 
-**Needs your approval (in this order):**
-1. Add `SECRETS_ENCRYPTION_KEY` to Vercel (Production + Preview), then deploy the app.
-2. Run the migration on production (dry run first, then `--apply --project <id>`).
-3. Deploy rules (`firebase deploy --only firestore:rules`).
-4. Ask affected stores to create new courier keys (the old ones were public).
+**Rollout status (2026-11-30):**
+1. `SECRETS_ENCRYPTION_KEY` added to Vercel; commits `47305f5` (fonts) + `87ceafb` (security) pushed - Vercel deploy **succeeded**.
+2. Production migration dry run (project `tradz-glint`, 3 stores): **0 stores** had courier keys or a Meta token in the public docs - nothing to migrate, no key was exposed.
+3. Rules: live vs local differ only by the `privateSettings` server-only line (+ a comment). **Not deployed yet** - run `firebase deploy --only firestore:rules`. Until then reads are already denied (catch-all); only an admin's own-store browser write is still possible.
+4. Store owners: no new keys needed (none were public).
 
 ## Targeted fixes (2026-11-19): Real Bulk Product Import & Export Engine (Shopify & WooCommerce Standard)
 

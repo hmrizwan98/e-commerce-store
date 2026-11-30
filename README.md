@@ -245,6 +245,7 @@ See `.env.example` for the full list.
 | `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | Admin SDK service account — server-only secrets, never prefix `NEXT_PUBLIC_` |
 | `FIREBASE_STORAGE_ENABLED` | `true`/`false` — see [Image Uploads](#image-uploads-storage-disabled) |
 | `NEXT_PUBLIC_PLACEHOLDER_IMAGE_URL` | Shown in place of real uploads while Storage is disabled |
+| `CRON_SECRET` | Server-only. Authorises Vercel cron calls to `/api/cron/*` (daily HHC sync) |
 | `SECRETS_ENCRYPTION_KEY` | Server-only, 32 bytes base64. Encrypts stores' courier keys / Meta CAPI token - see [Store credentials security](#store-credentials-security-courier-keys-meta-capi-token). Set once, never change |
 
 ## Deployment
@@ -834,6 +835,75 @@ integration" pattern already established by the Deployment Foundation work.
 **Advanced** (maintenance mode, cache version, debug flag, theme rebuild
 flag) is metadata only — none of these flags are wired to real behavior
 (no storefront maintenance gate, no real cache-busting) in this pass.
+
+## HHC Dropshipping integration (connect, import, sync, orders, tracking, returns)
+
+[HHC Dropshipping](https://hhcdropshipping.com) is a Pakistani dropshipping platform: suppliers list
+products, dropshippers (our store owners) sell them, HHC packs and couriers each order under the
+store's business name and pays the profit 3x a month. Each store uses **its own** HHC dropshipper
+account; Webriiz is not a dropshipper itself. Admin: **Catalog → HHC Dropshipping** (`/admin/dropshipping`).
+
+| Piece | Where |
+|---|---|
+| API client (server-only; `app-key` + `User-Agent` headers, 15 s timeout, GET retried once on 5xx/network, never a POST) | `src/lib/integrations/hhc/hhc-client.ts` |
+| Parsing untrusted HHC data, supplier-HTML sanitiser, pricing, product mapping (pure, unit-tested) | `src/lib/integrations/hhc/hhc-data.ts` |
+| Connection: app key AES-256-GCM encrypted in `stores/{id}/privateSettings/hhc` | `src/lib/integrations/hhc/hhc-connection.ts` |
+| Import claims + supplier links in `stores/{id}/supplierLinks/hhc-{hhcId}` | `src/lib/integrations/hhc/hhc-import.ts` |
+| Admin page + server actions (rate limits `hhc-connect` 10, `hhc-api` 150, `hhc-import` 60 per 15 min per store+admin) | `src/app/(admin)/admin/(protected)/dropshipping/` |
+
+- **Connect:** HHC's `verify_app_key` marks a key as *used* after the first success and then returns 403,
+  so on 403 the key is accepted only if an authenticated call (`businessProfiles`) works. The browser only
+  ever sees a hint (`••••1234`).
+- **Import:** the product is re-fetched from HHC on the server by id (the list endpoint filtered on `id`,
+  then the detail endpoint for the full gallery), priced with the store's markup (% or Rs., rounded up to
+  Rs.10; variable products priced per variation), and created through the normal `createProduct()` -
+  as draft or live. Description HTML is reduced to plain formatting tags (no attributes, scripts, links,
+  iframes). **Images stay on HHC's CDN** (no Cloudinary storage), and `deleteImagesByUrls()` never deletes them.
+  The admin picks a store **category** at import (validated server-side; the last choice is remembered for the
+  next import) so the product also appears on category pages and menus - without one it still shows in the
+  shop and search.
+- **Private data stays off the product doc** (product docs are publicly readable): HHC wholesale prices,
+  variation ids (`selectionKey` "Color=Red|Size=M" → HHC variation id) and the supplier name live in the
+  server-only `supplierLinks` collection. Its deterministic id + a transaction stop double imports; a link
+  whose product was trashed can be imported again.
+- **Stock & cost sync** (`hhc-sync.ts`): **Sync now** on the HHC page, and daily via `/api/cron/hhc-sync`
+  (`vercel.json` cron 04:00 UTC = 9 AM PKT, before HHC's 10 AM cut-off; needs `CRON_SECRET`). Product and
+  variant stock follow HHC (a product gone from HHC goes to 0, never deleted). **Prices never change by
+  themselves**: when HHC's cost differs from the cost the price was based on, the product is listed under
+  "cost changes" and **Apply my markup** re-prices it. Only equality queries (no composite index needed).
+- **Sending orders** (`hhc-orders.ts`, card on **Orders → order**): appears only for orders containing HHC
+  products. Blocked until the order is confirmed (COD: approved in Order Verification) - HHC charges for
+  returns. The server resolves each item's HHC variation (variant options → SKU → admin picks from the
+  offered options only); items not from HHC are listed to ship yourself. City from HHC's courier list
+  (filtered by what the customer typed), business profile, regular/bulky, COD/advance, amount to collect;
+  **Check HHC cost** shows HHC's charges and estimated profit (`/checkout` preview). **Send to HHC** runs
+  under a transaction lock - one send per order. HHC refusal (4xx) → "failed", fix and retry. Timeout /
+  network / 5xx → **"unknown", never retried automatically**: the admin checks "My Orders" at HHC, then
+  links the HHC order number or marks it not sent (prevents duplicate parcels). An interrupted send counts
+  as unknown too.
+- **Tracking & order status:** **Refresh HHC status** (and the daily cron) reads HHC's order list (only it carries
+  tracking numbers) and copies the courier + tracking number onto the order **only if the store hasn't entered one**.
+  The order status then moves **forward only** (confirmed → processing → packed → shipped → delivered, one history
+  entry per step noted "HHC: ...") via `advanceOrderFromHhc()` - it never moves back, never touches pending/cancelled
+  orders and never books a courier (unlike the admin "Shipped" action's auto-book). A delivered COD order is
+  recorded as paid with the same commission ledger entry the admin action makes. HHC returns / cancellations /
+  "on hold" are **not** applied automatically: the order card shows a warning for the admin to act on.
+- **Failed deliveries (RCP):** listed on the HHC page, matched to our orders; **Re-attempt** (needs a note for
+  the courier) or **Return** → HHC `rcp_status_update` (17 / 20); the decision is recorded.
+- **Private data:** HHC order numbers, HHC charges/profit and RCP decisions live in server-only
+  `stores/{id}/hhcOrders/{orderId}` - not on the order doc.
+- `firestore.rules`: `supplierLinks`, `hhcOrders` (and `productPrivate`) are server-only.
+
+### Product cost price is private
+`costPrice` used to sit on the publicly readable product doc. It now lives in server-only
+`stores/{id}/productPrivate/{productId}` (`src/lib/products/private-cost.ts`): create/update/duplicate write
+it there and delete any public copy; the edit page reads it there (legacy value as fallback). Move old values
+with `npx tsx --require ./scripts/stub-server-only.cjs scripts/migrate-product-costs.ts` (dry run by default,
+`--apply --project <id>` to write; never overwrites a newer private value).
+
+Tests: `scripts/test-hhc.ts` (unit, mocked fetch), `scripts/test-hhc-emulator.ts` (connect/import),
+`scripts/test-hhc-flows-emulator.ts` (sync, reprice, send/failed/unknown, tracking, RCP),
+`scripts/test-product-cost-emulator.ts`; rules in `scripts/test-private-settings-rules-emulator.ts`.
 
 ## Fonts are self-hosted (build never calls Google Fonts)
 

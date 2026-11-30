@@ -73,6 +73,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Categories", href: "/admin/categories", icon: TagIcon },
       { label: "Brands", href: "/admin/brands", icon: BuildingStorefrontIcon },
       { label: "Inventory", href: "/admin/inventory", icon: ArchiveBoxIcon },
+      { label: "HHC Dropshipping", href: "/admin/dropshipping", icon: TruckIcon },
     ],
   },
   {

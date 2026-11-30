@@ -54,7 +54,7 @@ after(async () => {
   await Promise.all(apps.map((a) => deleteApp(a)));
 });
 
-const PRIVATE = ["privateSettings/courier", "privateSettings/analytics", "privateSettings/hhc"];
+const PRIVATE = ["privateSettings/courier", "privateSettings/analytics", "privateSettings/hhc", "supplierLinks/hhc-501", "productPrivate/p1", "hhcOrders/o1"];
 
 test("nobody can read privateSettings from a browser - not even the store's own admin", async () => {
   for (const p of PRIVATE) {

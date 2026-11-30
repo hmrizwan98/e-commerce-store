@@ -43,6 +43,11 @@ const CASES: [string, Expect][] = [
   ["where is inventry management", { k: "manage_inventory" }],
   ["Collection kaise banani hai?", { k: "manage_collections" }],
   ["suplier kaise add karun", { k: "manage_suppliers" }],
+  ["HHC dropshipping kaise connect karun?", { k: "hhc_dropshipping" }],
+  ["How do I import products from HHC?", { k: "hhc_dropshipping" }],
+  ["bina stock ke products kaise bechun", { k: "hhc_dropshipping" }],
+  ["Order HHC ko kaise bhejun?", { k: "hhc_dropshipping" }],
+  ["How do I send an order to HHC?", { k: "hhc_dropshipping" }],
 
   // ── Orders ──
   ["Orders kahan dikhte hain?", { k: "view_orders" }],
@@ -270,9 +275,9 @@ test("normalizeQuery fixes common misspellings", () => {
   assert.equal(normalizeQuery("dropshipping"), "dropshipping");
 });
 
-test("unsupported features resolve honestly, not to a lookalike", () => {
-  // "dropshipping" must not hit shipping_settings via substring.
-  assert.equal(resolveIntent("dropshipping kaise karein").type, "unknown");
+test("'dropshipping' resolves to HHC Dropshipping, never to shipping_settings via substring", () => {
+  const r = resolveIntent("dropshipping kaise karein");
+  assert.equal(r.type === "knowledge" ? r.knowledge?.id : r.type, "hhc_dropshipping");
 });
 
 test("every knowledge response is in the requested language", () => {

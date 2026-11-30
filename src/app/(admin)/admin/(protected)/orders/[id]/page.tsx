@@ -13,6 +13,10 @@ import OrderActions from "../OrderActions";
 import OrderLifecycleActions from "../OrderLifecycleActions";
 import OrderVerificationCard from "../OrderVerificationCard";
 import OrderMessagesCard from "../OrderMessagesCard";
+import HhcOrderCard from "../../dropshipping/HhcOrderCard";
+import { getHhcOrderView } from "@/lib/integrations/hhc/hhc-orders";
+import { adminDb } from "@/lib/firebase/admin";
+import { requireCurrentTenant } from "@/lib/tenant/current";
 import { ensureOrderVerification } from "@/lib/firebase/repositories/order-verifications";
 
 import Link from "next/link";
@@ -47,6 +51,12 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
         ? "This COD order was rejected during verification."
         : null;
   const amountLabel = formatMoney(order.total, general);
+  // Only orders containing HHC-imported products get the card (one cheap supplierLinks query).
+  const tenant = await requireCurrentTenant();
+  const hhcView = await getHhcOrderView(adminDb().collection("stores").doc(tenant.id), order.id).catch((err) => {
+    console.error("[hhc] order view failed", err instanceof Error ? err.message : err);
+    return null;
+  });
 
   return (
     <>
@@ -179,6 +189,8 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
                 amountLabel={amountLabel}
               />
             )}
+
+            {hhcView && <HhcOrderCard view={JSON.parse(JSON.stringify(hhcView))} />}
 
             {/* Manage Order Card */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-xs h-fit">

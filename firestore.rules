@@ -226,7 +226,13 @@ service cloud.firestore {
           || (path[0] == 'siteSettings' && path[1] == 'commission')
           // Encrypted third-party credentials (courier keys, Meta CAPI token): written only by
           // server actions; never readable from a browser (the catch-all below denies reads).
-          || path[0] == 'privateSettings';
+          || path[0] == 'privateSettings'
+          // Supplier (HHC) links: wholesale prices + variation ids per imported product.
+          || path[0] == 'supplierLinks'
+          // Product cost prices (private business data; product docs themselves are public).
+          || path[0] == 'productPrivate'
+          // Orders sent to HHC (HHC order number, the store's HHC cost/profit, RCP decisions).
+          || path[0] == 'hhcOrders';
       }
 
       // Everything else under a store is schema reserved for a later phase

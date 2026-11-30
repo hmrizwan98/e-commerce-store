@@ -14,6 +14,10 @@ const MAX_ATTEMPTS: Record<string, number> = {
   contact: 5,
   // Custom domain add/check/remove - each check does DNS + hosting-provider calls.
   "custom-domain": 30,
+  // HHC Dropshipping (per store + admin): connect attempts, catalog/API calls, imports.
+  "hhc-connect": 10,
+  "hhc-api": 150,
+  "hhc-import": 60,
 };
 
 export interface RateLimitResult {
