@@ -6,6 +6,9 @@ import StatCard from "@/components/admin/analytics/StatCard";
 import { resolveDateRange, formatDateRangeLabel } from "@/lib/analytics/date-range";
 import { getFunnelOverview } from "@/lib/firebase/repositories/analytics";
 import { getAnalyticsSettings } from "@/lib/firebase/repositories/site-settings";
+import { requireCurrentTenant } from "@/lib/tenant/current";
+import { adminDb } from "@/lib/firebase/admin";
+import { getMetaCapiTokenView } from "@/lib/analytics/meta-capi-token";
 
 export const dynamic = "force-dynamic";
 
@@ -29,14 +32,19 @@ async function MarketingContent({
   searchParams: { range?: string; from?: string; to?: string };
 }) {
   const range = resolveDateRange(searchParams.range, searchParams.from, searchParams.to);
-  const [funnel, settings] = await Promise.all([getFunnelOverview(range), getAnalyticsSettings()]);
+  const tenant = await requireCurrentTenant();
+  const [funnel, settings, metaCapi] = await Promise.all([
+    getFunnelOverview(range),
+    getAnalyticsSettings(),
+    getMetaCapiTokenView(adminDb().collection("stores").doc(tenant.id)),
+  ]);
   const { integrations } = settings;
 
   const rows = [
     { label: "Google Analytics 4", configured: Boolean(integrations.ga4MeasurementId) },
     { label: "Google Tag Manager", configured: Boolean(integrations.gtmContainerId) },
     { label: "Meta Pixel", configured: Boolean(integrations.metaPixelId) },
-    { label: "Meta Conversion API", configured: Boolean(integrations.metaConversionApiToken) },
+    { label: "Meta Conversion API", configured: Boolean(metaCapi.hint) },
     { label: "TikTok Pixel", configured: Boolean(integrations.tiktokPixelId) },
     { label: "Google Ads Conversion", configured: Boolean(integrations.googleAdsConversionId) },
     { label: "Microsoft Clarity", configured: Boolean(integrations.microsoftClarityId) },

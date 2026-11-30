@@ -1,6 +1,7 @@
 import "server-only";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requestMemo } from "@/lib/request-cache";
+import { sanitizeShippingSettings } from "@/lib/courier/courier-settings";
 import type {
   GeneralSettings,
   PaymentSettings,
@@ -139,7 +140,8 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
   return requestMemo("shipping-settings", async () => {
     const col = await tenantCollection(COLLECTION);
     const doc = await col.doc("shipping").get();
-    return doc.exists ? { ...DEFAULT_SHIPPING_SETTINGS, ...doc.data() } : DEFAULT_SHIPPING_SETTINGS;
+    // Never hand courier credentials (legacy stores may still have them here) to any page.
+    return doc.exists ? sanitizeShippingSettings({ ...DEFAULT_SHIPPING_SETTINGS, ...doc.data() }) : DEFAULT_SHIPPING_SETTINGS;
   });
 }
 
@@ -162,8 +164,12 @@ export async function getAnalyticsSettings(): Promise<AnalyticsSettings> {
   const doc = await col.doc("analytics").get();
   if (!doc.exists) return DEFAULT_ANALYTICS_SETTINGS;
   const data = doc.data() as Partial<AnalyticsSettings>;
+  // Legacy stores may still have the Meta CAPI token here - never pass it on to any page.
+  const { metaConversionApiToken: _secret, ...integrations } = (data.integrations ?? {}) as AnalyticsSettings["integrations"] & {
+    metaConversionApiToken?: unknown;
+  };
   return {
-    integrations: { ...DEFAULT_ANALYTICS_SETTINGS.integrations, ...data.integrations },
+    integrations: { ...DEFAULT_ANALYTICS_SETTINGS.integrations, ...integrations },
     alerts: { ...DEFAULT_ANALYTICS_SETTINGS.alerts, ...data.alerts },
   };
 }

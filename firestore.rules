@@ -75,7 +75,8 @@ service cloud.firestore {
       }
 
       // General/shipping/payment/email/whatsapp/analytics settings - all
-      // non-secret, admin-managed.
+      // non-secret, admin-managed. Secrets must NEVER be stored here (anyone can read this):
+      // they go to privateSettings (server-only, below).
       match /siteSettings/{settingId} {
         allow read: if true;
         // "commission" is the legacy commission setting - store admins may no longer write it
@@ -222,7 +223,10 @@ service cloud.firestore {
       // grant would override the stricter rule (e.g. siteSettings/commission above).
       function isServerOnlyTenantPath(path) {
         return path[0] == 'notifications'
-          || (path[0] == 'siteSettings' && path[1] == 'commission');
+          || (path[0] == 'siteSettings' && path[1] == 'commission')
+          // Encrypted third-party credentials (courier keys, Meta CAPI token): written only by
+          // server actions; never readable from a browser (the catch-all below denies reads).
+          || path[0] == 'privateSettings';
       }
 
       // Everything else under a store is schema reserved for a later phase

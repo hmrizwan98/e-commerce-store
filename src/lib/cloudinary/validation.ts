@@ -16,3 +16,16 @@ export function extractPublicIdFromUrl(url: string): string | null {
   if (!match) return null;
   return match[1];
 }
+
+/**
+ * True only when `publicId` lives inside `folder/` - a whole-segment prefix match (so "store-a"
+ * never matches "store-ab/..."), and never for ids containing empty, "." or ".." segments.
+ * Every tenant upload is `{store.cloudinaryFolder}/...` (buildPublicId in folders.ts), so this is
+ * how a delete is limited to the requesting store's own assets in the shared Cloudinary account.
+ */
+export function isPublicIdInFolder(publicId: string | null | undefined, folder: string | null | undefined): boolean {
+  const base = folder?.trim().replace(/\/+$/, "");
+  if (!publicId || !base) return false;
+  if (publicId.split("/").some((seg) => seg === "" || seg === "." || seg === "..")) return false;
+  return publicId.startsWith(`${base}/`);
+}

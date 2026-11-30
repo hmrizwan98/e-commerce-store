@@ -23,6 +23,8 @@ import { getCustomDomainView } from "@/lib/domains/custom-domain-service";
 import { getEffectiveCommissionPolicy, getPendingCommissionRequest } from "@/lib/finance/commission-service";
 import { getActiveThemeConfig } from "@/lib/theme/theme-repository";
 import { isWhatsAppGatewayConfigured } from "@/lib/notifications/whatsapp-service";
+import { adminDb } from "@/lib/firebase/admin";
+import { getCourierSettingsView } from "@/lib/courier/courier-credentials";
 
 export const dynamic = "force-dynamic";
 
@@ -65,9 +67,11 @@ export default async function AdminSettingsPage({ searchParams }: { searchParams
   ]);
 
   const commissionStoreId = store?.id ?? (await requireCurrentTenant()).id;
-  const [effectiveCommission, pendingCommission] = await Promise.all([
+  const [effectiveCommission, pendingCommission, courier] = await Promise.all([
     getEffectiveCommissionPolicy(commissionStoreId, store),
     getPendingCommissionRequest(commissionStoreId),
+    // Masked view only (hints like "••••1234") - courier credentials never reach the browser.
+    getCourierSettingsView(adminDb().collection("stores").doc(commissionStoreId)),
   ]);
   const commissionState = { effective: effectiveCommission, pending: pendingCommission };
   const themeLogos = (await getActiveThemeConfig()).logos ?? {};
@@ -89,6 +93,7 @@ export default async function AdminSettingsPage({ searchParams }: { searchParams
         initialTab={searchParams?.tab}
         general={general}
         shipping={shipping}
+        courier={courier}
         payments={payments}
         email={email}
         whatsapp={whatsapp}

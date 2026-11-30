@@ -245,6 +245,7 @@ See `.env.example` for the full list.
 | `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | Admin SDK service account — server-only secrets, never prefix `NEXT_PUBLIC_` |
 | `FIREBASE_STORAGE_ENABLED` | `true`/`false` — see [Image Uploads](#image-uploads-storage-disabled) |
 | `NEXT_PUBLIC_PLACEHOLDER_IMAGE_URL` | Shown in place of real uploads while Storage is disabled |
+| `SECRETS_ENCRYPTION_KEY` | Server-only, 32 bytes base64. Encrypts stores' courier keys / Meta CAPI token - see [Store credentials security](#store-credentials-security-courier-keys-meta-capi-token). Set once, never change |
 
 ## Deployment
 
@@ -833,6 +834,61 @@ integration" pattern already established by the Deployment Foundation work.
 **Advanced** (maintenance mode, cache version, debug flag, theme rebuild
 flag) is metadata only — none of these flags are wired to real behavior
 (no storefront maintenance gate, no real cache-busting) in this pass.
+
+## Fonts are self-hosted (build never calls Google Fonts)
+
+The 10 theme fonts (Poppins, Inter, Montserrat, Roboto, Open Sans, Lato, Nunito, Playfair Display,
+Raleway, Work Sans) load with `next/font/local` from `src/assets/fonts/` (latin WOFF2, ~400 KB,
+SIL Open Font License - see the README there) in `src/lib/theme/fonts.ts` / `default-font.ts`.
+Before, `next/font/google` downloaded them on every build; Google now serves Roboto from a URL
+without a `.woff2` extension, which crashes Next 14's Google font loader
+(`TypeError: Cannot read properties of null (reading '1')`) and failed the Vercel build.
+Same font files, same CSS variables (`--font-inter` ...), so the storefront looks the same.
+To add a font: download its latin WOFF2 into `src/assets/fonts/` and add a `localFont()` entry.
+
+## Store credentials security (courier keys, Meta CAPI token)
+
+`stores/{id}/siteSettings/*` is **readable by anyone** (the storefront reads it from the
+browser), so it must never hold a secret. Credentials live in
+`stores/{id}/privateSettings/*` instead:
+
+| Doc | Holds | Code |
+|---|---|---|
+| `privateSettings/courier` | PostEx API token, Leopards API key + password (encrypted), pickup address, origin cities | `src/lib/courier/courier-credentials.ts`, rules in `courier-settings.ts` |
+| `privateSettings/analytics` | Meta Conversion API token (encrypted) | `src/lib/analytics/meta-capi-token.ts` |
+
+- **Rules:** `privateSettings` is in `isServerOnlyTenantPath` and the store catch-all denies reads, so
+  no browser (not even the store's own admin) can read or write it - only server actions (Admin SDK).
+- **Encryption:** AES-256-GCM via `src/lib/secrets/secret-box.ts` with `SECRETS_ENCRYPTION_KEY`
+  (server-only env, see `.env.example`). Tampered/wrong-key values fail instead of returning garbage.
+- **Public part:** `siteSettings/shipping.courier` keeps only `{ provider, autoBookOnShip, autoTrackEnabled }`.
+  `getShippingSettings()` / `getAnalyticsSettings()` strip any credential before returning, and
+  `updateShippingSettings` ignores `courier` (courier has its own action).
+- **Admin UI:** Settings → Courier and Analytics → Settings never receive a saved secret, only a hint
+  ("Saved ••••1234"). A blank field keeps the saved value; Courier "Self-managed" / the Meta
+  "Remove the saved token" box deletes it. Notices show when a value can't be decrypted, when it is
+  still in the old public place, or when `SECRETS_ENCRYPTION_KEY` is missing.
+- **Legacy stores:** credentials saved before this change sit in plaintext in the public docs. They keep
+  working (read as a fallback) and move on the next Save, or all at once with the migration script
+  (dry run by default, writes only with `--apply --project <id>`):
+  `npx tsx --require ./scripts/stub-server-only.cjs scripts/migrate-private-settings.ts`.
+  Because they were publicly readable, stores should also generate **new** keys in their courier/Meta portal.
+
+### Image delete scope
+The Cloudinary account is shared by every store. `deleteImagesByUrls()` (used by every product,
+category, brand, banner, page, theme ... update/delete) and the uploader's `deleteUploadedImageAction`
+now delete **only** files inside the current store's own folder (`isPublicIdInFolder` in
+`src/lib/cloudinary/validation.ts`, whole-segment match). Before, an admin could delete another store's
+image by putting its URL in a field (or a cloned store could delete its source's images). Non-Cloudinary
+URLs (e.g. supplier CDN images) are never deleted.
+
+Tests:
+```
+npx tsx --require ./scripts/stub-server-only.cjs --test scripts/test-private-settings.ts
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=democloud npx tsx --require ./scripts/stub-server-only.cjs --test scripts/test-image-delete-scope.ts
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8086 npx tsx --require ./scripts/stub-server-only.cjs --test scripts/test-private-settings-emulator.ts
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8086 GCLOUD_PROJECT=demo-p0 npx tsx --test scripts/test-private-settings-rules-emulator.ts   # emulator must load this repo's firestore.rules
+```
 
 ## Default Theme Pack
 

@@ -1,6 +1,6 @@
 # Webriiz platform audit - progress
 
-Last updated: 2026-11-19 (after real Shopify/WooCommerce-style CSV & Excel product bulk import/export engine)
+Last updated: 2026-11-30 (security: courier keys / Meta token out of public settings, image delete scope)
 
 | Phase | Status |
 |---|---|
@@ -14,7 +14,42 @@ Last updated: 2026-11-19 (after real Shopify/WooCommerce-style CSV & Excel produ
 | **Targeted Fixes (Slider, Customizer, Contact, Ratings, Bottom Promo)** | **Done in working tree - tested & verified** (not committed, not deployed) |
 | **Targeted Fixes (Search Bar UI & Product Search, Advanced Image Responsiveness & Fit Modes)** | **Done in working tree - tested & verified** (not committed, not deployed) |
 | **Bulk Product Import & Export Engine (CSV & Excel)** | **Done in working tree - tested & verified** (not committed, not deployed) |
+| **Security: store credentials + image delete scope** | **Done in working tree - tested** (not committed, not deployed; rules + migration need approval) |
+| **Build fix: self-hosted fonts** | **Done in working tree - clean build OK** (not committed) |
 | P3 | Not started - waits for approval |
+
+## Build fix (2026-11-30): fonts self-hosted
+
+Vercel build failed in `next/font/google` (`Cannot read properties of null (reading '1')`):
+Google now serves Roboto from a `font?kit=...` URL with no file extension, which Next 14.2's loader
+can't parse. Not transient - redeploying would fail again (local builds only passed thanks to
+the font cache). Fix: the 15 latin WOFF2 files (10 families) are in `src/assets/fonts/` and loaded
+with `next/font/local`; no build-time network call. Verified: clean build with `.next` deleted,
+all 10 `--font-*` variables and weights generated, theme/storefront tests pass.
+
+## Security fixes (2026-11-30): store credentials + image delete scope
+
+**Found:** `siteSettings` is `read: if true`, and PostEx/Leopards API keys and the Meta CAPI token were
+stored in plaintext there - anyone could read any store's courier keys from a browser and book parcels
+in that store's name. Separately, any store admin could delete another store's Cloudinary images by URL.
+
+| Fix | Result |
+|---|---|
+| Credentials moved | Encrypted (AES-256-GCM, `SECRETS_ENCRYPTION_KEY`) into server-only `privateSettings/courier` and `privateSettings/analytics`. Public docs keep only provider/flags. Reads strip credentials; the admin UI gets hints only. |
+| Legacy stores | Keep working (fallback read). Moved on next Save or by `scripts/migrate-private-settings.ts` (dry run by default). |
+| Rules (local) | `privateSettings` added to `isServerOnlyTenantPath`. Reads were already denied by the catch-all. |
+| Image deletes | `deleteImagesByUrls()` and `deleteUploadedImageAction` delete only the current store's own folder. |
+| Store Assistant | Wrong "no courier API integration" text fixed; new `courier_integration` entry. |
+
+**Tests:** unit 8/8, image delete 5/5, emulator 7/7, rules 3/3, migration dry-run/apply on emulator OK.
+All existing suites pass except the 3 known pre-existing failures (test-p2 #10, Store Assistant
+export troubleshooting + bulk-import example). `tsc`, lint, `next build` OK.
+
+**Needs your approval (in this order):**
+1. Add `SECRETS_ENCRYPTION_KEY` to Vercel (Production + Preview), then deploy the app.
+2. Run the migration on production (dry run first, then `--apply --project <id>`).
+3. Deploy rules (`firebase deploy --only firestore:rules`).
+4. Ask affected stores to create new courier keys (the old ones were public).
 
 ## Targeted fixes (2026-11-19): Real Bulk Product Import & Export Engine (Shopify & WooCommerce Standard)
 

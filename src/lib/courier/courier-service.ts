@@ -5,12 +5,13 @@
  * All functions are OPTIONAL — a failure never blocks order status changes.
  */
 import "server-only";
-import { tenantCollection } from "@/lib/firebase/tenant-scope";
-import { docData } from "@/lib/firebase/repositories/utils";
+import { adminDb } from "@/lib/firebase/admin";
+import { requireCurrentTenant } from "@/lib/tenant/current";
 import { getOrderById } from "@/lib/firebase/repositories/orders";
 import { postexBookShipment, postexTrackShipment } from "./postex-service";
 import { leopardsBookPacket, leopardsTrackPacket } from "./leopards-service";
-import type { ShippingSettings } from "@/types/site-settings";
+import { loadCourierSettings } from "./courier-credentials";
+import type { CourierCredentials, CourierProvider } from "./courier-settings";
 import type { Order } from "@/types/order";
 
 export interface TrackingInfo {
@@ -20,12 +21,13 @@ export interface TrackingInfo {
   events?: { status: string; description: string; timestamp: string; location?: string }[];
 }
 
-/** Read the store's shipping/courier settings from Firestore. */
-async function getCourierSettings(): Promise<ShippingSettings["courier"] | null> {
-  const col = await tenantCollection("siteSettings");
-  const doc = await col.doc("shipping").get();
-  const data = docData<ShippingSettings>(doc);
-  return data?.courier ?? null;
+type CourierConfig = { provider: CourierProvider } & CourierCredentials;
+
+/** The current store's courier provider + decrypted credentials (server memory only). */
+async function getCourierSettings(): Promise<CourierConfig | null> {
+  const tenant = await requireCurrentTenant();
+  const { publicCourier, credentials } = await loadCourierSettings(adminDb().collection("stores").doc(tenant.id));
+  return { provider: publicCourier.provider, ...credentials };
 }
 
 /**

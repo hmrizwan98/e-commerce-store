@@ -108,22 +108,13 @@ export interface ShippingSettings {
   defaultCourierName?: string;
   defaultCourierTrackingUrlTemplate?: string;
 
-  /** Courier integration — optional. Stores not using it are unaffected. */
+  /**
+   * Courier integration - optional. PUBLIC part only (this doc is storefront-readable):
+   * credentials, pickup address and origin city live in the server-only
+   * stores/{id}/privateSettings/courier doc (see src/lib/courier/courier-settings.ts).
+   */
   courier?: {
     provider: "none" | "postex" | "leopards" | "trax";
-    postex?: {
-      apiToken: string;
-      pickupAddress?: string;
-      originCity?: string;
-    };
-    leopards?: {
-      apiKey: string;
-      apiPassword: string;
-      originCity?: string;
-    };
-    trax?: {
-      apiKey?: string;
-    };
     /** Auto-book shipment when order status changes to "shipped". */
     autoBookOnShip?: boolean;
     /** Show live tracking timeline on order detail page. */
@@ -155,7 +146,8 @@ export interface AnalyticsIntegrationSettings {
   ga4MeasurementId?: string;
   gtmContainerId?: string;
   metaPixelId?: string;
-  metaConversionApiToken?: string;
+  // The Meta Conversion API token is a secret: it lives encrypted in the server-only
+  // privateSettings/analytics doc (src/lib/analytics/meta-capi-token.ts), never here.
   tiktokPixelId?: string;
   googleAdsConversionId?: string;
   googleAdsConversionLabel?: string;

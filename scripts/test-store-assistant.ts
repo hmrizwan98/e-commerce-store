@@ -192,6 +192,9 @@ const CASES: [string, Expect][] = [
   // ── Unavailable features answer honestly ──
   ["order delete kaise karun", { k: "cancel_order" }],
   ["TCS ke sath integration hai?", { k: "courier_tracking_number" }],
+  ["PostEx ki API key kahan lagaun?", { k: "courier_integration" }],
+  ["How do I turn on Leopards auto-booking?", { k: "courier_integration" }],
+  ["courier api token save karna hai", { k: "courier_integration" }],
   ["Store ko maintenance mode mein kaise dalun", { k: "advanced_settings" }],
   ["Can I bulk upload products from CSV?", { k: "product_bulk_import_export" }],
 

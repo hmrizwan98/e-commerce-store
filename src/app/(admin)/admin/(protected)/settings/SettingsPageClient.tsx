@@ -32,6 +32,7 @@ import {
 } from "@heroicons/react/24/outline";
 import CustomDomainPanel from "./CustomDomainPanel";
 import CourierSettingsPanel from "./CourierSettingsPanel";
+import type { CourierSettingsView } from "@/lib/courier/courier-settings";
 import { describeChannels, TEMPLATE_SUPPORT, type PlatformChannels } from "@/lib/notifications/channel-availability";
 import { adoptLegacyBrandingLogoAction } from "./actions";
 import CommissionRequestPanel from "./CommissionRequestPanel";
@@ -342,6 +343,7 @@ const TAB_ICONS: Record<Tab, React.ComponentType<{ className?: string }>> = {
 export default function SettingsPageClient({
   general: initialGeneral,
   shipping: initialShipping,
+  courier,
   payments: initialPayments,
   email: initialEmail,
   whatsapp: initialWhatsApp,
@@ -363,6 +365,8 @@ export default function SettingsPageClient({
 }: {
   general: GeneralSettings;
   shipping: ShippingSettings;
+  /** Masked courier settings (credential hints only). */
+  courier: CourierSettingsView;
   payments: PaymentSettings;
   email: EmailSettings;
   whatsapp: WhatsAppSettings;
@@ -905,13 +909,7 @@ export default function SettingsPageClient({
             title="Courier Integration"
             subtitle="Connect PostEx or Leopards to auto-book and track shipments directly from your orders."
           />
-          <CourierSettingsPanel
-            initial={(shipping as any).courier}
-            onSave={async (cfg) => {
-              const { updateCourierSettings } = await import("./actions");
-              await updateCourierSettings(cfg);
-            }}
-          />
+          <CourierSettingsPanel initial={courier} />
         </section>
       )}
 

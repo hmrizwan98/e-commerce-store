@@ -2,6 +2,8 @@
 
 import { deleteImagesByUrls } from "./cleanup";
 import { requireAdmin } from "@/lib/firebase/require-admin";
+import { requireCurrentTenant } from "@/lib/tenant/current";
+import { extractPublicIdFromUrl, isCloudinaryUrl, isPublicIdInFolder } from "@/lib/cloudinary/validation";
 
 /**
  * Called by ImageUploader when the admin removes a file that was uploaded
@@ -14,5 +16,10 @@ import { requireAdmin } from "@/lib/firebase/require-admin";
  */
 export async function deleteUploadedImageAction(url: string): Promise<void> {
   await requireAdmin();
+  // The Cloudinary account is shared by every store: only ever delete an asset inside THIS
+  // store's own folder. Anything else (another store's image, a foreign URL) is ignored.
+  const tenant = await requireCurrentTenant();
+  const publicId = isCloudinaryUrl(url) ? extractPublicIdFromUrl(url) : null;
+  if (!isPublicIdInFolder(publicId, tenant.cloudinaryFolder)) return;
   await deleteImagesByUrls([url]);
 }

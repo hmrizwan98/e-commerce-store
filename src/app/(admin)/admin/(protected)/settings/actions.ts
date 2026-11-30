@@ -8,6 +8,9 @@ import { requireCurrentTenant } from "@/lib/tenant/current";
 import { queueBackupExport, queueBackupImport } from "@/lib/firebase/services/backup-service";
 import { createSuperAdminNotification } from "@/lib/firebase/repositories/superadmin-notifications";
 import { formatPhoneNumber } from "@/lib/notifications/whatsapp-service";
+import { adminDb } from "@/lib/firebase/admin";
+import { getCourierSettingsView, saveCourierSettings } from "@/lib/courier/courier-credentials";
+import type { CourierSettingsInput, CourierSettingsView } from "@/lib/courier/courier-settings";
 import type {
   GeneralSettings,
   ShippingSettings,
@@ -39,17 +42,33 @@ export async function updateGeneralSettings(settings: GeneralSettings): Promise<
 
 export async function updateShippingSettings(settings: ShippingSettings): Promise<void> {
   await requireAdmin();
+  // Courier settings have their own action (credentials must never be written to this
+  // storefront-readable doc), so any `courier` sent here is ignored.
+  const { courier: _ignored, ...rest } = settings;
   const col = await tenantCollection("siteSettings");
-  await col.doc("shipping").set(stripUndefined(settings), { merge: true });
+  await col.doc("shipping").set(stripUndefined(rest), { merge: true });
   revalidateStorefront();
 }
 
-/** Saves only the courier sub-object within shipping settings (does not touch other shipping fields). */
-export async function updateCourierSettings(courier: ShippingSettings["courier"]): Promise<void> {
-  await requireAdmin();
-  const col = await tenantCollection("siteSettings");
-  await col.doc("shipping").set({ courier: courier ?? null }, { merge: true });
+export type SaveCourierResult = { success: true; view: CourierSettingsView } | { success: false; error: string };
+
+/**
+ * Courier provider + credentials. Credentials go encrypted into the server-only
+ * privateSettings/courier doc; blank credential fields keep the saved value. Returns the
+ * masked view (never the secrets) for the form.
+ */
+export async function updateCourierSettings(input: CourierSettingsInput): Promise<SaveCourierResult> {
+  const decoded = await requireAdmin();
+  const tenant = await requireCurrentTenant();
+  const store = adminDb().collection("stores").doc(tenant.id);
+  try {
+    await saveCourierSettings(store, input, decoded.uid);
+  } catch (err) {
+    // resolveCourierSave / SecretBoxError messages are written for the admin and never contain secrets.
+    return { success: false, error: err instanceof Error ? err.message : "Could not save courier settings." };
+  }
   revalidateStorefront();
+  return { success: true, view: await getCourierSettingsView(store) };
 }
 
 export async function updatePaymentSettings(settings: PaymentSettings): Promise<void> {

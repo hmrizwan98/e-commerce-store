@@ -2,55 +2,61 @@
 
 import React, { useState } from "react";
 import toast from "react-hot-toast";
-import { TruckIcon, ArrowTopRightOnSquareIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
-import type { ShippingSettings } from "@/types/site-settings";
-
-type CourierProvider = "none" | "postex" | "leopards" | "trax";
-
-interface CourierConfig {
-  provider: CourierProvider;
-  postex?: { apiToken: string; pickupAddress?: string; originCity?: string };
-  leopards?: { apiKey: string; apiPassword: string; originCity?: string };
-  autoBookOnShip?: boolean;
-  autoTrackEnabled?: boolean;
-}
+import { TruckIcon, ArrowTopRightOnSquareIcon, CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import type { CourierProvider, CourierSettingsView } from "@/lib/courier/courier-settings";
+import { updateCourierSettings } from "./actions";
 
 interface Props {
-  initial?: ShippingSettings["courier"];
-  onSave: (cfg: ShippingSettings["courier"]) => Promise<void>;
+  /** Masked view from the server - saved credentials are shown only as hints. */
+  initial: CourierSettingsView;
 }
 
 const inputClass =
   "w-full px-4 py-2.5 text-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all shadow-xs";
 const labelClass = "block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5";
 
-export default function CourierSettingsPanel({ initial, onSave }: Props) {
-  const [provider, setProvider] = useState<CourierProvider>(initial?.provider ?? "none");
-  const [postexToken, setPostexToken] = useState(initial?.postex?.apiToken ?? "");
-  const [postexPickup, setPostexPickup] = useState(initial?.postex?.pickupAddress ?? "");
-  const [postexCity, setPostexCity] = useState(initial?.postex?.originCity ?? "");
-  const [leopardsKey, setLeopardsKey] = useState(initial?.leopards?.apiKey ?? "");
-  const [leopardsPass, setLeopardsPass] = useState(initial?.leopards?.apiPassword ?? "");
-  const [leopardsCity, setLeopardsCity] = useState(initial?.leopards?.originCity ?? "");
-  const [autoBook, setAutoBook] = useState(initial?.autoBookOnShip ?? false);
-  const [autoTrack, setAutoTrack] = useState(initial?.autoTrackEnabled ?? true);
+/** Placeholder for a secret field: shows the saved hint, and that blank keeps it. */
+function secretPlaceholder(hint: string | null | boolean, fallback: string) {
+  if (!hint) return fallback;
+  return `Saved ${typeof hint === "string" ? hint : "••••"} - leave blank to keep`;
+}
+
+export default function CourierSettingsPanel({ initial }: Props) {
+  const [view, setView] = useState<CourierSettingsView>(initial);
+  const [provider, setProvider] = useState<CourierProvider>(initial.provider);
+  // Secret inputs always start empty: the saved values never come to the browser.
+  const [postexToken, setPostexToken] = useState("");
+  const [postexPickup, setPostexPickup] = useState(initial.postex.pickupAddress);
+  const [postexCity, setPostexCity] = useState(initial.postex.originCity);
+  const [leopardsKey, setLeopardsKey] = useState("");
+  const [leopardsPass, setLeopardsPass] = useState("");
+  const [leopardsCity, setLeopardsCity] = useState(initial.leopards.originCity);
+  const [autoBook, setAutoBook] = useState(initial.autoBookOnShip);
+  const [autoTrack, setAutoTrack] = useState(initial.autoTrackEnabled);
   const [saving, setSaving] = useState(false);
 
   async function handleSave() {
     setSaving(true);
     try {
-      const cfg: ShippingSettings["courier"] = {
+      const result = await updateCourierSettings({
         provider,
         autoBookOnShip: autoBook,
         autoTrackEnabled: autoTrack,
-        ...(provider === "postex" && postexToken
-          ? { postex: { apiToken: postexToken, pickupAddress: postexPickup || undefined, originCity: postexCity || undefined } }
+        ...(provider === "postex"
+          ? { postex: { apiToken: postexToken, pickupAddress: postexPickup, originCity: postexCity } }
           : {}),
-        ...(provider === "leopards" && leopardsKey
-          ? { leopards: { apiKey: leopardsKey, apiPassword: leopardsPass, originCity: leopardsCity || undefined } }
+        ...(provider === "leopards"
+          ? { leopards: { apiKey: leopardsKey, apiPassword: leopardsPass, originCity: leopardsCity } }
           : {}),
-      };
-      await onSave(cfg);
+      });
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      setView(result.view);
+      setPostexToken("");
+      setLeopardsKey("");
+      setLeopardsPass("");
       toast.success("Courier settings saved!");
     } catch {
       toast.error("Failed to save courier settings.");
@@ -61,6 +67,17 @@ export default function CourierSettingsPanel({ initial, onSave }: Props) {
 
   return (
     <div className="space-y-6">
+      {(view.unreadable || view.legacyPublic || !view.encryptionReady) && (
+        <div className="flex gap-3 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-sm text-amber-800 dark:text-amber-300">
+          <ExclamationTriangleIcon className="w-5 h-5 shrink-0" />
+          <div className="space-y-1">
+            {!view.encryptionReady && <p>Secure credential storage is not set up on the server yet, so courier keys can&apos;t be saved. Please contact the platform administrator.</p>}
+            {view.unreadable && <p>A saved courier key can&apos;t be read any more. Please enter it again and save.</p>}
+            {view.legacyPublic && view.encryptionReady && <p>Your courier keys are stored in an older, less secure way. Click <strong>Save Courier Settings</strong> once to move them to secure storage. We also recommend generating new keys in your courier portal.</p>}
+          </div>
+        </div>
+      )}
+
       {/* Provider Selection */}
       <div>
         <label className={labelClass}>Courier Provider</label>
@@ -97,6 +114,12 @@ export default function CourierSettingsPanel({ initial, onSave }: Props) {
         </div>
       </div>
 
+      {provider === "none" && (view.postex.tokenHint || view.leopards.keyHint) && (
+        <p className="text-xs text-amber-700 dark:text-amber-400">
+          Saving with &quot;Self-managed&quot; removes your saved courier keys from this store.
+        </p>
+      )}
+
       {/* PostEx Fields */}
       {provider === "postex" && (
         <div className="space-y-4 p-5 rounded-2xl bg-orange-50 dark:bg-orange-950/20 border border-orange-200/60 dark:border-orange-800/40">
@@ -121,7 +144,8 @@ export default function CourierSettingsPanel({ initial, onSave }: Props) {
               type="password"
               value={postexToken}
               onChange={(e) => setPostexToken(e.target.value)}
-              placeholder="Paste your PostEx API token"
+              placeholder={secretPlaceholder(view.postex.tokenHint, "Paste your PostEx API token")}
+              autoComplete="off"
               className={inputClass}
             />
           </div>
@@ -162,7 +186,8 @@ export default function CourierSettingsPanel({ initial, onSave }: Props) {
                 type="password"
                 value={leopardsKey}
                 onChange={(e) => setLeopardsKey(e.target.value)}
-                placeholder="Leopards API Key"
+                placeholder={secretPlaceholder(view.leopards.keyHint, "Leopards API Key")}
+                autoComplete="off"
                 className={inputClass}
               />
             </div>
@@ -172,7 +197,8 @@ export default function CourierSettingsPanel({ initial, onSave }: Props) {
                 type="password"
                 value={leopardsPass}
                 onChange={(e) => setLeopardsPass(e.target.value)}
-                placeholder="Leopards API Password"
+                placeholder={secretPlaceholder(view.leopards.passwordSaved, "Leopards API Password")}
+                autoComplete="new-password"
                 className={inputClass}
               />
             </div>
