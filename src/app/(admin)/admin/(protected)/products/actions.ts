@@ -11,6 +11,8 @@ import { deleteImagesByUrls, diffRemovedImages } from "@/lib/images/cleanup";
 import { getProductById } from "@/lib/firebase/repositories/products";
 import { logProductActivity } from "@/lib/firebase/repositories/product-activity-logs";
 import { generateSku } from "@/lib/firebase/services/sku-generator";
+import { requireCurrentTenant } from "@/lib/tenant/current";
+import { getProductCost, setProductCost } from "@/lib/products/private-cost";
 import {
   queueProductExport,
   queueProductImport,
@@ -129,6 +131,11 @@ function revalidateStorefront(slug?: string) {
   if (slug) revalidatePath(`/product/${slug}`);
 }
 
+async function currentStoreRef() {
+  const tenant = await requireCurrentTenant();
+  return adminDb().collection("stores").doc(tenant.id);
+}
+
 async function writeVariants(productId: string, variants: ProductVariantInput[]) {
   const col = await tenantCollection("products");
   const ref = col.doc(productId);
@@ -145,7 +152,8 @@ async function writeVariants(productId: string, variants: ProductVariantInput[])
 export async function createProduct(input: ProductFormInput): Promise<string> {
   const decoded = await requireAdmin();
   validateProductNumbers(input);
-  const { variants, ...rest } = input;
+  // costPrice is private: it goes to the server-only productPrivate doc, never the public product doc.
+  const { variants, costPrice, ...rest } = input;
   const facets = computeFacets(input.attributes, input.name);
   const col = await tenantCollection("products");
 
@@ -172,6 +180,7 @@ export async function createProduct(input: ProductFormInput): Promise<string> {
   if (input.hasVariants && variants.length) {
     await writeVariants(ref.id, variants);
   }
+  if (costPrice !== undefined) await setProductCost(await currentStoreRef(), ref.id, costPrice);
 
   revalidateStorefront(input.slug);
   await logProductActivity(ref.id, "created", decoded.uid);
@@ -197,7 +206,7 @@ export async function createProductAction(input: ProductFormInput): Promise<Prod
 export async function updateProduct(id: string, input: ProductFormInput): Promise<void> {
   const decoded = await requireAdmin();
   validateProductNumbers(input);
-  const { variants, ...rest } = input;
+  const { variants, costPrice, ...rest } = input;
   const facets = computeFacets(input.attributes, input.name);
   const col = await tenantCollection("products");
   const ref = col.doc(id);
@@ -213,6 +222,8 @@ export async function updateProduct(id: string, input: ProductFormInput): Promis
   });
 
   await writeVariants(id, input.hasVariants ? variants : []);
+  // Saves/clears the private cost and removes any legacy public copy.
+  await setProductCost(await currentStoreRef(), id, costPrice);
   revalidateStorefront(input.slug);
   await logProductActivity(id, "updated", decoded.uid);
 
@@ -322,7 +333,6 @@ export async function duplicateProduct(id: string): Promise<string> {
       badge: product.badge,
       price: product.price,
       compareAtPrice: product.compareAtPrice,
-      costPrice: product.costPrice,
       stock: product.stock,
       trackInventory: product.trackInventory,
       lowStockThreshold: product.lowStockThreshold,
@@ -351,6 +361,9 @@ export async function duplicateProduct(id: string): Promise<string> {
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   });
+  const store = await currentStoreRef();
+  const cost = await getProductCost(store, id, product.costPrice);
+  if (cost !== undefined) await setProductCost(store, ref.id, cost);
 
   if (product.hasVariants) {
     const variantsSnap = await col.doc(id).collection("variants").get();

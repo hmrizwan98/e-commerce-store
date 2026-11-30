@@ -9,12 +9,18 @@ import { getAllBrandsForAdmin } from "@/lib/firebase/repositories/brands";
 import { getAllSuppliersForAdmin } from "@/lib/firebase/repositories/suppliers";
 import { getAllCollectionsForAdmin } from "@/lib/firebase/repositories/collections";
 import { getRecentProductActivity } from "@/lib/firebase/repositories/product-activity-logs";
+import { adminDb } from "@/lib/firebase/admin";
+import { requireCurrentTenant } from "@/lib/tenant/current";
+import { getProductCost } from "@/lib/products/private-cost";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditProductPage({ params }: { params: { id: string } }) {
-  const product = await getProductById(params.id);
-  if (!product) notFound();
+  const found = await getProductById(params.id);
+  if (!found) notFound();
+  // Cost price lives in the server-only productPrivate doc (legacy: on the product doc).
+  const tenant = await requireCurrentTenant();
+  const product = { ...found, costPrice: await getProductCost(adminDb().collection("stores").doc(tenant.id), found.id, found.costPrice) };
 
   const [variants, categories, brands, suppliers, collections, activity, { products }] = await Promise.all([
     getProductVariants(product.id),
