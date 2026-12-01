@@ -211,6 +211,9 @@ const VOID_TAGS = new Set(["br"]);
 export function sanitizeSupplierHtml(html: string): string {
   if (!html) return "";
   const withoutBlocks = html
+    // Supplier editors often join every word with non-breaking spaces, so the text can't wrap
+    // and overflows the page on phones. Normal spaces wrap; nothing visible changes otherwise.
+    .replace(/&nbsp;|&#160;|&#xa0;|\u00a0|\u202f/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<(script|style|iframe|object|embed|svg|math|noscript|template|textarea|select|form)\b[\s\S]*?<\/\1\s*>/gi, "")
     .replace(/<(script|style|iframe|object|embed|svg|math|noscript|template)\b[^>]*>/gi, "");

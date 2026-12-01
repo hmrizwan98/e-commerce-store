@@ -69,6 +69,7 @@ test("parsing: untrusted fields are typed, unsafe image links and disabled varia
 });
 
 test("supplier HTML: scripts, handlers, links, iframes, styles and comments are removed", () => {
+  assert.equal(sanitizeSupplierHtml("<p>Rich&nbsp;color,\u00a0long&#160;stay</p>"), "<p>Rich color, long stay</p>", "non-breaking spaces become normal spaces so text wraps");
   const attacks = [
     '<img src=x onerror="alert(1)">',
     "<script>alert(1)</script>",

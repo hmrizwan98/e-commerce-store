@@ -19,6 +19,7 @@ Last updated: 2026-12-01 (HHC live connect fix: boolean query params; supplier f
 | **HHC Dropshipping - all phases (connect, import, sync, orders, tracking, RCP) + private cost price** | **Committed & deployed** (35c9546, 81f9a37). Live connect works (zyvora-hub). Cost-price dry run: 130 public cost prices in 2 stores - `--apply` awaits approval |
 | **HHC fix: catalog 422 on live API + supplier filter** | **Committed** (36c1cbb) |
 | **HHC catalog UI redesign + sub-categories fix + sort** | **Done in working tree - browser QA 7/7** (searchable category/supplier dropdowns, import window, `subCategories` parsing) |
+| **Fix: product description overflowing the page (HHC `&nbsp;` text)** | **Done in working tree - tested** (sanitiser converts `&nbsp;`; description panel wraps long lines - 605px → 520px in a 520px box) |
 | P3 | Not started - waits for approval |
 
 ## HHC Dropshipping - Phase 0 + 1 (2026-11-30)

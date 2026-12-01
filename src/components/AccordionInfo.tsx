@@ -37,7 +37,9 @@ const AccordionInfo: FC<Props> = ({
                   )}
                 </Disclosure.Button>
                 <Disclosure.Panel
-                  className={panelClassName}
+                  // Long words / links / supplier text joined with non-breaking spaces must wrap
+                  // inside the panel instead of widening the page.
+                  className={`${panelClassName} min-w-0 max-w-full break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:h-auto`}
                   as="div"
                   dangerouslySetInnerHTML={{ __html: item.content }}
                 ></Disclosure.Panel>

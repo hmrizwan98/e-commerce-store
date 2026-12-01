@@ -865,7 +865,8 @@ account; Webriiz is not a dropshipper itself. Admin: **Catalog → HHC Dropshipp
   then the detail endpoint for the full gallery), priced with the store's markup (% or Rs., rounded up to
   Rs.10; variable products priced per variation), and created through the normal `createProduct()` -
   as draft or live. Description HTML is reduced to plain formatting tags (no attributes, scripts, links,
-  iframes). **Images stay on HHC's CDN** (no Cloudinary storage), and `deleteImagesByUrls()` never deletes them.
+  iframes); non-breaking spaces (`&nbsp;`) become normal spaces so the text wraps. The storefront
+  description panel (`AccordionInfo`) also force-wraps long lines, so no description can widen the page. **Images stay on HHC's CDN** (no Cloudinary storage), and `deleteImagesByUrls()` never deletes them.
   The admin picks a store **category** at import (validated server-side; the last choice is remembered for the
   next import) so the product also appears on category pages and menus - without one it still shows in the
   shop and search.
