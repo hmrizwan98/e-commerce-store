@@ -925,6 +925,9 @@ category, status). Free - no paid API, no new packages.
 - **Where the data comes from** (`src/lib/url-import/extract.ts`, pure): Shopify `/products/<handle>.js`
   (asked in parallel with the page) → WooCommerce Store API `/wp-json/wc/store/v1/products` (only when the
   page looks like WordPress) → schema.org JSON-LD (Product / ProductGroup variants) → OpenGraph / meta.
+  Last resort for shops with none of that (e.g. custom Laravel shops like dzdropshipping.com): the page
+  itself - name from `<h1>`, price = first Rs./PKR amount after it (a crossed-out one = "was" price),
+  pictures = gallery images whose alt text is the product name, description = the "description" block.
   Category links use Shopify `/collections/<handle>/products.json` / Woo Store API, so 50 products cost
   ONE request to the shop (shops rate-limit repeated product-page requests). Descriptions go through
   `sanitizeSupplierHtml` (allow-list, no attributes, `&nbsp;` → space); text/price/option sizes are capped.

@@ -298,11 +298,90 @@ function fromJsonLd(node: Record<string, unknown>, base: string): Partial<Import
   return out;
 }
 
-/** Product data any page can give us: JSON-LD first, then OpenGraph / microdata / <title>. */
+/** Inner HTML of the element whose opening tag starts at `start` (nested same-name tags matched). */
+function elementInner(html: string, start: number, maxLen = 60_000): string | null {
+  const open = /^<([a-z][a-z0-9]*)\b(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(html.slice(start, start + 4000));
+  if (!open) return null;
+  const re = new RegExp(`<(/?)${open[1]}\\b(?:[^>"']|"[^"]*"|'[^']*')*>`, "gi");
+  re.lastIndex = start + open[0].length;
+  let depth = 1;
+  for (let m = re.exec(html); m && m.index < start + maxLen; m = re.exec(html)) {
+    if (m[1]) depth--;
+    else if (!m[0].endsWith("/>")) depth++;
+    if (depth === 0) return html.slice(start + open[0].length, m.index);
+  }
+  return null;
+}
+
+const MONEY = /(?:PKR|Rs\.?|₨)\s*([\d,]+(?:\.\d{1,2})?)/gi;
+const OLD_PRICE = /<(del|s|strike)\b[\s\S]*?<\/\1>|<[a-z]+\b[^>]*class\s*=\s*["'][^"']*\b(?:old|regular|compare|was|line-through|crossed)[^"']*["'][^>]*>[\s\S]{0,200}?<\/[a-z]+>/gi;
+const NOT_PRODUCT_PICTURE = /logo|icon|sprite|avatar|placeholder|loader|loading|payment|banner|flag|\.svg(\?|$)|\.gif(\?|$)/i;
+
+/**
+ * Last resort for shops that publish no product data for Google (no JSON-LD, no OpenGraph): read the
+ * page itself - name from the <h1>, price from the first rupee amount after it (a crossed-out one is
+ * the "was" price), pictures from the gallery (images whose alt text is the product name, else
+ * product pictures near the <h1>), description from the "description" block.
+ */
+export function extractFromBody(html: string, pageUrl: string): Partial<ImportedProduct> {
+  const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
+  const name = h1 ? cleanText(h1[1]) : "";
+  const at = h1?.index ?? -1;
+  const out: Partial<ImportedProduct> = { name, options: [], variants: [] };
+  if (at >= 0) {
+    const after = html.slice(at, at + 8000);
+    const oldPrices: number[] = [];
+    const withoutOld = after.replace(OLD_PRICE, (block) => {
+      for (const m of Array.from(cleanText(block, 400).matchAll(MONEY))) {
+        const p = parsePrice(m[1]);
+        if (p !== undefined) oldPrices.push(p);
+      }
+      return " ";
+    });
+    const text = cleanText(withoutOld, 8000);
+    const first = Array.from(text.matchAll(MONEY))[0];
+    const price = first ? parsePrice(first[1]) : undefined;
+    if (price !== undefined) {
+      out.price = price;
+      out.currency = "PKR";
+      const was = oldPrices.find((p) => p > price);
+      if (was) out.compareAtPrice = was;
+    }
+    const stockText = text.slice(0, 1500);
+    if (/out of stock|sold out|unavailable/i.test(stockText)) out.inStock = false;
+    else if (/in stock|available/i.test(stockText)) out.inStock = true;
+  }
+
+  const imgs = Array.from(html.matchAll(/<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)).map((m) => {
+    const tag = m[0];
+    const src = attr(tag, "data-zoom-image") ?? attr(tag, "data-large_image") ?? attr(tag, "data-src") ?? attr(tag, "src");
+    return { index: m.index ?? 0, src: absoluteImage(src, pageUrl), alt: cleanText(attr(tag, "alt") ?? "", 200).toLowerCase() };
+  });
+  const prefix = name.toLowerCase().slice(0, 24);
+  let gallery = prefix.length >= 8 ? imgs.filter((i) => i.alt.startsWith(prefix)) : [];
+  if (!gallery.length && at >= 0) gallery = imgs.filter((i) => i.index > at - 60_000 && i.index < at + 5_000 && i.src && !NOT_PRODUCT_PICTURE.test(i.src));
+  out.images = uniqueImages(gallery.map((i) => i.src).filter((u) => u && !NOT_PRODUCT_PICTURE.test(u)));
+
+  const descRe = /<(?:div|section|article)\b[^>]*\b(?:class|id)\s*=\s*["'][^"']*description[^"']*["'][^>]*>/gi;
+  for (const m of Array.from(html.matchAll(descRe))) {
+    if (at >= 0 && (m.index ?? 0) < at) continue;
+    const inner = elementInner(html, m.index ?? 0);
+    if (!inner) continue;
+    const safe = sanitizeSupplierHtml(inner.replace(/^\s*<h[1-6][^>]*>\s*(product\s+)?description\s*<\/h[1-6]>/i, ""));
+    if (safe.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length >= 20) {
+      out.descriptionHtml = safe;
+      break;
+    }
+  }
+  return out;
+}
+
+/** Product data any page can give us: JSON-LD first, then OpenGraph / microdata, then the page itself. */
 export function extractFromHtml(html: string, pageUrl: string): Partial<ImportedProduct> {
   const head = html.slice(0, 2_000_000);
   const ld = findProductNodes(jsonLdBlocks(head))[0];
   const fromLd = ld ? fromJsonLd(ld, pageUrl) : undefined;
+  const body = extractFromBody(head, pageUrl);
   const meta = metaTags(head);
   const get = (...keys: string[]) => {
     for (const k of keys) {
@@ -313,19 +392,22 @@ export function extractFromHtml(html: string, pageUrl: string): Partial<Imported
   };
   const metaImages = meta.filter(([k]) => k === "og:image" || k === "og:image:secure_url" || k === "twitter:image" || k === "image").map(([, v]) => absoluteImage(v, pageUrl));
   const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(head)?.[1];
-  const metaName = cleanText(get("og:title", "twitter:title", "name") ?? title ?? "");
-  const metaDesc = get("og:description", "description", "twitter:description");
+  const metaName = cleanText(get("og:title", "twitter:title", "name") ?? "");
+  const ogDesc = get("og:description", "twitter:description");
+  const siteDesc = get("description");
   const metaPrice = parsePrice(get("product:price:amount", "og:price:amount", "price", "twitter:data1"));
   const metaCurrency = get("product:price:currency", "og:price:currency", "pricecurrency")?.toUpperCase().slice(0, 3);
   const availability = get("product:availability", "og:availability", "availability");
 
   const base: Partial<ImportedProduct> = {
-    name: metaName,
-    descriptionHtml: metaDesc ? textToHtml(metaDesc) : "",
-    images: uniqueImages(metaImages),
-    price: metaPrice,
-    currency: metaCurrency,
-    inStock: availability ? /in ?stock|instock|available/i.test(availability) && !/out/i.test(availability) : undefined,
+    name: metaName || body.name || cleanText(title ?? ""),
+    // The page's own description block beats a meta description (often the shop's slogan).
+    descriptionHtml: body.descriptionHtml || (ogDesc ? textToHtml(ogDesc) : siteDesc ? textToHtml(siteDesc) : ""),
+    images: uniqueImages([...metaImages, ...(body.images ?? [])]),
+    price: metaPrice ?? body.price,
+    compareAtPrice: metaPrice === undefined ? body.compareAtPrice : undefined,
+    currency: metaCurrency ?? (metaPrice === undefined ? body.currency : undefined),
+    inStock: availability ? /in ?stock|instock|available/i.test(availability) && !/out/i.test(availability) : body.inStock,
     options: [],
     variants: [],
   };

@@ -119,6 +119,25 @@ test("ProductGroup variants and OpenGraph fallback", () => {
   assert.ok(og.descriptionHtml?.includes("&lt;b&gt;"));
 });
 
+test("plain HTML page with no product data (h1 + gallery + rupee price + description block)", () => {
+  const html = `<html><head><title>Lip Gloss | Some Shop</title><meta name="description" content="Best shop in Pakistan"></head><body>
+  <header><img src="/logo.png" alt="Some Shop"></header>
+  <div class="gallery"><img src="/up/1.jpg" alt="Sugar Love Lip Gloss Set (Pack of 3)"><img data-src="/up/2.jpg" src="/loader.gif" alt="Sugar Love Lip Gloss Set (Pack of 3) back"></div>
+  <h1 class="title">Sugar Love Lip Gloss Set (Pack of 3)</h1><p class="stock">In Stock</p>
+  <div class="price"><del>Rs. 1,499</del> <span>Rs. 999</span></div>
+  <div class="product_description"><h3>Description</h3><ul><li>Long&nbsp;lasting <script>x()</script></li></ul><div>Shiny finish, three shades.</div></div>
+  <section class="related"><img src="/up/other.jpg" alt="Other thing"></section></body></html>`;
+  const p = extractFromHtml(html, "https://shop.example.pk/item/lip-gloss");
+  assert.equal(p.name, "Sugar Love Lip Gloss Set (Pack of 3)");
+  assert.equal(p.price, 999);
+  assert.equal(p.compareAtPrice, 1499);
+  assert.equal(p.currency, "PKR");
+  assert.equal(p.inStock, true);
+  assert.deepEqual(p.images, ["https://shop.example.pk/up/1.jpg", "https://shop.example.pk/up/2.jpg"]);
+  assert.ok(p.descriptionHtml?.includes("Long lasting") && p.descriptionHtml.includes("three shades"), p.descriptionHtml);
+  assert.ok(!/script|Description<|Best shop/i.test(p.descriptionHtml ?? ""), p.descriptionHtml);
+});
+
 test("Shopify product JSON (prices in cents, options, default variant)", () => {
   const json = {
     title: "Steel Bottle",

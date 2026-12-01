@@ -20,7 +20,8 @@ Last updated: 2026-12-01 (Import products from a link; HHC UI + description over
 | **HHC fix: catalog 422 on live API + supplier filter** | **Committed** (36c1cbb) |
 | **HHC catalog UI redesign + sub-categories fix + sort** | **Committed** (a105e49) - browser QA 7/7 |
 | **Fix: product description overflowing the page (HHC `&nbsp;` text)** | **Committed** (0cee473) |
-| **Import products from a link (any website; single + bulk + Shopify/Woo category links)** | **Done in working tree - tested** (unit 10/10, browser QA 17/17 on emulator + fixture sites, live read of a real Shopify collection). Needs `firestore.rules` deploy (`urlImports` server-only). See README "Import products from a link" |
+| **Import products from a link (any website; single + bulk + Shopify/Woo category links)** | **Committed & pushed (9afed6e) - tested** (unit 10/10, browser QA 17/17 on emulator + fixture sites, live read of a real Shopify collection). Needs `firestore.rules` deploy (`urlImports` server-only). See README "Import products from a link" |
+| **Fix: Import from Link on shops without product data (e.g. dzdropshipping.com)** | **Done in working tree - tested** (reads `<h1>`, rupee price, gallery, description block; real DZ page: name, PKR 99, 4 pictures, description; unit 11/11) |
 | P3 | Not started - waits for approval |
 
 ## HHC Dropshipping - Phase 0 + 1 (2026-11-30)
