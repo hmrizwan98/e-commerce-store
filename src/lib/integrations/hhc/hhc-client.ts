@@ -6,6 +6,7 @@ import {
   parseHhcCategories,
   parseHhcProduct,
   parseHhcProductPage,
+  parseHhcSuppliers,
   parseOrderStatus,
   parseOrderStatusPage,
   parseRcpOrders,
@@ -17,6 +18,7 @@ import {
   type HhcPage,
   type HhcProduct,
   type HhcRcpOrder,
+  type HhcSupplier,
 } from "./hhc-data";
 
 /**
@@ -126,14 +128,15 @@ export class HhcClient {
     await this.request("GET", "/dropshipper/open/businessProfiles");
   }
 
-  async listProducts(q: { search?: string; categoryId?: number; page?: number; perPage?: number }): Promise<HhcPage<HhcProduct>> {
+  async listProducts(q: { search?: string; categoryId?: number; supplierId?: number; page?: number; perPage?: number }): Promise<HhcPage<HhcProduct>> {
     const raw = await this.request("GET", "/dropshipper/open/products", {
       query: {
         search: q.search?.trim().slice(0, 100) || undefined,
         category_id: q.categoryId,
+        store_id: q.supplierId,
         page: q.page && q.page > 0 ? Math.floor(q.page) : 1,
         paginate: Math.min(Math.max(q.perPage ?? 24, 1), 60),
-        variation_status: "true",
+        variation_status: 1,
       },
     });
     return parseHhcProductPage(raw);
@@ -155,7 +158,7 @@ export class HhcClient {
   async getProductById(id: number): Promise<HhcProduct> {
     if (!Number.isInteger(id) || id <= 0) throw new HhcApiError("Invalid HHC product.", 400);
     const raw = await this.request("GET", "/dropshipper/open/products", {
-      query: { "filters[0][field]": "id", "filters[0][value]": id, "filters[0][operator]": "=", paginate: 1, variation_status: "true" },
+      query: { "filters[0][field]": "id", "filters[0][value]": id, "filters[0][operator]": "=", paginate: 1, variation_status: 1 },
     });
     const listed = parseHhcProductPage(raw).items.find((p) => p.id === id);
     if (!listed) throw new HhcApiError("This product is no longer available on HHC.", 404);
@@ -183,7 +186,7 @@ export class HhcClient {
   }
 
   async listCourierCities(opts: { bulky?: boolean } = {}): Promise<HhcCity[]> {
-    return parseCourierCities(await this.request("GET", "/dropshipper/open/courier_cities", { query: { is_bulk_order: opts.bulky ? "true" : undefined } }));
+    return parseCourierCities(await this.request("GET", "/dropshipper/open/courier_cities", { query: { is_bulk_order: opts.bulky ? 1 : undefined } }));
   }
 
   async listBusinessProfiles(): Promise<HhcBusinessProfile[]> {
@@ -224,6 +227,15 @@ export class HhcClient {
     await this.request("POST", "/dropshipper/open/rcp_status_update", {
       body: { order_id: orderId, ord_status_id: decision === "reattempt" ? 17 : 20, reason: reason.trim().slice(0, 255) || null },
     });
+  }
+
+  /** HHC suppliers ("stores"), active only, busiest first - for browsing one supplier's catalog. */
+  async listSuppliers(q: { search?: string; page?: number } = {}): Promise<HhcPage<HhcSupplier>> {
+    return parseHhcSuppliers(
+      await this.request("GET", "/dropshipper/open/stores", {
+        query: { search: q.search?.trim().slice(0, 100) || undefined, status: 1, paginate: 100, page: q.page && q.page > 0 ? Math.floor(q.page) : 1 },
+      })
+    );
   }
 
   async listCategories(): Promise<HhcCategory[]> {

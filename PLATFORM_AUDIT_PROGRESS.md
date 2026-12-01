@@ -1,6 +1,6 @@
 # Webriiz platform audit - progress
 
-Last updated: 2026-11-30 (HHC Dropshipping Phase 0+1; security fixes; self-hosted fonts)
+Last updated: 2026-12-01 (HHC live connect fix: boolean query params; supplier filter)
 
 | Phase | Status |
 |---|---|
@@ -16,7 +16,8 @@ Last updated: 2026-11-30 (HHC Dropshipping Phase 0+1; security fixes; self-hoste
 | **Bulk Product Import & Export Engine (CSV & Excel)** | **Done in working tree - tested & verified** (not committed, not deployed) |
 | **Security: store credentials + image delete scope** | **Done in working tree - tested** (not committed, not deployed; rules + migration need approval) |
 | **Build fix: self-hosted fonts** | **Done in working tree - clean build OK** (not committed) |
-| **HHC Dropshipping - all phases (connect, import, sync, orders, tracking, RCP) + private cost price** | **Done in working tree - tested with a mock HHC API** (not committed; rules deploy, `CRON_SECRET`, cost migration pending) |
+| **HHC Dropshipping - all phases (connect, import, sync, orders, tracking, RCP) + private cost price** | **Committed & deployed** (35c9546, 81f9a37). Live connect works (zyvora-hub). Cost-price dry run: 130 public cost prices in 2 stores - `--apply` awaits approval |
+| **HHC fix: catalog 422 on live API + supplier filter** | **Done in working tree - tested** (`variation_status=1` instead of `"true"`; `is_bulk_order` same; supplier dropdown via `/stores`) |
 | P3 | Not started - waits for approval |
 
 ## HHC Dropshipping - Phase 0 + 1 (2026-11-30)

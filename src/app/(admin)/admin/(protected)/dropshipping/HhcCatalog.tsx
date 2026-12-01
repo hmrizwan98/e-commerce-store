@@ -4,8 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
-import { lowPriceWarning, sellingPrice, type HhcCategory, type MarkupType } from "@/lib/integrations/hhc/hhc-data";
-import { getHhcCategoriesAction, importHhcProductAction, searchHhcProductsAction, type HhcCatalogItem } from "./actions";
+import { lowPriceWarning, sellingPrice, type HhcCategory, type HhcSupplier, type MarkupType } from "@/lib/integrations/hhc/hhc-data";
+import { getHhcCategoriesAction, getHhcSuppliersAction, importHhcProductAction, searchHhcProductsAction, type HhcCatalogItem } from "./actions";
 
 const card = "bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl";
 const input = "px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent";
@@ -107,6 +107,9 @@ export default function HhcCatalog({ categories: storeCategories }: { categories
   const [categories, setCategories] = useState<HhcCategory[]>([]);
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState<number | undefined>();
+  const [suppliers, setSuppliers] = useState<HhcSupplier[]>([]);
+  const [supplierTotal, setSupplierTotal] = useState(0);
+  const [supplierId, setSupplierId] = useState<number | undefined>();
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<HhcCatalogItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -115,11 +118,11 @@ export default function HhcCatalog({ categories: storeCategories }: { categories
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState<number | null>(null);
 
-  async function load(p: number, s = search, c = categoryId) {
+  async function load(p: number, s = search, c = categoryId, sup = supplierId) {
     setLoading(true);
     setError(null);
     try {
-      const r = await searchHhcProductsAction({ search: s, categoryId: c, page: p });
+      const r = await searchHhcProductsAction({ search: s, categoryId: c, supplierId: sup, page: p });
       if (!r.success) return setError(r.error);
       setItems(r.items);
       setTotal(r.total);
@@ -132,6 +135,11 @@ export default function HhcCatalog({ categories: storeCategories }: { categories
 
   useEffect(() => {
     getHhcCategoriesAction().then((r) => r.success && setCategories(r.categories));
+    getHhcSuppliersAction().then((r) => {
+      if (!r.success) return;
+      setSuppliers([...r.suppliers].sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0)));
+      setSupplierTotal(r.total);
+    });
     void load(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -159,7 +167,7 @@ export default function HhcCatalog({ categories: storeCategories }: { categories
             setCategoryId(c);
             void load(1, search, c);
           }}
-          aria-label="Category"
+          aria-label="HHC category"
         >
           <option value="">All categories</option>
           {categories.map((c) => (
@@ -173,11 +181,34 @@ export default function HhcCatalog({ categories: storeCategories }: { categories
             </optgroup>
           ))}
         </select>
+        <select
+          className={`${input} max-w-[260px]`}
+          value={supplierId ?? ""}
+          onChange={(e) => {
+            const sup = e.target.value ? Number(e.target.value) : undefined;
+            setSupplierId(sup);
+            void load(1, search, categoryId, sup);
+          }}
+          aria-label="Supplier"
+        >
+          <option value="">All suppliers</option>
+          {suppliers.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+              {s.city ? ` - ${s.city}` : ""}
+              {s.productCount !== undefined ? ` (${s.productCount})` : ""}
+              {s.deliveryRate !== undefined ? ` · ${s.deliveryRate}% delivered` : ""}
+            </option>
+          ))}
+        </select>
         <button type="submit" className="px-5 py-2 rounded-full bg-primary-6000 text-white text-sm font-medium">
           Search
         </button>
       </form>
 
+      {supplierTotal > suppliers.length && (
+        <p className="text-xs text-neutral-500">Showing the {suppliers.length} biggest of {supplierTotal} suppliers - search a product name to find others.</p>
+      )}
       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
       {loading && <p className="text-sm text-neutral-500">Loading HHC products…</p>}
       {!loading && !error && !items.length && <p className="text-sm text-neutral-500">No products found.</p>}
@@ -199,6 +230,7 @@ export default function HhcCatalog({ categories: storeCategories }: { categories
               </p>
               <p className="text-neutral-500 text-xs">
                 {item.stockStatus || (item.quantity > 0 ? "In stock" : "Out of stock")} ({item.quantity})
+                {item.supplierName ? ` · ${item.supplierName}` : ""}
                 {item.supplierCity ? ` · ${item.supplierCity}` : ""}
                 {item.type === "variable" ? ` · ${item.variationCount} options` : ""}
                 {item.pdr !== undefined ? ` · PDR ${item.pdr}%` : ""}

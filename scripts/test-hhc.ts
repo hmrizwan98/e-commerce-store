@@ -9,6 +9,7 @@ import {
   lowPriceWarning,
   mapHhcProduct,
   parseHhcCategories,
+  parseHhcSuppliers,
   parseHhcProduct,
   parseHhcProductPage,
   safeImageUrl,
@@ -59,6 +60,9 @@ test("parsing: untrusted fields are typed, unsafe image links and disabled varia
   for (const bad of ["data:image/png;base64,xx", "javascript:alert(1)", "http://a.b/c.jpg", "/rel.jpg", 5]) assert.equal(safeImageUrl(bad), undefined);
   const cats = parseHhcCategories({ data: [{ id: 1, name: "Home", subcategories: [{ id: 2, name: "Kitchen" }, { name: "no id" }] }, { name: "x" }] });
   assert.deepEqual(cats, [{ id: 1, name: "Home", children: [{ id: 2, name: "Kitchen" }] }]);
+  const sup = parseHhcSuppliers({ current_page: 1, total: 120, data: [{ id: 42, storeName: "Polo House", city_name: "Lahore", products_count: "34", sdr: 95 }, { id: "x", storeName: "bad" }, { id: 5 }] });
+  assert.deepEqual(sup.items, [{ id: 42, name: "Polo House", city: "Lahore", productCount: 34, deliveryRate: 95 }]);
+  assert.equal(sup.total, 120);
 });
 
 test("supplier HTML: scripts, handlers, links, iframes, styles and comments are removed", () => {
@@ -142,12 +146,15 @@ function mockFetch(responses: { status: number; body?: unknown; throw?: boolean 
 test("client: sends app-key + User-Agent to the HHC API, parses products", async () => {
   const m = mockFetch([{ status: 200, body: { current_page: 1, total: 1, per_page: 24, data: [VARIABLE] } }]);
   const c = new HhcClient("SECRET-KEY-1234", m.impl);
-  const page = await c.listProducts({ search: "shirt", categoryId: 3, page: 2 });
+  const page = await c.listProducts({ search: "shirt", categoryId: 3, supplierId: 42, page: 2 });
   assert.equal(page.items[0].name, "Cotton Shirt");
   const { url, init } = m.calls[0];
   assert.ok(url.startsWith(`${HHC_API_BASE}/dropshipper/open/products?`));
   assert.match(url, /search=shirt/);
   assert.match(url, /category_id=3/);
+  assert.match(url, /store_id=42/);
+  // HHC validates booleans the Laravel way: "true" is rejected (422), only 1/0 pass.
+  assert.match(url, /variation_status=1(&|$)/);
   const h = init.headers as Record<string, string>;
   assert.equal(h["app-key"], "SECRET-KEY-1234");
   assert.match(h["User-Agent"], /Webriiz/);

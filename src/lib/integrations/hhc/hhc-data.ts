@@ -163,6 +163,36 @@ export function parseHhcCategories(raw: unknown): HhcCategory[] {
     .filter((c) => c.id >= 0 && c.name);
 }
 
+export type HhcSupplier = {
+  id: number;
+  name: string;
+  city: string;
+  productCount?: number;
+  /** Delivery rate %, as HHC reports it. */
+  deliveryRate?: number;
+  /** Cancellation rate %. */
+  cancelRate?: number;
+};
+
+export function parseHhcSuppliers(raw: unknown): HhcPage<HhcSupplier> {
+  const r = isRec(raw) ? raw : {};
+  const list = Array.isArray(r.data) ? r.data : Array.isArray(raw) ? raw : [];
+  const items = list
+    .filter(isRec)
+    .map((s) => {
+      const out: HhcSupplier = { id: int(s.id) ?? -1, name: text(s.storeName, 120) || text(s.store_name, 120), city: text(s.city_name, 80) };
+      const count = int(s.products_count);
+      const sdr = num(s.sdr);
+      const scr = num(s.scr);
+      if (count !== undefined) out.productCount = count;
+      if (sdr !== undefined) out.deliveryRate = sdr;
+      if (scr !== undefined) out.cancelRate = scr;
+      return out;
+    })
+    .filter((s) => s.id > 0 && s.name);
+  return { items, page: int(r.current_page) ?? 1, total: int(r.total) ?? items.length, perPage: int(r.per_page) ?? items.length };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Supplier HTML -> safe HTML (product descriptions are rendered as HTML on the storefront)
 // ---------------------------------------------------------------------------------------------

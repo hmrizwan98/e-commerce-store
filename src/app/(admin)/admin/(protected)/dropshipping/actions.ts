@@ -18,6 +18,7 @@ import {
   validatePricingRule,
   type HhcBusinessProfile,
   type HhcCategory,
+  type HhcSupplier,
   type HhcCity,
   type PricingRule,
 } from "@/lib/integrations/hhc/hhc-data";
@@ -97,6 +98,7 @@ export interface HhcCatalogItem {
   suggestedPrice?: number;
   quantity: number;
   stockStatus: string;
+  supplierName: string;
   supplierCity: string;
   pdr?: number;
   type: "simple" | "variable";
@@ -108,13 +110,15 @@ export interface HhcCatalogItem {
 export async function searchHhcProductsAction(q: {
   search?: string;
   categoryId?: number;
+  supplierId?: number;
   page?: number;
 }): Promise<{ success: true; items: HhcCatalogItem[]; page: number; total: number; perPage: number } | Fail> {
   try {
     const { store } = await context("hhc-api");
     const client = await requireClient(store);
     const categoryId = Number.isInteger(q?.categoryId) && (q.categoryId as number) > 0 ? q.categoryId : undefined;
-    const result = await client.listProducts({ search: typeof q?.search === "string" ? q.search : undefined, categoryId, page: q?.page, perPage: 24 });
+    const supplierId = Number.isInteger(q?.supplierId) && (q.supplierId as number) > 0 ? q.supplierId : undefined;
+    const result = await client.listProducts({ search: typeof q?.search === "string" ? q.search : undefined, categoryId, supplierId, page: q?.page, perPage: 24 });
     const imported = await getImportedHhcIds(store, result.items.map((p) => p.id));
     return {
       success: true,
@@ -129,6 +133,7 @@ export async function searchHhcProductsAction(q: {
         suggestedPrice: p.suggestedPrice,
         quantity: p.quantity,
         stockStatus: p.stockStatus,
+        supplierName: p.supplierName,
         supplierCity: p.supplierCity,
         pdr: p.pdr,
         type: p.type,
@@ -148,6 +153,18 @@ export async function getHhcCategoriesAction(): Promise<{ success: true; categor
     return { success: true, categories: await client.listCategories() };
   } catch (err) {
     return fail(err, "Couldn't load HHC categories.");
+  }
+}
+
+/** HHC suppliers for the catalog's supplier filter (search narrows it; max 100 per call). */
+export async function getHhcSuppliersAction(q: { search?: string } = {}): Promise<{ success: true; suppliers: HhcSupplier[]; total: number } | Fail> {
+  try {
+    const { store } = await context("hhc-api");
+    const client = await requireClient(store);
+    const r = await client.listSuppliers({ search: typeof q?.search === "string" ? q.search : undefined });
+    return { success: true, suppliers: r.items, total: r.total };
+  } catch (err) {
+    return fail(err, "Couldn't load HHC suppliers.");
   }
 }
 
