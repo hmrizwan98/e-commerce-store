@@ -17,7 +17,8 @@ Last updated: 2026-12-01 (HHC live connect fix: boolean query params; supplier f
 | **Security: store credentials + image delete scope** | **Done in working tree - tested** (not committed, not deployed; rules + migration need approval) |
 | **Build fix: self-hosted fonts** | **Done in working tree - clean build OK** (not committed) |
 | **HHC Dropshipping - all phases (connect, import, sync, orders, tracking, RCP) + private cost price** | **Committed & deployed** (35c9546, 81f9a37). Live connect works (zyvora-hub). Cost-price dry run: 130 public cost prices in 2 stores - `--apply` awaits approval |
-| **HHC fix: catalog 422 on live API + supplier filter** | **Done in working tree - tested** (`variation_status=1` instead of `"true"`; `is_bulk_order` same; supplier dropdown via `/stores`) |
+| **HHC fix: catalog 422 on live API + supplier filter** | **Committed** (36c1cbb) |
+| **HHC catalog UI redesign + sub-categories fix + sort** | **Done in working tree - browser QA 7/7** (searchable category/supplier dropdowns, import window, `subCategories` parsing) |
 | P3 | Not started - waits for approval |
 
 ## HHC Dropshipping - Phase 0 + 1 (2026-11-30)

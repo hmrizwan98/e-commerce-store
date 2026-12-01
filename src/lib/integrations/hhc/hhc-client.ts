@@ -21,6 +21,14 @@ import {
   type HhcSupplier,
 } from "./hhc-data";
 
+export type HhcProductSort = "newest" | "price_asc" | "price_desc" | "name";
+const HHC_SORTS: Record<HhcProductSort, [string, string]> = {
+  newest: ["created_at", "desc"],
+  price_asc: ["price", "asc"],
+  price_desc: ["price", "desc"],
+  name: ["name", "asc"],
+};
+
 /**
  * HHC Dropshipping public API client (server-only - the app key never reaches a browser).
  * Every request sends `app-key` and a `User-Agent` (HHC's firewall returns 403 without one).
@@ -128,12 +136,15 @@ export class HhcClient {
     await this.request("GET", "/dropshipper/open/businessProfiles");
   }
 
-  async listProducts(q: { search?: string; categoryId?: number; supplierId?: number; page?: number; perPage?: number }): Promise<HhcPage<HhcProduct>> {
+  async listProducts(q: { search?: string; categoryId?: number; supplierId?: number; sort?: HhcProductSort; page?: number; perPage?: number }): Promise<HhcPage<HhcProduct>> {
+    const sort = q.sort ? HHC_SORTS[q.sort] : undefined;
     const raw = await this.request("GET", "/dropshipper/open/products", {
       query: {
         search: q.search?.trim().slice(0, 100) || undefined,
         category_id: q.categoryId,
         store_id: q.supplierId,
+        sort_by: sort?.[0],
+        sort_order: sort?.[1],
         page: q.page && q.page > 0 ? Math.floor(q.page) : 1,
         paginate: Math.min(Math.max(q.perPage ?? 24, 1), 60),
         variation_status: 1,
@@ -238,7 +249,18 @@ export class HhcClient {
     );
   }
 
+  /** Every top-level category with its sub-categories (HHC paginates; at most 5 pages of 100). */
   async listCategories(): Promise<HhcCategory[]> {
-    return parseHhcCategories(await this.request("GET", "/dropshipper/open/category", { query: { paginate: 100 } }));
+    const all: HhcCategory[] = [];
+    for (let page = 1; page <= 5; page++) {
+      const raw = await this.request("GET", "/dropshipper/open/category", { query: { paginate: 100, page, field: "name", sort: "asc" } });
+      const items = parseHhcCategories(raw);
+      all.push(...items);
+      const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+      const total = Number(r.total);
+      if (!items.length || !Number.isFinite(total) || all.length >= total) break;
+    }
+    const seen = new Set<number>();
+    return all.filter((c) => !seen.has(c.id) && (seen.add(c.id), true));
   }
 }

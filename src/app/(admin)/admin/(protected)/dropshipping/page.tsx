@@ -31,8 +31,8 @@ export default async function AdminDropshippingPage() {
         </p>
       </div>
       <HhcConnectPanel initial={connection} defaultWebsiteUrl={storefrontUrl} />
-      {connection.connected && <HhcOperations />}
       {connection.connected && <HhcCatalog categories={categories} />}
+      {connection.connected && <HhcOperations />}
     </div>
   );
 }

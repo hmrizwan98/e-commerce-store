@@ -855,7 +855,11 @@ account; Webriiz is not a dropshipper itself. Admin: **Catalog → HHC Dropshipp
   so on 403 the key is accepted only if an authenticated call (`businessProfiles`) works. The browser only
   ever sees a hint (`••••1234`).
 - **Browse:** search, HHC category and **supplier** filters (`/stores`, active suppliers, up to 100 biggest
-  in the list; the product list's `store_id` filter). HHC validates booleans the Laravel way: send `1`/`0`,
+  in the list; the product list's `store_id` filter) and sort (newest / price / name). Category and supplier
+  are searchable dropdowns (`FilterCombobox.tsx`, Headless UI). HHC's category list is paginated and its
+  sub-categories come as camelCase `subCategories`; disabled categories are hidden. Import opens a window with
+  markup presets, live customer price/margin, a store category and draft/publish (rendered inside the admin
+  layout, not portalled, so it keeps the admin theme colours). HHC validates booleans the Laravel way: send `1`/`0`,
   never the string `"true"` (that returns 422 "The variation status field must be true or false").
 - **Import:** the product is re-fetched from HHC on the server by id (the list endpoint filtered on `id`,
   then the detail endpoint for the full gallery), priced with the store's markup (% or Rs., rounded up to

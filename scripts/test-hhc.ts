@@ -60,6 +60,9 @@ test("parsing: untrusted fields are typed, unsafe image links and disabled varia
   for (const bad of ["data:image/png;base64,xx", "javascript:alert(1)", "http://a.b/c.jpg", "/rel.jpg", 5]) assert.equal(safeImageUrl(bad), undefined);
   const cats = parseHhcCategories({ data: [{ id: 1, name: "Home", subcategories: [{ id: 2, name: "Kitchen" }, { name: "no id" }] }, { name: "x" }] });
   assert.deepEqual(cats, [{ id: 1, name: "Home", children: [{ id: 2, name: "Kitchen" }] }]);
+  // HHC's documented key is camelCase `subCategories`; disabled (status 0) categories are hidden.
+  const cats2 = parseHhcCategories({ data: [{ id: 5, name: "Kids", status: 1, subCategories: [{ id: 6, name: "Toys" }] }, { id: 7, name: "Old", status: 0 }] });
+  assert.deepEqual(cats2, [{ id: 5, name: "Kids", children: [{ id: 6, name: "Toys" }] }]);
   const sup = parseHhcSuppliers({ current_page: 1, total: 120, data: [{ id: 42, storeName: "Polo House", city_name: "Lahore", products_count: "34", sdr: 95 }, { id: "x", storeName: "bad" }, { id: 5 }] });
   assert.deepEqual(sup.items, [{ id: 42, name: "Polo House", city: "Lahore", productCount: 34, deliveryRate: 95 }]);
   assert.equal(sup.total, 120);

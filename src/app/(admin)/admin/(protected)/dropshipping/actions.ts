@@ -9,7 +9,7 @@ import { checkRateLimit } from "@/lib/firebase/rate-limit";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { isNextControlFlowError, productSaveError } from "@/lib/products/product-save";
 import { SecretBoxError } from "@/lib/secrets/secret-box";
-import { HhcApiError } from "@/lib/integrations/hhc/hhc-client";
+import { HhcApiError, type HhcProductSort } from "@/lib/integrations/hhc/hhc-client";
 import { connectHhc, disconnectHhc, getHhcClient, type HhcConnectionView } from "@/lib/integrations/hhc/hhc-connection";
 import { claimHhcImport, completeHhcImport, getImportedHhcIds, releaseHhcClaim } from "@/lib/integrations/hhc/hhc-import";
 import {
@@ -111,6 +111,7 @@ export async function searchHhcProductsAction(q: {
   search?: string;
   categoryId?: number;
   supplierId?: number;
+  sort?: HhcProductSort;
   page?: number;
 }): Promise<{ success: true; items: HhcCatalogItem[]; page: number; total: number; perPage: number } | Fail> {
   try {
@@ -118,7 +119,7 @@ export async function searchHhcProductsAction(q: {
     const client = await requireClient(store);
     const categoryId = Number.isInteger(q?.categoryId) && (q.categoryId as number) > 0 ? q.categoryId : undefined;
     const supplierId = Number.isInteger(q?.supplierId) && (q.supplierId as number) > 0 ? q.supplierId : undefined;
-    const result = await client.listProducts({ search: typeof q?.search === "string" ? q.search : undefined, categoryId, supplierId, page: q?.page, perPage: 24 });
+    const result = await client.listProducts({ search: typeof q?.search === "string" ? q.search : undefined, categoryId, supplierId, sort: q?.sort && ["newest", "price_asc", "price_desc", "name"].includes(q.sort) ? q.sort : undefined, page: q?.page, perPage: 24 });
     const imported = await getImportedHhcIds(store, result.items.map((p) => p.id));
     return {
       success: true,

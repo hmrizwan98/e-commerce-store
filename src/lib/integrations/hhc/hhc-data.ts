@@ -155,12 +155,15 @@ export function parseHhcCategories(raw: unknown): HhcCategory[] {
     .map((c) => ({
       id: int(c.id) ?? -1,
       name: text(c.name, 100),
-      children: (Array.isArray(c.subcategories) ? c.subcategories : Array.isArray(c.children) ? c.children : [])
+      status: int(c.status),
+      // HHC's spec names it `subCategories`; older/other responses used `subcategories` / `children`.
+      children: (Array.isArray(c.subCategories) ? c.subCategories : Array.isArray(c.subcategories) ? c.subcategories : Array.isArray(c.children) ? c.children : [])
         .filter(isRec)
         .map((s) => ({ id: int(s.id) ?? -1, name: text(s.name, 100) }))
         .filter((s) => s.id >= 0 && s.name),
     }))
-    .filter((c) => c.id >= 0 && c.name);
+    .filter((c) => c.id >= 0 && c.name && c.status !== 0)
+    .map(({ status: _status, ...c }) => c);
 }
 
 export type HhcSupplier = {
