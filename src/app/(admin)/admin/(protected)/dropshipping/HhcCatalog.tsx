@@ -26,13 +26,12 @@ import {
   searchHhcProductsAction,
   type HhcCatalogItem,
 } from "./actions";
-import FilterCombobox, { type ComboOption } from "./FilterCombobox";
+import FilterCombobox, { storeCategoryOptions, type ComboOption, type StoreCategory } from "./FilterCombobox";
 
 const rs = (n: number) => `Rs.${Math.round(n).toLocaleString()}`;
 const field =
   "w-full h-11 px-3 text-sm rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500/40 focus:border-primary-500";
 
-type StoreCategory = { id: string; name: string; parentId: string | null };
 type Sort = "" | "newest" | "price_asc" | "price_desc" | "name";
 type Filters = {
   search: string;
@@ -48,28 +47,6 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: "price_desc", label: "Price: high to low" },
   { value: "name", label: "Name A-Z" },
 ];
-
-/** Store's own categories for the import window, parents followed by their sub-categories. */
-function storeCategoryOptions(categories: StoreCategory[]): ComboOption[] {
-  const byName = (a: StoreCategory, b: StoreCategory) =>
-    a.name.localeCompare(b.name);
-  const parents = categories
-    .filter((c) => !c.parentId || !categories.some((p) => p.id === c.parentId))
-    .sort(byName);
-  return parents.flatMap((p) => [
-    { value: p.id, label: p.name, group: p.id },
-    ...categories
-      .filter((c) => c.parentId === p.id)
-      .sort(byName)
-      .map((c) => ({
-        value: c.id,
-        label: c.name,
-        hint: `in ${p.name}`,
-        group: p.id,
-        indent: true,
-      })),
-  ]);
-}
 
 function hhcCategoryOptions(categories: HhcCategory[]): ComboOption[] {
   return categories.flatMap((c) => [

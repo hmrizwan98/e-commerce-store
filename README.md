@@ -913,6 +913,47 @@ Tests: `scripts/test-hhc.ts` (unit, mocked fetch), `scripts/test-hhc-emulator.ts
 `scripts/test-hhc-flows-emulator.ts` (sync, reprice, send/failed/unknown, tracking, RCP),
 `scripts/test-product-cost-emulator.ts`; rules in `scripts/test-private-settings-rules-emulator.ts`.
 
+## Import products from a link (any website)
+
+Admin **Catalog → Products → Import from Link** (`/admin/products/import-url`): paste one or more product
+page links (max 30), or one Shopify collection / WooCommerce category link (up to 50 products). Each link
+shows as a preview card (picture, name, website price, options). **Review & import** opens a window to
+choose pictures (first = main), name, your price + optional "was" price, stock, category and Draft/Publish.
+**Import several at once** imports the ticked products with one rule (website price + % or Rs., stock,
+category, status). Free - no paid API, no new packages.
+
+- **Where the data comes from** (`src/lib/url-import/extract.ts`, pure): Shopify `/products/<handle>.js`
+  (asked in parallel with the page) → WooCommerce Store API `/wp-json/wc/store/v1/products` (only when the
+  page looks like WordPress) → schema.org JSON-LD (Product / ProductGroup variants) → OpenGraph / meta.
+  Category links use Shopify `/collections/<handle>/products.json` / Woo Store API, so 50 products cost
+  ONE request to the shop (shops rate-limit repeated product-page requests). Descriptions go through
+  `sanitizeSupplierHtml` (allow-list, no attributes, `&nbsp;` → space); text/price/option sizes are capped.
+- **Pricing** (`src/lib/url-import/build-product.ts`, pure): "set" = the admin's price, and each option keeps
+  the website's price gap (Rs.1000/1200 at source, my price 900 → 900/1100); "markup" = website price + % or
+  Rs. on every option. Options sold out at the source are created with 0 stock. Non-PKR prices are warned.
+- **Pictures** are copied into the store's Cloudinary folder through the normal upload pipeline (sharp
+  checks it is a real image, resizes, re-encodes to WebP). A download that isn't a picture is dropped; one
+  that can't be copied keeps its original link and the admin is told.
+- **SSRF guard** (`src/lib/url-import/safe-fetch.ts` + `net-guard.ts`): http/https on default ports only,
+  no `user:pass@`; localhost / `*.local` / `*.internal` / metadata / numeric-IP tricks refused; the DNS
+  answer is checked inside the socket's own lookup (no DNS-rebinding gap) and private, link-local
+  (169.254.169.254), CGNAT, multicast and IPv4-in-IPv6 addresses are refused; every redirect is re-checked
+  (max 5); 3 MB page / 12 MB picture caps and hard timeouts. Honest user agent - blocks are reported, never
+  bypassed.
+- **Trust & duplicates:** the server saves its own preview in server-only `stores/{id}/urlImports/{hash}`
+  (30-minute TTL). **Import** uses that saved preview; the browser only sends choices (picture indexes,
+  price, stock...). The same doc is a transaction claim, so a double click or a second admin can't create
+  the product twice, and it keeps the source link + product id (the public product doc has no source link).
+  Same page again (query/`www`/trailing slash ignored) shows **In your store**.
+- **Limits:** admin-only, store = server-resolved tenant, rate limits `url-import-preview` 150 and
+  `url-import` 60 per 15 min per store + admin. The page sets `maxDuration = 60` for picture copying.
+- `firestore.rules`: `urlImports` is server-only (deploy the rules).
+- Local QA only: `URL_IMPORT_ALLOW_LOCAL=1` lets the importer read a fixture site on 127.0.0.1; ignored when
+  `NODE_ENV=production` or on Vercel.
+
+Tests: `npx tsx --require ./scripts/stub-server-only.cjs --test scripts/test-url-import.ts` (SSRF guard,
+Shopify/Woo/JSON-LD/OG parsing, XSS, pricing).
+
 ## Fonts are self-hosted (build never calls Google Fonts)
 
 The 10 theme fonts (Poppins, Inter, Montserrat, Roboto, Open Sans, Lato, Nunito, Playfair Display,

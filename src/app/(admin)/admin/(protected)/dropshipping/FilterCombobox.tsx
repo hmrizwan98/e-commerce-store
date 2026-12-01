@@ -19,6 +19,21 @@ export type ComboOption = {
   indent?: boolean;
 };
 
+export type StoreCategory = { id: string; name: string; parentId: string | null };
+
+/** Store's own categories for a picker, parents followed by their sub-categories. */
+export function storeCategoryOptions(categories: StoreCategory[]): ComboOption[] {
+  const byName = (a: StoreCategory, b: StoreCategory) => a.name.localeCompare(b.name);
+  const parents = categories.filter((c) => !c.parentId || !categories.some((p) => p.id === c.parentId)).sort(byName);
+  return parents.flatMap((p) => [
+    { value: p.id, label: p.name, group: p.id },
+    ...categories
+      .filter((c) => c.parentId === p.id)
+      .sort(byName)
+      .map((c) => ({ value: c.id, label: c.name, hint: `in ${p.name}`, group: p.id, indent: true })),
+  ]);
+}
+
 /**
  * Searchable dropdown: type to filter, arrow keys + Enter to pick, × to clear.
  * `value === ""` means "nothing chosen" and shows `placeholder`.

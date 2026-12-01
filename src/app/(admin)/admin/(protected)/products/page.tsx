@@ -8,6 +8,7 @@ import ProductRowActions from "./ProductRowActions";
 import {
   PlusIcon,
   ArrowUpTrayIcon,
+  LinkIcon,
   MagnifyingGlassIcon,
   CubeIcon,
   ExclamationTriangleIcon,
@@ -88,13 +89,21 @@ export default async function AdminProductsPage({
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           <Link
             href={"/admin/products/bulk" as any}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-2xs"
           >
             <ArrowUpTrayIcon className="w-4 h-4 text-slate-500" />
             <span>Bulk Import/Export</span>
+          </Link>
+
+          <Link
+            href={"/admin/products/import-url" as any}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-2xs"
+          >
+            <LinkIcon className="w-4 h-4 text-slate-500" />
+            <span>Import from Link</span>
           </Link>
 
           <Link

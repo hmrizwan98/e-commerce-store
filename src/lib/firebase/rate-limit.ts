@@ -18,6 +18,9 @@ const MAX_ATTEMPTS: Record<string, number> = {
   "hhc-connect": 10,
   "hhc-api": 150,
   "hhc-import": 60,
+  // Import from URL (per store + admin): page previews (each fetches another website) and imports.
+  "url-import-preview": 150,
+  "url-import": 60,
 };
 
 export interface RateLimitResult {

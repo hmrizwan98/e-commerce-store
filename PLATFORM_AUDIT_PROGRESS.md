@@ -1,6 +1,6 @@
 # Webriiz platform audit - progress
 
-Last updated: 2026-12-01 (HHC live connect fix: boolean query params; supplier filter)
+Last updated: 2026-12-01 (Import products from a link; HHC UI + description overflow committed)
 
 | Phase | Status |
 |---|---|
@@ -18,8 +18,9 @@ Last updated: 2026-12-01 (HHC live connect fix: boolean query params; supplier f
 | **Build fix: self-hosted fonts** | **Done in working tree - clean build OK** (not committed) |
 | **HHC Dropshipping - all phases (connect, import, sync, orders, tracking, RCP) + private cost price** | **Committed & deployed** (35c9546, 81f9a37). Live connect works (zyvora-hub). Cost-price dry run: 130 public cost prices in 2 stores - `--apply` awaits approval |
 | **HHC fix: catalog 422 on live API + supplier filter** | **Committed** (36c1cbb) |
-| **HHC catalog UI redesign + sub-categories fix + sort** | **Done in working tree - browser QA 7/7** (searchable category/supplier dropdowns, import window, `subCategories` parsing) |
-| **Fix: product description overflowing the page (HHC `&nbsp;` text)** | **Done in working tree - tested** (sanitiser converts `&nbsp;`; description panel wraps long lines - 605px → 520px in a 520px box) |
+| **HHC catalog UI redesign + sub-categories fix + sort** | **Committed** (a105e49) - browser QA 7/7 |
+| **Fix: product description overflowing the page (HHC `&nbsp;` text)** | **Committed** (0cee473) |
+| **Import products from a link (any website; single + bulk + Shopify/Woo category links)** | **Done in working tree - tested** (unit 10/10, browser QA 17/17 on emulator + fixture sites, live read of a real Shopify collection). Needs `firestore.rules` deploy (`urlImports` server-only). See README "Import products from a link" |
 | P3 | Not started - waits for approval |
 
 ## HHC Dropshipping - Phase 0 + 1 (2026-11-30)

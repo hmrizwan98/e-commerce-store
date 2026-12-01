@@ -232,7 +232,9 @@ service cloud.firestore {
           // Product cost prices (private business data; product docs themselves are public).
           || path[0] == 'productPrivate'
           // Orders sent to HHC (HHC order number, the store's HHC cost/profit, RCP decisions).
-          || path[0] == 'hhcOrders';
+          || path[0] == 'hhcOrders'
+          // Import from URL: server-saved page previews, import claims and source links.
+          || path[0] == 'urlImports';
       }
 
       // Everything else under a store is schema reserved for a later phase

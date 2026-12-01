@@ -48,6 +48,10 @@ const CASES: [string, Expect][] = [
   ["bina stock ke products kaise bechun", { k: "hhc_dropshipping" }],
   ["Order HHC ko kaise bhejun?", { k: "hhc_dropshipping" }],
   ["How do I send an order to HHC?", { k: "hhc_dropshipping" }],
+  ["Kisi website ke link se product kaise import karun?", { k: "product_import_from_url" }],
+  ["How do I import a product from a link?", { k: "product_import_from_url" }],
+  ["shopify se import kaise karun", { k: "product_import_from_url" }],
+  ["product url se import", { k: "product_import_from_url" }],
 
   // ── Orders ──
   ["Orders kahan dikhte hain?", { k: "view_orders" }],
