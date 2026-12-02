@@ -3,7 +3,9 @@
   "version": "1.1.1",
   "private": true,
   "scripts": {
+    "predev": "node scripts/gen-storefront-dark-css.cjs",
     "dev": "next dev",
+    "prebuild": "node scripts/gen-storefront-dark-css.cjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

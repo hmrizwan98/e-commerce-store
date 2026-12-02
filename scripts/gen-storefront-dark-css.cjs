@@ -1,6 +1,7 @@
 /**
  * Generates src/app/storefront-dark.css - the storefront's dark-mode colour layer.
- * Run: node scripts/gen-storefront-dark-css.cjs   (re-run after editing the maps below)
+ * Runs automatically before `npm run dev` / `npm run build` (predev / prebuild), so classes added
+ * to components later are always covered. Manual: node scripts/gen-storefront-dark-css.cjs
  *
  * Why: the storefront's components were written with fixed Tailwind greys (bg-white,
  * dark:bg-slate-800, text-neutral-900...). When the ADMIN turns the website dark (Customizer ->
@@ -17,7 +18,24 @@ const FAMS = ["slate", "neutral", "gray", "zinc", "stone"];
 const OPAC = [5, 10, 20, 30, 40, 50, 60, 70, 75, 80, 90, 95];
 const esc = (c) => c.replace(/[:/.]/g, (m) => `\\${m}`);
 const out = [];
-const rule = (sels, body) => out.push(`${sels.join(",")}{${body.replace(/\n\s*/g, "")}}`);
+// Only emit rules for classes the code actually uses (keeps the file small).
+const used = new Set();
+(function scan(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) scan(p);
+    else if (/\.(tsx?|jsx?)$/.test(e.name)) for (const t of fs.readFileSync(p, "utf8").split(/[\s"'`{}()<>,]+/)) used.add(t);
+  }
+})(path.join(__dirname, "../src"));
+const unesc = (c) => c.replace(/\\(.)/g, "$1");
+const keep = (sel) => {
+  const m = /^html\.dark \.((?:\\.|[\w-])+)/.exec(sel);
+  return !m || used.has(unesc(m[1]));
+};
+const rule = (sels, body) => {
+  const live = sels.filter(keep);
+  if (live.length) out.push(`${live.join(",")}{${body.replace(/\n\s*/g, "")}}`);
+};
 const withOpacity = (prefix, cls, v, prop) => {
   rule([`html.dark .${esc(prefix + cls)}`], `${prop}: var(${v});`);
   for (const o of OPAC) rule([`html.dark .${esc(`${prefix}${cls}/${o}`)}`], `${prop}:color-mix(in srgb,var(${v}) ${o}%,transparent);`);
@@ -66,6 +84,57 @@ rule([`html.dark .placeholder-neutral-500::placeholder`, `html.dark input::place
 const solid = ["bg-black", ...FAMS.flatMap((f) => [800, 900, 950].map((s) => `bg-${f}-${s}`))];
 rule(solid.flatMap((c) => [`html.dark a.${c}${NO("bg")}`, `html.dark button.${c}${NO("bg")}`]), "background-color: var(--btn-bg);\n  color: var(--btn-text);");
 rule(solid.flatMap((c) => [`html.dark a.${c}${NO("bg")}:hover`, `html.dark button.${c}${NO("bg")}:hover`]), "background-color: var(--btn-hover-bg);");
+
+// 4. Fixed purple/indigo accents (badges, pills, links, hero gradients) -> the store's own brand
+//    colour (primary scale), so dark mode never shows a purple the store didn't choose.
+const PURPLES = ["indigo", "violet", "purple"];
+const P = (step, a) => `rgb(var(--c-primary-${Math.min(900, Math.max(50, step))})${a === undefined ? "" : ` / ${a}`})`;
+const PSTEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+// Light tints (bg-indigo-50/100) become a faint brand wash; strong fills stay the brand colour.
+const bgFor = (st) => (st <= 200 ? P(900, 0.35) : st >= 800 ? P(900, 0.6) : P(st === 300 || st === 400 ? 500 : 600));
+// Text: always a light, readable step of the brand colour.
+const textFor = (st) => (st >= 500 ? P(300) : st >= 300 ? P(200) : P(100));
+const borderFor = (st) => (st <= 300 ? P(800, 0.6) : P(700, 0.7));
+for (const f of PURPLES) {
+  for (const st of PSTEPS) {
+    const n = (c) => [`html.dark .${esc(c)}${NO(c.split("-")[0])}`];
+    rule([`html.dark .${esc(`bg-${f}-${st}`)}${NO("bg")}`, `html.dark .${esc(`dark:bg-${f}-${st}`)}`], `background-color:${bgFor(st)};`);
+    for (const o of [10, 20, 30, 40, 50, 60, 70, 80, 90]) rule([`html.dark .${esc(`bg-${f}-${st}/${o}`)}${NO("bg")}`, `html.dark .${esc(`dark:bg-${f}-${st}/${o}`)}`], `background-color:${P(st >= 800 ? 900 : st <= 200 ? 900 : 600, o / 100)};`);
+    rule([`html.dark .${esc(`text-${f}-${st}`)}${NO("text")}`, `html.dark .${esc(`dark:text-${f}-${st}`)}`], `color:${textFor(st)};`);
+    rule([`html.dark .${esc(`border-${f}-${st}`)}${NO("border")}`, `html.dark .${esc(`dark:border-${f}-${st}`)}`, ...[30, 40, 50, 60].map((o) => `html.dark .${esc(`dark:border-${f}-${st}/${o}`)}`)], `border-color:${borderFor(st)};`);
+    rule([`html.dark .${esc(`hover:bg-${f}-${st}`)}:hover`], `background-color:${P(st <= 200 ? 800 : 700, st <= 200 ? 0.5 : undefined)};`);
+    rule([`html.dark .${esc(`ring-${f}-${st}`)}`, `html.dark .${esc(`focus:ring-${f}-${st}`)}:focus`], `--tw-ring-color:${P(500, 0.5)};`);
+    // Gradients: from/to only set their own stop; via rebuilds the stop list (as Tailwind does).
+    for (const [suffix, a] of [["", undefined], ...[10, 20, 30, 40, 50, 60, 70, 80, 90].map((o) => [`/${o}`, o / 100])]) {
+      const c = st >= 700 ? P(900, a ?? 1) : P(600, a ?? 1);
+      rule([`html.dark .${esc(`from-${f}-${st}${suffix}`)}`], `--tw-gradient-from:${c} var(--tw-gradient-from-position);`);
+      rule([`html.dark .${esc(`via-${f}-${st}${suffix}`)}`], `--tw-gradient-stops:var(--tw-gradient-from),${c} var(--tw-gradient-via-position),var(--tw-gradient-to);`);
+      rule([`html.dark .${esc(`to-${f}-${st}${suffix}`)}`], `--tw-gradient-to:${c} var(--tw-gradient-to-position);`);
+    }
+  }
+}
+// Arbitrary-opacity purples (e.g. a glow: bg-indigo-500/[0.15]) -> brand colour, same opacity.
+for (const t of used) {
+  const m = /^(bg|from|via|to)-(indigo|violet|purple)-(\d+)\/\[(0?\.\d+)\]$/.exec(t);
+  if (!m) continue;
+  const c = P(+m[3] >= 700 ? 900 : 600, +m[4]);
+  const sel = `html.dark .${esc(t).replace(/\[/g, "\\[").replace(/\]/g, "\\]")}`;
+  if (m[1] === "bg") out.push(`${sel}{background-color:${c};}`);
+}
+// Dark grey hover / border utilities that only exist in their light-mode form.
+rule(FAMS.flatMap((f) => [600, 700, 800, 900].flatMap((st) => [`html.dark .${esc(`dark:hover:bg-${f}-${st}`)}:hover`, ...[40, 50, 60, 70, 80].map((o) => `html.dark .${esc(`dark:hover:bg-${f}-${st}/${o}`)}:hover`)])), "background-color: var(--surface-3);");
+rule(FAMS.flatMap((f) => [700, 800, 900].map((st) => `html.dark .border-${f}-${st}${NO("border")}`)), "border-color: var(--border);");
+// Price range slider (rc-slider ships a fixed light blue) -> brand colour on the theme's surfaces.
+out.push("html.dark .rc-slider-rail{background-color:var(--surface-3);}");
+out.push("html.dark .rc-slider-track,html.dark .rc-slider-tracks{background-color:rgb(var(--c-primary-500));}");
+out.push("html.dark .rc-slider-handle{background-color:var(--card);border-color:rgb(var(--c-primary-500));opacity:1;}");
+out.push("html.dark .rc-slider-handle:hover,html.dark .rc-slider-handle-dragging.rc-slider-handle-dragging{border-color:rgb(var(--c-primary-400));box-shadow:0 0 0 4px rgb(var(--c-primary-500) / 0.25);}");
+
+// Dark grey gradient ends (from-slate-900 ...) -> the theme's own dark surfaces.
+for (const f of FAMS) for (const [st, v] of [[950, "--background"], [900, "--card"], [800, "--surface-2"]]) {
+  rule([`html.dark .${esc(`from-${f}-${st}`)}`], `--tw-gradient-from:var(${v}) var(--tw-gradient-from-position);`);
+  rule([`html.dark .${esc(`to-${f}-${st}`)}`], `--tw-gradient-to:var(${v}) var(--tw-gradient-to-position);`);
+}
 
 // 3. Form fields: native inputs / selects follow the page.
 rule([`html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"])${NO("bg")}`, `html.dark select${NO("bg")}`, `html.dark textarea${NO("bg")}`], "background-color: var(--card);\n  color: var(--text);\n  border-color: var(--border-strong);");

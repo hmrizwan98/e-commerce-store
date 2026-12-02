@@ -2,7 +2,7 @@
 
 import { Popover, Transition } from '@/app/headlessui';
 import { ChevronDownIcon, ChevronUpIcon, ChevronRightIcon } from '@heroicons/react/24/solid';
-import React, { FC, Fragment, useState, useEffect } from 'react';
+import React, { FC, Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { Route } from '@/routers/types';
 import Link from 'next/link';
@@ -21,6 +21,81 @@ export interface NavigationItemProps {
   menuItem: NavItemType;
 }
 
+/**
+ * Dropdown layout by item count: up to 8 -> one column (as before); 9-16 -> two columns; more ->
+ * three. Items fill DOWN each column, then the next (A-Z stays easy to scan). A very long list
+ * (over 36) scrolls inside the panel instead of running off the screen.
+ */
+export function dropdownLayout(count: number): { cols: 1 | 2 | 3; rows: number; panel: string; scroll: boolean } {
+  const cols = count > 16 ? 3 : count > 8 ? 2 : 1;
+  return {
+    cols,
+    rows: Math.ceil(count / cols),
+    panel: cols === 3 ? "w-[50rem]" : cols === 2 ? "w-[34rem]" : "w-64 sm:w-72",
+    scroll: count > 36,
+  };
+}
+
+/**
+ * The dropdown card. A wide (multi-column) card is centred under its menu item, then nudged
+ * sideways if that would run past the screen edge; the caret stays pointing at the item.
+ */
+// forwardRef: the Transition wrapping it passes a ref to the panel element.
+const DropdownCard = React.forwardRef<HTMLDivElement, { count: number; children: React.ReactNode }>(function DropdownCard(
+  { count, children },
+  forwardedRef
+) {
+  const layout = dropdownLayout(count);
+  const ref = useRef<HTMLDivElement | null>(null);
+  const setRef = (node: HTMLDivElement | null) => {
+    ref.current = node;
+    if (typeof forwardedRef === "function") forwardedRef(node);
+    else if (forwardedRef) forwardedRef.current = node;
+  };
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.marginLeft = "0px"; // measure the centred position, not the previous nudge
+    const r = el.getBoundingClientRect();
+    const gap = 16;
+    const next = r.left < gap ? gap - r.left : r.right > window.innerWidth - gap ? window.innerWidth - gap - r.right : 0;
+    setShift(Math.round(next));
+  }, [count]);
+  return (
+    <Popover.Panel
+      static
+      ref={setRef}
+      style={{ marginLeft: shift }}
+      className={`absolute left-1/2 -translate-x-1/2 z-50 ${layout.panel} max-w-[calc(100vw-2rem)] pt-3 transform sub-menu top-full`}>
+      {/* Pointer Caret - stays under the menu item even when the card is nudged */}
+      <div
+        className="absolute top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rotate-45 bg-white dark:bg-neutral-900 border-t border-l border-neutral-200/80 dark:border-neutral-800 z-10"
+        style={{ marginLeft: -shift }}
+      />
+
+      <div className="relative rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xl shadow-neutral-900/10 dark:shadow-black/40 p-2.5 z-20">
+        {/* ALL CATEGORIES HEADER */}
+        <div className="px-3.5 pt-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+          ALL CATEGORIES
+        </div>
+
+        <ul
+          className={`text-sm ${layout.cols === 1 ? "space-y-0.5" : "grid grid-flow-col gap-x-2 gap-y-0.5"} ${
+            layout.scroll ? "max-h-[70vh] overflow-y-auto overscroll-contain" : ""
+          }`}
+          style={
+            layout.cols === 1
+              ? undefined
+              : { gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${layout.rows}, auto)` }
+          }>
+          {children}
+        </ul>
+      </div>
+    </Popover.Panel>
+  );
+});
+
 const NavigationItem: FC<NavigationItemProps> = ({ menuItem }) => {
   const [menuCurrentHovers, setMenuCurrentHovers] = useState<string[]>([]);
   const pathname = usePathname();
@@ -36,6 +111,9 @@ const NavigationItem: FC<NavigationItemProps> = ({ menuItem }) => {
   const onMouseLeaveMenu = (id: string) => {
     setMenuCurrentHovers((state) => state.filter((item) => item !== id));
   };
+
+  /** The dropdown card (caret + "All categories" + items), laid out in columns by item count. */
+  const renderDropdownCard = (count: number, items: React.ReactNode) => <DropdownCard count={count}>{items}</DropdownCard>;
 
   // ===================== MENU MEGAMENU =====================
   const renderMegaMenu = (menu: NavItemType) => {
@@ -74,31 +152,12 @@ const NavigationItem: FC<NavigationItemProps> = ({ menuItem }) => {
               leave="transition ease-in duration-150"
               leaveFrom="opacity-100 translate-y-0 scale-100"
               leaveTo="opacity-0 translate-y-1 scale-95">
-              <Popover.Panel
-                static
-                className="absolute left-1/2 -translate-x-1/2 z-50 w-64 sm:w-72 pt-3 transform sub-menu top-full">
-                {/* Pointer Caret */}
-                <div className="absolute top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rotate-45 bg-white dark:bg-neutral-900 border-t border-l border-neutral-200/80 dark:border-neutral-800 z-10" />
-
-                <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xl shadow-neutral-900/10 dark:shadow-black/40 p-2.5 z-20">
-                  {/* ALL CATEGORIES HEADER */}
-                  <div className="px-3.5 pt-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                    ALL CATEGORIES
-                  </div>
-
-                  {/* CATEGORIES / ITEMS LIST */}
-                  <ul className="space-y-0.5">
-                    {flatItems.map((item, index) => {
-                      const isSelected = index === 0;
-                      return (
-                        <li key={item.id || index}>
-                          {renderDropdownMenuNavlink(item, isSelected)}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              </Popover.Panel>
+              {renderDropdownCard(
+                flatItems.length,
+                flatItems.map((item, index) => (
+                  <li key={item.id || index}>{renderDropdownMenuNavlink(item)}</li>
+                ))
+              )}
             </Transition>
           </>
         )}
@@ -129,34 +188,16 @@ const NavigationItem: FC<NavigationItemProps> = ({ menuItem }) => {
               leave="transition ease-in duration-150"
               leaveFrom="opacity-100 translate-y-0 scale-100"
               leaveTo="opacity-0 translate-y-1 scale-95">
-              <Popover.Panel
-                static
-                className="absolute left-1/2 -translate-x-1/2 z-50 w-64 sm:w-72 pt-3 transform sub-menu top-full">
-                {/* Pointer Caret */}
-                <div className="absolute top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rotate-45 bg-white dark:bg-neutral-900 border-t border-l border-neutral-200/80 dark:border-neutral-800 z-10" />
-
-                <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xl shadow-neutral-900/10 dark:shadow-black/40 p-2.5 z-20">
-                  {/* ALL CATEGORIES HEADER */}
-                  <div className="px-3.5 pt-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                    ALL CATEGORIES
-                  </div>
-
-                  <ul className="space-y-0.5 text-sm">
-                    {menuDropdown.children?.map((i, index) => {
-                      const isSelected = index === 0;
-                      if (i.type) {
-                        return renderDropdownMenuNavlinkHasChild(i);
-                      } else {
-                        return (
-                          <li key={i.id}>
-                            {renderDropdownMenuNavlink(i, isSelected)}
-                          </li>
-                        );
-                      }
-                    })}
-                  </ul>
-                </div>
-              </Popover.Panel>
+              {renderDropdownCard(
+                menuDropdown.children?.length ?? 0,
+                menuDropdown.children?.map((i) =>
+                  i.type ? (
+                    renderDropdownMenuNavlinkHasChild(i)
+                  ) : (
+                    <li key={i.id}>{renderDropdownMenuNavlink(i)}</li>
+                  )
+                )
+              )}
             </Transition>
           </>
         )}
@@ -223,7 +264,7 @@ const NavigationItem: FC<NavigationItemProps> = ({ menuItem }) => {
         href={{
           pathname: item.href || undefined,
         }}>
-        <span className="truncate">{item.name}</span>
+        <span className="min-w-0 break-words">{item.name}</span>
         {item.type ? (
           <ChevronDownIcon
             className="w-4 h-4 ml-2 text-neutral-400 -rotate-90"

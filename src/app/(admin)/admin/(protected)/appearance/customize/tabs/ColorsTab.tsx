@@ -79,7 +79,7 @@ const LIGHT_FIELDS: { key: keyof ThemeColors; label: string; fallback: string }[
 ];
 
 /** Dark colours. Empty = automatic (shown as the placeholder) - derived so everything stays readable. */
-const DARK_FIELDS: { key: keyof ThemeDarkColors; label: string; auto: keyof ReturnType<typeof darkPalette> }[] = [
+const DARK_FIELDS: { key: keyof ThemeDarkColors; label: string; auto: Exclude<keyof ReturnType<typeof darkPalette>, "adjusted"> }[] = [
   { key: "background", label: "Background", auto: "background" },
   { key: "surface", label: "Surface", auto: "surface" },
   { key: "card", label: "Card", auto: "card" },
@@ -109,6 +109,10 @@ export default function ColorsTab({ draft, onChange }: TabProps) {
     buttonText: "#f8fafc",
   });
   const setMode = (mode: "light" | "dark") => onChange({ darkMode: { ...draft.darkMode, mode } });
+  const hasCustomDark = DARK_FIELDS.some((f) => Boolean((darkColors as Record<string, string | undefined>)[f.key]));
+  // "" = automatic (an explicit empty value, so a saved custom colour is really cleared).
+  const resetDark = () => onChange({ darkColors: Object.fromEntries(DARK_FIELDS.map((f) => [f.key, ""])) as ThemeDarkColors });
+  const adjustedLabels = autoDark.adjusted.map((k) => DARK_FIELDS.find((f) => f.key === k)?.label ?? k);
 
   return (
     <div className="space-y-6 w-full min-w-0">
@@ -181,10 +185,27 @@ export default function ColorsTab({ draft, onChange }: TabProps) {
 
         {isDark && (
           <div className="space-y-3 pt-1">
-            <p className="text-[11px] text-slate-500">
-              Dark colours are set automatically so text, links and buttons stay easy to read. Change any of them below, or clear a
-              field to go back to automatic.
-            </p>
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-[11px] text-slate-500">
+                Dark colours are set automatically so text, links and buttons stay easy to read. Change any of them below, or clear a
+                field to go back to automatic.
+              </p>
+              {hasCustomDark && (
+                <button
+                  type="button"
+                  onClick={resetDark}
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  Use recommended dark colors
+                </button>
+              )}
+            </div>
+            {adjustedLabels.length > 0 && (
+              <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                <strong>Not readable on a dark page, so the website uses a readable colour instead:</strong> {adjustedLabels.join(", ")}.
+                Pick a different colour or click <strong>Use recommended dark colors</strong>.
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-3 w-full min-w-0">
               {DARK_FIELDS.map((f) => (
                 <ColorField

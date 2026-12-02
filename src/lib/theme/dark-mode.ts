@@ -104,26 +104,59 @@ export const DARK_DEFAULTS = {
 
 const ok = (v: string | undefined): v is string => isValidHex(v);
 
+/** Dark colour fields the admin can set (Customizer -> Colors), in the order they're shown. */
+export type DarkColorKey = keyof DarkColorInput;
+
 /**
- * Every colour variable the storefront reads, for dark mode. Admin-picked dark colours win;
- * anything not picked is derived so it stays readable: a dark (e.g. black/navy) button turns
- * light, links/brand colours are lightened until they pass contrast on the dark background.
+ * Every colour variable the storefront reads, for dark mode. Admin-picked dark colours win as
+ * long as they stay readable; anything not picked - or picked but unreadable (e.g. near-black
+ * body text, a white footer, bright white borders) - is replaced by a readable one, and its key
+ * is listed in `adjusted` so the Customizer can say so. Derived defaults: a dark (black/navy)
+ * button turns light, links/brand colours are lightened until they pass contrast.
  */
 export function darkPalette(light: LightColors, dark: DarkColorInput, fallback: { primary: string; link: string; linkHover: string; button: string; buttonHover: string; buttonText: string }) {
-  const bg = ok(dark.background) ? dark.background : DARK_DEFAULTS.background;
-  const card = ok(dark.card) ? dark.card : DARK_DEFAULTS.card;
-  const surface = ok(dark.surface) ? dark.surface : mixHex(bg, "#ffffff", 0.05);
+  const adjusted: DarkColorKey[] = [];
+  /** The admin's colour if it passes `good`, else the automatic one (and remember why). */
+  const pick = (key: DarkColorKey, auto: string, good: (c: string) => boolean): string => {
+    const v = dark[key];
+    if (!ok(v)) return auto;
+    if (good(v)) return v;
+    adjusted.push(key);
+    return auto;
+  };
+  const HEAD = DARK_DEFAULTS.heading;
+  const isDarkSurface = (c: string) => contrastRatio(HEAD, c) >= 7; // light text reads well on it
+
+  const bg = pick("background", DARK_DEFAULTS.background, isDarkSurface);
+  const card = pick("card", DARK_DEFAULTS.card, isDarkSurface);
+  const surface = pick("surface", mixHex(bg, "#ffffff", 0.05), isDarkSurface);
+  const headerBg = pick("headerBackground", bg, isDarkSurface);
+  const footerBg = pick("footerBackground", mixHex(bg, "#000000", 0.25), isDarkSurface);
+  const topBarBg = pick("topBarBackground", DARK_DEFAULTS.topBarBackground, isDarkSurface);
+  const heading = pick("heading", HEAD, (c) => contrastRatio(c, bg) >= 7);
+  const text = pick("text", DARK_DEFAULTS.text, (c) => contrastRatio(c, bg) >= 4.5);
+  const muted = pick("mutedText", DARK_DEFAULTS.mutedText, (c) => contrastRatio(c, bg) >= 3);
+  // A border should separate, not shout: visible but well below text contrast.
+  const border = pick("border", DARK_DEFAULTS.border, (c) => {
+    const cr = contrastRatio(c, bg);
+    return cr >= 1.15 && cr <= 3;
+  });
 
   const lightBtn = ok(light.buttonBackground) ? light.buttonBackground : ok(light.primary) ? light.primary : fallback.button;
   const lightBtnHover = ok(light.buttonHoverBackground) ? light.buttonHoverBackground : lightBtn;
   // A button that disappears on the dark page (black / navy) is flipped to a light one.
   const invisible = contrastRatio(lightBtn, bg) < 3;
-  const btnBg = ok(dark.buttonBackground) ? dark.buttonBackground : invisible ? "#f5f5f5" : lightBtn;
-  const btnHover = ok(dark.buttonBackground) ? mixHex(dark.buttonBackground, textOn(dark.buttonBackground) === "#ffffff" ? "#ffffff" : "#000000", 0.12) : invisible ? "#e5e5e5" : lightBtnHover;
-  const btnText = ok(dark.buttonText) ? dark.buttonText : invisible ? "#111111" : ok(light.buttonText) && contrastRatio(light.buttonText, btnBg) >= 4.5 ? light.buttonText : textOn(btnBg);
+  const autoBtn = invisible ? "#f5f5f5" : lightBtn;
+  const btnBg = pick("buttonBackground", autoBtn, (c) => contrastRatio(c, bg) >= 1.6);
+  const hoverOf = (c: string) => mixHex(c, textOn(c) === "#ffffff" ? "#ffffff" : "#000000", 0.12);
+  const btnHover =
+    btnBg !== lightBtn ? hoverOf(btnBg) : contrastRatio(lightBtnHover, bg) >= 3 ? lightBtnHover : hoverOf(btnBg);
+  const autoBtnText = ok(light.buttonText) && contrastRatio(light.buttonText, btnBg) >= 4.5 ? light.buttonText : textOn(btnBg);
+  const btnText = pick("buttonText", autoBtnText, (c) => contrastRatio(c, btnBg) >= 4.5);
 
-  const link = ok(dark.link) ? dark.link : readableOnDark(ok(light.link) ? light.link : fallback.link, bg);
-  const linkHover = ok(dark.link) ? mixHex(dark.link, "#ffffff", 0.2) : readableOnDark(ok(light.linkHover) ? light.linkHover : fallback.linkHover, bg, 6);
+  const autoLink = readableOnDark(ok(light.link) ? light.link : fallback.link, bg);
+  const link = pick("link", autoLink, (c) => contrastRatio(c, bg) >= 4.5);
+  const linkHover = link === autoLink ? readableOnDark(ok(light.linkHover) ? light.linkHover : fallback.linkHover, bg, 6) : mixHex(link, "#ffffff", 0.2);
 
   return {
     // Brand colour: kept, only lightened if it would vanish on the dark page (e.g. dark brown).
@@ -136,17 +169,19 @@ export function darkPalette(light: LightColors, dark: DarkColorInput, fallback: 
     surface3: mixHex(bg, "#ffffff", 0.13),
     borderStrong: mixHex(bg, "#ffffff", 0.22),
     card,
-    border: ok(dark.border) ? dark.border : DARK_DEFAULTS.border,
-    heading: ok(dark.heading) ? dark.heading : DARK_DEFAULTS.heading,
-    text: ok(dark.text) ? dark.text : DARK_DEFAULTS.text,
-    muted: ok(dark.mutedText) ? dark.mutedText : DARK_DEFAULTS.mutedText,
-    headerBg: ok(dark.headerBackground) ? dark.headerBackground : bg,
-    footerBg: ok(dark.footerBackground) ? dark.footerBackground : mixHex(bg, "#000000", 0.25),
-    topBarBg: ok(dark.topBarBackground) ? dark.topBarBackground : DARK_DEFAULTS.topBarBackground,
+    border,
+    heading,
+    text,
+    muted,
+    headerBg,
+    footerBg,
+    topBarBg,
     btnBg,
     btnHover,
     btnText,
     link,
     linkHover,
+    /** Admin-picked dark colours that were unreadable and replaced (shown as a warning). */
+    adjusted,
   };
 }

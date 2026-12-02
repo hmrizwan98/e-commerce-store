@@ -56,6 +56,7 @@ const CASES: [string, Expect][] = [
   ["Website ko dark kaise karein?", { k: "storefront_dark_mode" }],
   ["How do I enable dark mode?", { k: "storefront_dark_mode" }],
   ["dark theme ka option kahan hai", { k: "storefront_dark_mode" }],
+  ["recommended dark colors kaise lagayein", { k: "storefront_dark_mode" }],
   ["Theme editor kahan hai?", { k: "theme_editor" }],
   ["product url se import", { k: "product_import_from_url" }],
 

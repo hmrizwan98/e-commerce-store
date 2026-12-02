@@ -3251,7 +3251,32 @@ the `localStorage.theme` logic were removed).
   - Inputs and selects follow the page.
   - Add the `keep-light` class to a block that must keep its own light colours (e.g. the pastel
     "Discover more" cards).
-  - Re-run the generator after editing its maps.
+  - The generator runs automatically before `npm run dev` and `npm run build` (`predev` /
+    `prebuild` in package.json; Vercel runs `prebuild` too). It only emits rules for classes
+    the code really uses (it scans `src/`), so the file stays small (~30 KB, ~2.5 KB gzipped)
+    and a class added to a component later is covered on the next build.
+  - Fixed purple/indigo/violet accents (badges, pills, links, buttons, hero gradients and
+    glows such as the collection banner) use the store's own brand (primary) colour in dark
+    mode, so no purple shows that the store didn't choose. Dark grey gradient ends use the
+    theme's dark surfaces.
+  - The price-range slider (rc-slider ships a fixed light blue) uses the brand colour in dark.
+  - Hover backgrounds and dark-grey borders that exist only in their light form are mapped too.
+  - Light mode is unchanged (e.g. its purple collection banner) - all of this is dark-only.
+- **Readability guard on saved dark colours:** an admin-picked dark colour is used only if it
+  stays readable. Otherwise the automatic one is used and the key is returned in
+  `darkPalette().adjusted`.
+  - Rules:
+    - background, surface, card, header, footer and top bar must keep light text readable
+      (contrast with #fafafa ≥ 7);
+    - body text ≥ 4.5, heading ≥ 7 and muted ≥ 3 against the page;
+    - the border must be subtle (contrast 1.15-3);
+    - button text ≥ 4.5 on the button.
+  - Real case: a live store had saved near-black body text (#0d0c0c), a white border and footer
+    and a grey header. That was the "black on black" look; it now renders readable without
+    touching the stored data.
+  - The Colors tab shows a yellow warning listing the adjusted fields. **Use recommended dark
+    colors** clears every dark colour back to automatic (saved as `""`).
+  - Button hover in dark is derived from the dark button, not the light theme's hover colour.
 - **Tests:** `npx tsx --test scripts/test-theme-settings.ts` covers mode handling, the legacy
   flag, the full variable set and contrast. Local QA used an automated contrast audit on 14 pages
   and 5 header/footer/card/cart/product-detail variant combinations.
@@ -3268,3 +3293,23 @@ the `localStorage.theme` logic were removed).
     This applies to newly installed themes only; existing stores can edit it in Customize
     Storefront → Latest Blog.
 - **No new env vars.**
+
+## Header category dropdown - columns for long lists
+
+The desktop header dropdown (`src/shared/Navigation/NavigationItem.tsx`, both `dropdown` and
+`megaMenu` menu items) lays out its items by count, using `dropdownLayout()`:
+
+| Items | Layout |
+|---|---|
+| up to 8 | one column, as before |
+| 9-16 | two columns |
+| more than 16 | three columns |
+| more than 36 | the list scrolls inside the card (max 70% of the screen height) |
+
+- Items fill down each column, then the next, so an A-Z list stays easy to scan.
+- Long names wrap instead of being cut off with "…".
+- A wide card is centred under its menu item and nudged sideways so it stays 16 px inside the
+  screen. The caret keeps pointing at the item.
+- The first item is no longer permanently highlighted. Only the hovered item highlights.
+- No settings or env vars. It adapts to the store's own menu.
+

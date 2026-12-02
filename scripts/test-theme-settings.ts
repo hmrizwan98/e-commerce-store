@@ -92,6 +92,27 @@ test("switching Light -> Dark -> Light keeps the admin's light colours exactly",
   assert.match(rootOf(backToLight), /--btn-bg: #be123c;/);
 });
 
+test("dark palette: unreadable saved dark colours are replaced (live case: black text, white footer/borders)", () => {
+  const fb = { primary: "#0284c7", link: "#0284c7", linkHover: "#0369a1", button: "#0f172a", buttonHover: "#1e293b", buttonText: "#f8fafc" };
+  // The values a live store had saved: near-black body text, white border + footer, grey header.
+  const saved = { background: "#171717", card: "#171717", text: "#0d0c0c", border: "#ffffff", footerBackground: "#ffffff", headerBackground: "#7d7d7d" };
+  const d = darkPalette({ buttonBackground: "#fcfcfc", buttonHoverBackground: "#292524" }, saved, fb);
+  assert.ok(contrastRatio(d.text, d.background) >= 4.5, "body text readable");
+  assert.ok(contrastRatio(d.heading, d.footerBg) >= 7, "footer dark");
+  assert.ok(contrastRatio(d.heading, d.headerBg) >= 7, "header dark");
+  const borderCr = contrastRatio(d.border, d.background);
+  assert.ok(borderCr >= 1.15 && borderCr <= 3, "border subtle");
+  assert.deepEqual([...d.adjusted].sort(), ["border", "footerBackground", "headerBackground", "text"]);
+  assert.equal(d.background, "#171717", "a good saved colour is kept");
+  // Hover stays close to the (light) button, not a dark brown from the light theme.
+  assert.ok(contrastRatio(d.btnHover, d.background) >= 3, "button hover visible");
+  // Good custom colours are respected and not reported.
+  const fine = darkPalette({}, { text: "#d4d4d4", footerBackground: "#0b1320", border: "#333333" }, fb);
+  assert.equal(fine.text, "#d4d4d4");
+  assert.equal(fine.footerBg, "#0b1320");
+  assert.deepEqual(fine.adjusted, []);
+});
+
 test("dark palette: stays readable - dark buttons flip light, links/brand lightened, admin picks win", () => {
   const fb = { primary: "#0284c7", link: "#0284c7", linkHover: "#0369a1", button: "#0f172a", buttonHover: "#1e293b", buttonText: "#f8fafc" };
   // Navy/black button (the default) would vanish on a dark page -> light button, dark text.
