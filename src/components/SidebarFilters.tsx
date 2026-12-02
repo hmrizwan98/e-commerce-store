@@ -171,7 +171,7 @@ const SidebarFilters = ({
             </span>
           )}
         </div>
-        <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
+        <div className="space-y-1 max-h-56 overflow-y-auto pr-1 lg:max-h-none lg:overflow-visible">
           {DATA_categories.map((item) => (
             <div
               key={item.name}
@@ -204,7 +204,7 @@ const SidebarFilters = ({
             </span>
           )}
         </div>
-        <div className="space-y-1 max-h-52 overflow-y-auto pr-1">
+        <div className="space-y-1 max-h-52 overflow-y-auto pr-1 lg:max-h-none lg:overflow-visible">
           {DATA_colors.map((item) => {
             const checked = isColorSelected(item);
             return (

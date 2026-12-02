@@ -3313,3 +3313,38 @@ The desktop header dropdown (`src/shared/Navigation/NavigationItem.tsx`, both `d
 - The first item is no longer permanently highlighted. Only the hovered item highlights.
 - No settings or env vars. It adapts to the store's own menu.
 
+## Category / brand / blog banners - always the whole picture
+
+Category pages, brand pages and blog post covers use `src/components/FullImageBanner.tsx`.
+
+- **Before:** these banners used `object-cover` in a fixed-height box (blog: 16:9), so square or
+  tall pictures lost most of their top and bottom.
+- **Now:**
+  - The picture is drawn with `object-contain`, so the whole picture is always visible, whatever
+    its shape (wide, square or tall).
+  - The space around it is filled with a blurred, zoomed copy of the same picture. That copy is
+    requested at 64 px and is nearly free.
+  - The box is 16:9 on phones, then 288 / 320 px tall from `sm` / `md` (the same as before).
+- No admin setting is needed; existing pictures look right automatically.
+- Product card images are not changed. Their fit (cover / contain) is the existing theme setting
+  Customize Storefront → Global Settings → Product Cards → image fit.
+
+## Collection page - filter sidebar scrolling
+
+The filter panel on `/collection` (`CollectionPageView`) was `sticky` but taller than the
+screen.
+
+- **Before:**
+  - Its lower filters (colours, sizes, price, sort) stayed hidden while the products scrolled.
+  - The panel only started moving once the product list ended, which felt like two scrolls.
+  - Categories and colours also had their own small inner scroll boxes.
+- **Now on desktop (`lg+`):**
+  - The panel is pinned under the header and capped at the screen height
+    (`max-h: 100vh - 8rem`).
+  - A long filter list scrolls **inside** the panel (`overscroll-contain`, thin scrollbar), so
+    every filter is always reachable while the products scroll normally.
+  - The inner caps on the category / colour lists are removed on desktop: one scroll, not
+    nested ones.
+- **Phones:** unchanged. The panel is a normal block above the grid, and the long lists keep
+  their own small scroll.
+

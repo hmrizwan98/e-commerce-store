@@ -1,5 +1,5 @@
 import React from "react";
-import Image from "next/image";
+import FullImageBanner from "@/components/FullImageBanner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -62,15 +62,7 @@ const PageCategory = async ({
       <div className="container py-16 lg:pb-28 lg:pt-20 space-y-16 sm:space-y-20 lg:space-y-28">
         <div className="space-y-10 lg:space-y-14">
           {category.image && (
-            <div className="relative w-full h-60 sm:h-72 md:h-80 rounded-3xl overflow-hidden">
-              <Image
-                src={category.image}
-                alt={category.name}
-                fill
-                className="object-cover"
-                sizes="100vw"
-              />
-            </div>
+            <FullImageBanner src={category.image} alt={category.name} priority />
           )}
           <div className="max-w-screen-sm">
             <h1 className="block text-2xl sm:text-3xl lg:text-4xl font-semibold">

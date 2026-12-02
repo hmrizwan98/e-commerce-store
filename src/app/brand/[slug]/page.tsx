@@ -1,5 +1,6 @@
 import React from "react";
 import Image from "next/image";
+import FullImageBanner from "@/components/FullImageBanner";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Pagination from "@/shared/Pagination/Pagination";
@@ -55,15 +56,7 @@ const PageBrand = async ({
       <div className="container py-16 lg:pb-28 lg:pt-20 space-y-16 sm:space-y-20 lg:space-y-28">
         <div className="space-y-10 lg:space-y-14">
           {brand.banner && (
-            <div className="relative w-full h-60 sm:h-72 md:h-80 rounded-3xl overflow-hidden">
-              <Image
-                src={safeImageSrc(brand.banner)}
-                alt={brand.name}
-                fill
-                className="object-cover"
-                sizes="100vw"
-              />
-            </div>
+            <FullImageBanner src={safeImageSrc(brand.banner)} alt={brand.name} priority />
           )}
           <div className="max-w-screen-sm flex items-center gap-4">
             {brand.logo && (

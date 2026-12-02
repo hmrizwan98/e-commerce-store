@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import FullImageBanner from "@/components/FullImageBanner";
 import NcImage from '@/shared/NcImage/NcImage';
 import { getBlogPostBySlug } from '@/lib/firebase/repositories/blog-posts';
 import { blogParagraphs } from '@/lib/blog/visibility';
@@ -42,8 +43,8 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
         {post.excerpt && <p className="text-lg text-neutral-500 dark:text-neutral-400">{post.excerpt}</p>}
       </div>
       {post.coverImage && (
-        <div className="relative max-w-screen-lg mx-auto my-10 aspect-[16/9] rounded-3xl overflow-hidden bg-neutral-100 dark:bg-neutral-800">
-          <NcImage src={safeImageSrc(post.coverImage)} alt={post.title} fill containerClassName="absolute inset-0" className="object-cover" sizes="(max-width: 1024px) 100vw, 1024px" />
+        <div className="max-w-screen-lg mx-auto my-10">
+          <FullImageBanner src={safeImageSrc(post.coverImage)} alt={post.title} className="aspect-[16/9]" sizes="(max-width: 1024px) 100vw, 1024px" priority />
         </div>
       )}
       {/* Plain text from the admin textarea - rendered as text (React escapes it), never as HTML. */}

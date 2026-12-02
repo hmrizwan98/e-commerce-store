@@ -109,7 +109,11 @@ export default async function CollectionPageView({
                 {/* Left Checkbox Filter Sidebar ("Show filters" off -> hidden) */}
                 {showFilters && (
                   <div className="w-full lg:w-64 xl:w-72 shrink-0">
-                    <div className="sticky top-28 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-slate-800 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)]">
+                    {/* Desktop: pinned below the header and never taller than the screen - long filter
+                        lists scroll inside the panel, so every filter stays reachable while the
+                        products scroll (it used to be taller than the screen, hiding its lower
+                        filters until the product list ended). Phones: a normal block above the grid. */}
+                    <div className="lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin] bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-slate-800 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)]">
                       <SidebarFilters categories={categories} availableColors={facets.colors} availableSizes={facets.sizes} priceRange={facets.priceRange} showHeader={true} showSorting={showSorting} />
                     </div>
                   </div>
