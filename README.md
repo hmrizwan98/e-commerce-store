@@ -3348,3 +3348,21 @@ screen.
 - **Phones:** unchanged. The panel is a normal block above the grid, and the long lists keep
   their own small scroll.
 
+### Filter sidebar - one design, collapsible groups, "+ N more"
+
+`/collection` and `/collection-2` now share the same filter card (`FilterSidebarPanel`: pinned,
+screen-height, scrolls inside) and the same `SidebarFilters`.
+
+- Every group (Categories, Colors, Sizes, Price Range, Sort Order) is collapsible.
+  - The heading is a button (`aria-expanded`) and shows how many options are chosen, even when
+    the group is closed.
+  - Sort Order starts closed; the other groups start open.
+  - A group with a chosen option always starts open.
+- Long lists show the first **6** options plus **"+ N more" / "Show less"** (`VISIBLE_OPTIONS`).
+  If a hidden option is chosen (for example from a shared link `?color=silver`), the list opens
+  by itself.
+- Colour rows read like category rows: checkbox, then swatch, then name. The checkbox uses the
+  brand colour.
+- This replaces the earlier inner scroll boxes, so the panel stays short and Price / Sort are
+  visible without scrolling, even with dozens of categories or colours.
+

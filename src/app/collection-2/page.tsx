@@ -13,6 +13,7 @@ import {
   type RawSearchParams,
 } from "@/lib/filters/parse-search-params";
 import SidebarFilters from "@/components/SidebarFilters";
+import FilterSidebarPanel from "@/components/FilterSidebarPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -47,10 +48,12 @@ const PageCollection2 = async ({
           <main>
             {/* LOOP ITEMS */}
             <div className="flex flex-col lg:flex-row">
-              <div className="lg:w-1/3 xl:w-1/4 pr-4">
-                <SidebarFilters categories={categories} availableColors={facets.colors} availableSizes={facets.sizes} priceRange={facets.priceRange} />
+              <div className="w-full lg:w-64 xl:w-72 shrink-0 mb-8 lg:mb-0 lg:mr-10">
+                {/* Same card + scrolling as /collection (FilterSidebarPanel). */}
+                <FilterSidebarPanel>
+                  <SidebarFilters categories={categories} availableColors={facets.colors} availableSizes={facets.sizes} priceRange={facets.priceRange} />
+                </FilterSidebarPanel>
               </div>
-              <div className="flex-shrink-0 mb-10 lg:mb-0 lg:mx-4 border-t lg:border-t-0"></div>
               <div className="flex-1 ">
                 <div className={`flex-1 grid sm:grid-cols-2 xl:grid-cols-3 ${GRID_GAP_WIDE}`}>
                   {products.map((item) => (
