@@ -124,7 +124,7 @@ function standardHomepageSections(opts: {
     { type: "collections", title: "Shop by Department", order: 9, config: { heading: opts.featuredCategoriesHeading || "Shop by department", mode: "auto" } },
     { type: "promo", title: "Don't Miss Out", order: 10, config: { variant: 3 } },
     { type: "featureItemsGrid", title: "What's Trending Now", order: 11, config: { heading: "What's trending now", subHeading: "DISCOVER MORE PRODUCTS", mode: "auto", limit: 8 } },
-    { type: "blog", title: "The Latest News", order: 12, config: { heading: "The latest news", subHeading: "FROM THE CISECO BLOG", limit: 4 } },
+    { type: "blog", title: "The Latest News", order: 12, config: { heading: "The latest news", subHeading: "FROM OUR BLOG", limit: 4 } },
     { type: "testimonials", title: "What People Are Saying", order: 13, config: { heading: "What People Are Saying", subHeading: "HAPPY CUSTOMERS" } },
     { type: "newsletter", title: "Join our newsletter 📦", order: 14, config: { heading: "Join our newsletter 📦" } },
   ];

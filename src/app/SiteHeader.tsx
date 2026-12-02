@@ -2,7 +2,6 @@
 
 import React from "react";
 import HeaderLogged from "@/components/Header/HeaderLogged";
-import { useThemeMode } from "@/hooks/useThemeMode";
 import { useChromeSuppressed } from "@/lib/tenant/useChromeSuppressed";
 import ThemeHeaderAdapter from "@/components/theme/ThemeHeaderAdapter";
 import type { HeaderThemeConfig, CartThemeConfig } from "@/lib/theme/theme-types";
@@ -16,8 +15,6 @@ export interface SiteHeaderProps {
 }
 
 const SiteHeader: React.FC<SiteHeaderProps> = ({ headerSettings, cartSettings, logos, storeName }) => {
-  useThemeMode();
-
   const isSuppressed = useChromeSuppressed();
   if (isSuppressed) return null;
 

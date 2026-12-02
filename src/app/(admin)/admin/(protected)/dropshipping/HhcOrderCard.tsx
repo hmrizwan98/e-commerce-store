@@ -69,7 +69,14 @@ function SentView({ orderId, f }: { orderId: string; f: HhcFulfilment }) {
           HHC says &quot;{f.attention}&quot;. This isn&apos;t applied automatically - update the order yourself (cancel / return) after checking with HHC.
         </p>
       )}
-      <p className="text-xs text-slate-500">The order status moves forward automatically as HHC processes, ships and delivers it.</p>
+      {f.mixed ? (
+        <p className="text-xs text-amber-700">
+          This order also has your own products, shipped separately by you. The status and tracking above are for the HHC parcel only - update the
+          order status (and payment) yourself when both parcels are delivered.
+        </p>
+      ) : (
+        <p className="text-xs text-slate-500">The order status moves forward automatically as HHC processes, ships and delivers it.</p>
+      )}
       {f.rcpDecision && <p className="text-amber-700">Failed delivery - you chose {f.rcpDecision.decision === "reattempt" ? "re-attempt" : "return"}.</p>}
       <button type="button" disabled={busy} onClick={refresh} className="px-4 py-2 rounded-full border border-slate-300 dark:border-slate-700 disabled:opacity-50">
         {busy ? "Checking…" : "Refresh HHC status"}
@@ -224,7 +231,9 @@ function SendForm({ view }: { view: HhcOrderView }) {
       </ul>
       {view.ownItems.length > 0 && (
         <p className="text-amber-700">
-          Not from HHC (ship these yourself): {view.ownItems.map((o) => `${o.name} × ${o.quantity}`).join(", ")}. Set the HHC amount below to only the HHC items&apos; share.
+          Not from HHC (ship these yourself, in your own parcel): {view.ownItems.map((o) => `${o.name} × ${o.quantity}`).join(", ")}. Only the HHC items go to HHC, and the
+          amount below is only their share - collect the rest (and your delivery fee) with your own parcel. This order&apos;s status won&apos;t move by itself; update it when both
+          parcels are delivered.
         </p>
       )}
 

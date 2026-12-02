@@ -153,6 +153,14 @@ async function seedOrder(store: DocumentReference, id: string, over: Record<stri
   });
   await store.collection("orderVerifications").doc(id).set({ status: "admin_approved" });
 }
+/** An order with ONLY HHC products (the default seed also has the store's own "Own Cap"). */
+const HHC_ONLY = {
+  total: 2330,
+  items: [
+    { productId: "polo", variantId: "v2", name: "Polo (Blue / L)", sku: "B-L", unitPrice: 1430, quantity: 1, lineTotal: 1430 },
+    { productId: "mug", name: "Mug", unitPrice: 700, quantity: 1, lineTotal: 700 },
+  ],
+};
 const INPUT = (over: Partial<SendInput["choices"]> = {}): SendInput => ({
   choices: { destinationCity: "2-105", cityName: "Lahore-Trax", bpId: 3, shipmentType: 1, paymentMethod: "cod", sellPrice: 2130, fullName: "Ali Khan", phone: "0300-1234567", address: "House 5, Street 2, Lahore", ...over },
   variations: {},
@@ -241,8 +249,8 @@ test("send: connection lost -> 'unknown', never retried automatically; resolve b
 // ---------------------------------------------------------------- Phase 4
 test("status sync: tracking copied onto the order only when empty; final orders stop syncing", async () => {
   const store = await seedStore("status");
-  await seedOrder(store, "o1");
-  await seedOrder(store, "o2", { trackingNumber: "STORE-OWN-CN" });
+  await seedOrder(store, "o1", HHC_ONLY);
+  await seedOrder(store, "o2", { ...HHC_ONLY, trackingNumber: "STORE-OWN-CN" });
   await store.collection("hhcOrders").doc("o1").set({ orderId: "o1", orderNumber: "ORD-o1", status: "sent", hhcOrderId: 9301, final: false });
   await store.collection("hhcOrders").doc("o2").set({ orderId: "o2", orderNumber: "ORD-o2", status: "sent", hhcOrderId: 9302, final: false });
   let pages = 0;
@@ -317,8 +325,29 @@ test("forward-only status: never moves back, never touches pending/cancelled; re
 
 test("send: order moves to processing right after HHC accepts it", async () => {
   const store = await seedStore("sendstatus");
-  await seedOrder(store, "o1");
+  await seedOrder(store, "o1", HHC_ONLY);
   const { client } = hhc((path) => (path === "orders" ? { status: 200, body: { id: 9700, order_status_name: "Processing" } } : { status: 404 }));
   await sendOrderToHhc(store, client, "o1", INPUT(), "a");
   assert.equal((await store.collection("orders").doc("o1").get()).data()!.orderStatus, "processing");
+});
+
+test("mixed order (HHC + own products): only HHC items sent; HHC status/tracking never applied to the order", async () => {
+  const store = await seedStore("mixed");
+  await seedOrder(store, "o1"); // Polo + Mug from HHC, Own Cap shipped by the store
+  const { client: sendClient, calls } = hhc((path) => (path === "orders" ? { status: 200, body: { id: 9800, order_status_name: "Processing" } } : { status: 404 }));
+  const f = await sendOrderToHhc(store, sendClient, "o1", INPUT(), "a");
+  assert.equal(f.mixed, true);
+  const body = calls.find((c) => c.path === "orders")!.body as Record<string, unknown>;
+  assert.deepEqual(body.products, [{ product_id: 501, variation_id: 5012, quantity: 1 }, { product_id: 502, quantity: 1 }], "own cap not sent");
+  assert.equal((await store.collection("orders").doc("o1").get()).data()!.orderStatus, "confirmed", "not moved by HHC");
+
+  const { client } = hhc((path) => (path === "orders" ? { status: 200, body: { data: [{ id: 9800, order_status_name: "Delivered", tracking_no: "TRX-9", courier_name: "Trax" }] } } : { status: 404 }));
+  const r = await syncHhcOrderStatuses(store, client);
+  assert.deepEqual([r.checked, r.trackingAdded, r.statusAdvanced], [1, 0, 0]);
+  const order = (await store.collection("orders").doc("o1").get()).data()!;
+  assert.equal(order.orderStatus, "confirmed", "own parcel may still be on the way - admin decides");
+  assert.notEqual(order.paymentStatus, "paid", "COD not marked paid from the HHC parcel alone");
+  assert.equal(order.trackingNumber, undefined, "HHC tracking stays on the HHC card");
+  const rec = (await getHhcFulfilment(store, "o1"))!;
+  assert.deepEqual([rec.mixed, rec.hhc?.trackingNo, rec.final], [true, "TRX-9", true]);
 });

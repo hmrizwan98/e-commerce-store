@@ -53,6 +53,12 @@ export interface HhcFulfilment {
   rcpDecision?: { decision: "reattempt" | "return"; reason: string; at: number; by: string } | null;
   /** HHC reports something the store must handle by hand (return, cancellation, on hold). */
   attention?: string | null;
+  /**
+   * The order also has the store's OWN products (shipped separately by the store). HHC's status
+   * and tracking then describe only the HHC parcel, so they are shown on the HHC card but never
+   * applied to the order itself.
+   */
+  mixed?: boolean;
 }
 
 export interface HhcOrderItemView {
@@ -92,6 +98,15 @@ async function loadLinks(store: DocumentReference, productIds: string[]): Promis
     }
   }
   return out;
+}
+
+/** True when the order also has products the store ships itself (not every item is a linked HHC product). */
+async function orderHasOwnItems(store: DocumentReference, orderId: string): Promise<boolean> {
+  const order = (await store.collection("orders").doc(orderId).get()).data() as Rec | undefined;
+  const items = Array.isArray(order?.items) ? (order!.items as Rec[]) : [];
+  if (!items.length) return false;
+  const links = await loadLinks(store, items.map((i) => str(i.productId)));
+  return items.some((i) => !links.has(str(i.productId)));
 }
 
 /** A send interrupted mid-way (server stopped) has an unknown outcome - treat it like "unknown". */
@@ -289,7 +304,9 @@ export async function sendOrderToHhc(store: DocumentReference, client: HhcClient
   } catch {
     await ref.set({ status: "sent", hhcOrderId: placed.id, sentAt: now, final: false, error: null }, { merge: true });
   }
-  await applyHhcStatus(store, orderId, placed).catch((err) => console.error("[hhc] status after send failed", err instanceof Error ? err.message : err));
+  const mixed = view.ownItems.length > 0;
+  await ref.set({ mixed }, { merge: true }).catch(() => undefined);
+  await applyHhcStatus(store, orderId, placed, mixed).catch((err) => console.error("[hhc] status after send failed", err instanceof Error ? err.message : err));
   return (await getHhcFulfilment(store, orderId))!;
 }
 
@@ -359,9 +376,11 @@ export async function syncHhcOrderStatuses(
     result.checked++;
     const batch = store.firestore.batch();
     const final = isFinalHhcStatus(s);
-    batch.set(hhcOrdersCol(store).doc(f.orderId), { hhc: { ...withoutId(s), syncedAt: Date.now() }, final }, { merge: true });
+    // Mixed order: HHC's tracking/status belong to the HHC parcel only - keep them on the HHC record.
+    const mixed = await orderHasOwnItems(store, f.orderId).catch(() => true);
+    batch.set(hhcOrdersCol(store).doc(f.orderId), { hhc: { ...withoutId(s), syncedAt: Date.now() }, final, mixed }, { merge: true });
     result.updated++;
-    if (s.trackingNo) {
+    if (s.trackingNo && !mixed) {
       const orderRef = store.collection("orders").doc(f.orderId);
       const order = (await orderRef.get()).data() as Rec | undefined;
       if (order && !str(order.trackingNumber)) {
@@ -375,7 +394,7 @@ export async function syncHhcOrderStatuses(
       }
     }
     await batch.commit();
-    if (await applyHhcStatus(store, f.orderId, s).catch(() => false)) result.statusAdvanced++;
+    if (await applyHhcStatus(store, f.orderId, s, mixed).catch(() => false)) result.statusAdvanced++;
   }
   return result;
 }
@@ -487,9 +506,11 @@ export async function advanceOrderFromHhc(store: DocumentReference, orderId: str
 }
 
 /** Applies one HHC status snapshot: forward status move or an attention flag. */
-async function applyHhcStatus(store: DocumentReference, orderId: string, s: { orderStatus?: string; shipmentStatus?: string }): Promise<boolean> {
+async function applyHhcStatus(store: DocumentReference, orderId: string, s: { orderStatus?: string; shipmentStatus?: string }, mixed = false): Promise<boolean> {
   const { target, attention } = orderStatusFromHhc(s);
   await hhcOrdersCol(store).doc(orderId).set({ attention: attention ?? null }, { merge: true });
-  if (!target) return false;
+  // Mixed order: HHC delivering ITS parcel doesn't mean the store's own parcel arrived - the admin
+  // moves the order (and marks COD paid) when both parcels are delivered.
+  if (!target || mixed) return false;
   return advanceOrderFromHhc(store, orderId, target, [s.orderStatus, s.shipmentStatus].filter(Boolean).join(" / "));
 }

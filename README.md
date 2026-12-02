@@ -858,7 +858,9 @@ account; Webriiz is not a dropshipper itself. Admin: **Catalog → HHC Dropshipp
   in the list; the product list's `store_id` filter) and sort (newest / price / name). Category and supplier
   are searchable dropdowns (`FilterCombobox.tsx`, Headless UI). HHC's category list is paginated and its
   sub-categories come as camelCase `subCategories`; disabled categories are hidden. Import opens a window with
-  markup presets, live customer price/margin, a store category and draft/publish (rendered inside the admin
+  markup presets, the customer price and a breakdown: customer price − HHC wholesale − HHC delivery + packing
+  estimate (`HHC_ESTIMATED_ORDER_COST` Rs.250: courier ~Rs.150 + packing ~Rs.100) = estimated profit per order
+  (red when negative; the exact figure is **Check HHC cost** on the order page), a store category and draft/publish (rendered inside the admin
   layout, not portalled, so it keeps the admin theme colours). HHC validates booleans the Laravel way: send `1`/`0`,
   never the string `"true"` (that returns 422 "The variation status field must be true or false").
 - **Import:** the product is re-fetched from HHC on the server by id (the list endpoint filtered on `id`,
@@ -896,6 +898,11 @@ account; Webriiz is not a dropshipper itself. Admin: **Catalog → HHC Dropshipp
   orders and never books a courier (unlike the admin "Shipped" action's auto-book). A delivered COD order is
   recorded as paid with the same commission ledger entry the admin action makes. HHC returns / cancellations /
   "on hold" are **not** applied automatically: the order card shows a warning for the admin to act on.
+- **Mixed orders** (HHC products + the store's own products in one order): only the HHC items go to HHC (HHC
+  ships them in its own parcel; the amount to collect defaults to the HHC items' share). The store ships its own
+  items separately and collects the rest. HHC's status and tracking then describe only the HHC parcel, so they
+  are kept on the HHC card (`hhcOrders.mixed = true`) and **never** applied to the order: no automatic status
+  change, no COD "paid", no tracking number copied - the admin updates the order when both parcels arrive.
 - **Failed deliveries (RCP):** listed on the HHC page, matched to our orders; **Re-attempt** (needs a note for
   the courier) or **Return** → HHC `rcp_status_update` (17 / 20); the decision is recorded.
 - **Private data:** HHC order numbers, HHC charges/profit and RCP decisions live in server-only
@@ -2520,7 +2527,10 @@ a hand-written help registry built from the real admin code.
   language detection, live-stat questions ("kitne orders pending hain").
 - **When you add or rename an admin feature, button or label, update the matching entry and
   run `scripts/test-store-assistant.ts`** - it checks that every route exists, ids are unique,
-  and every entry's example questions still resolve to it.
+  and every entry's example questions still resolve to it. All 206 tests pass (2026-12-02); the
+  suite must stay fully green. Note: a troubleshooting example must read as a problem
+  ("…nahi mili", "…kaam nahi kar raha") - troubleshooting is only matched for problem-framed
+  questions, so a plain how-to ("…kahan hai") goes to the knowledge entry instead.
 
 ## Commission & Platform Finance
 
@@ -2752,10 +2762,7 @@ firebase-tools; firebase-tools 13.x works with Java 17.)
 - **Cards:** new opt-in toggle `cards.applyToProductCards`, default off. Each product card
   design keeps its own look. When on, radius, shadow, border and spacing are applied through
   `.theme-card-slot` (a `display: contents` wrapper, so no layout change).
-- **Dark mode:**
-  - Shopper switches show only when the theme enables it (`<html data-dark-mode>`).
-  - `darkColors.primary` now drives the dark primary scale.
-  - The body uses the theme's dark colours (default = old neutral-900/200).
+- **Dark mode (admin-controlled):** see "Storefront dark mode" below.
 - **Collection & Grid:**
   - "Show filters", "Show sorting" and "Products per page" now work.
   - Desktop/mobile columns also apply to category/search/brand once set explicitly.
@@ -3207,3 +3214,57 @@ and page structure are unchanged.
 `@media (prefers-reduced-motion: reduce)` turns off `.mkt-word` / `.mkt-fade-up` (the full
 headline and hero content show immediately); `Reveal` checks `matchMedia` and never hides
 anything; button hover lift and the eyebrow pulse are `motion-safe`/`motion-reduce` guarded.
+
+## Storefront dark mode (admin-controlled)
+
+Dark mode is the **admin's** choice: **Appearance → Customize Storefront → Global Settings →
+Colors & Palette → Website color mode** (Light / Dark), then Save Draft + Publish Live. Shoppers
+have no dark/light switch anymore (the avatar-menu and mobile-menu toggles, `useThemeMode` and
+the `localStorage.theme` logic were removed).
+
+- **Setting:** `themeSettings.darkMode.mode = "light" | "dark"` (default light).
+  - The old `darkMode.enabled` ("visitors may switch") flag is **ignored**. One preset used to set
+    it to `true`, so reusing it would have turned stores dark by themselves.
+  - Helper: `isStoreDark()` in `src/lib/theme/dark-mode.ts`.
+- **No flash:** the root layout renders `<html class="dark">` on the server for dark stores.
+  - Never on the admin / super-admin hosts, or `/admin` paths in local dev.
+  - The customizer preview toggles the class live (`PreviewRuntime`).
+- **Palette** (`darkPalette()`; the compiler emits a full `.dark { ... }` block):
+  - Every colour variable gets a dark value, plus `--surface-2`, `--surface-3`, `--border-strong`
+    for raised panels, and `color-scheme: dark`.
+  - Dark colours the admin picks win. Empty fields are automatic and stay readable:
+    - a near-black/navy button flips to a light button with dark text;
+    - links and the brand colour are lightened until they pass contrast on the dark page.
+  - New optional dark fields: surface, heading, muted text, top bar, link, button background,
+    button text.
+  - Presets now leave `darkColors` empty (automatic).
+- **Every page / component:** `src/app/storefront-dark.css` is generated by
+  `node scripts/gen-storefront-dark-css.cjs`. All rules are scoped to `html.dark`, so light mode
+  and the admin are unchanged.
+  - Fixed greys (`dark:bg-slate-800`, `dark:border-neutral-700`, `dark:text-slate-300`, …) map to
+    the theme's dark variables, so the whole site uses one palette and the admin's dark colours
+    apply everywhere.
+  - Light-only classes with no `dark:` variant (`bg-white`, `text-slate-900`, `border-gray-200`,
+    near-black buttons, …) get dark equivalents.
+  - Tailwind's default light border colour is replaced. This fixes the white lines under the
+    header and in the footer.
+  - Inputs and selects follow the page.
+  - Add the `keep-light` class to a block that must keep its own light colours (e.g. the pastel
+    "Discover more" cards).
+  - Re-run the generator after editing its maps.
+- **Tests:** `npx tsx --test scripts/test-theme-settings.ts` covers mode handling, the legacy
+  flag, the full variable set and contrast. Local QA used an automated contrast audit on 14 pages
+  and 5 header/footer/card/cart/product-detail variant combinations.
+- **Light colours are never touched by dark mode.** `colors` (light) and `darkColors` are
+  separate fields, and the mode switch only writes `darkMode.mode`. Going Light → Dark → Light
+  gives back exactly the same light theme. A test checks the light `:root` block is identical in
+  both modes. The Colors tab labels the top fields "Light mode colors". An empty dark field is
+  saved as `""` (= automatic).
+- **Template leftovers removed (storefront):**
+  - The mobile menu no longer shows the template's demo text ("Discover the most outstanding
+    articles…") or its "Buy this template" button. It shows the store's logo, the store's own
+    social links (Settings → General) and the search box.
+  - The default blog section sub-heading is now "FROM OUR BLOG" (was "FROM THE CISECO BLOG").
+    This applies to newly installed themes only; existing stores can edit it in Customize
+    Storefront → Latest Blog.
+- **No new env vars.**

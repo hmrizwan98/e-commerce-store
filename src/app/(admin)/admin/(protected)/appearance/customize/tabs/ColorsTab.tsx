@@ -3,6 +3,7 @@
 import React from "react";
 import type { SystemThemeConfig } from "@/lib/theme/theme-types";
 import type { ThemeColors, ThemeDarkColors } from "@/types/theme";
+import { darkPalette, isStoreDark } from "@/lib/theme/dark-mode";
 
 export interface TabProps {
   draft: SystemThemeConfig;
@@ -77,27 +78,51 @@ const LIGHT_FIELDS: { key: keyof ThemeColors; label: string; fallback: string }[
   { key: "buttonText", label: "Button Text", fallback: "#f8fafc" },
 ];
 
-const DARK_FIELDS: { key: keyof ThemeDarkColors; label: string; fallback: string }[] = [
-  { key: "primary", label: "Primary", fallback: "#0284c7" },
-  { key: "background", label: "Background", fallback: "#0a0a0a" },
-  { key: "card", label: "Card", fallback: "#171717" },
-  { key: "text", label: "Body Text", fallback: "#e5e5e5" },
-  { key: "headerBackground", label: "Header Background", fallback: "#171717" },
-  { key: "footerBackground", label: "Footer Background", fallback: "#171717" },
-  { key: "border", label: "Border", fallback: "#262626" },
+/** Dark colours. Empty = automatic (shown as the placeholder) - derived so everything stays readable. */
+const DARK_FIELDS: { key: keyof ThemeDarkColors; label: string; auto: keyof ReturnType<typeof darkPalette> }[] = [
+  { key: "background", label: "Background", auto: "background" },
+  { key: "surface", label: "Surface", auto: "surface" },
+  { key: "card", label: "Card", auto: "card" },
+  { key: "border", label: "Border", auto: "border" },
+  { key: "heading", label: "Heading Text", auto: "heading" },
+  { key: "text", label: "Body Text", auto: "text" },
+  { key: "mutedText", label: "Muted Text", auto: "muted" },
+  { key: "primary", label: "Primary", auto: "primary" },
+  { key: "link", label: "Links", auto: "link" },
+  { key: "buttonBackground", label: "Button Background", auto: "btnBg" },
+  { key: "buttonText", label: "Button Text", auto: "btnText" },
+  { key: "headerBackground", label: "Header Background", auto: "headerBg" },
+  { key: "footerBackground", label: "Footer Background", auto: "footerBg" },
+  { key: "topBarBackground", label: "Top Bar Background", auto: "topBarBg" },
 ];
 
 export default function ColorsTab({ draft, onChange }: TabProps) {
   const colors = draft.colors ?? {};
   const darkColors = draft.darkColors ?? {};
-  const darkModeEnabled = draft.darkMode?.enabled ?? false;
+  const isDark = isStoreDark(draft);
+  const autoDark = darkPalette(colors, darkColors, {
+    primary: "#0284c7",
+    link: "#0284c7",
+    linkHover: "#0369a1",
+    button: "#0f172a",
+    buttonHover: "#1e293b",
+    buttonText: "#f8fafc",
+  });
+  const setMode = (mode: "light" | "dark") => onChange({ darkMode: { ...draft.darkMode, mode } });
 
   return (
     <div className="space-y-6 w-full min-w-0">
       <div>
         <h2 className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-slate-100">Colors &amp; Palette</h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          Customize light and dark mode colors. All inputs update live in real-time.
+          Customize your store&apos;s colors. All inputs update live in real-time.
+        </p>
+      </div>
+
+      <div>
+        <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">Light mode colors</h3>
+        <p className="text-[11px] text-slate-500 mt-0.5">
+          Used when the website is in Light mode. Switching to Dark and back never changes them.
         </p>
       </div>
 
@@ -118,33 +143,59 @@ export default function ColorsTab({ draft, onChange }: TabProps) {
       </p>
 
       <div className="border-t border-slate-200 dark:border-slate-800 pt-5 space-y-4 w-full min-w-0">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">Dark mode</h3>
-            <p className="text-[11px] text-slate-500">Lets storefront visitors switch to dark mode.</p>
-          </div>
-          <label className="flex items-center gap-2 cursor-pointer font-bold text-xs">
-            <input
-              type="checkbox"
-              checked={darkModeEnabled}
-              onChange={(e) => onChange({ darkMode: { ...draft.darkMode, enabled: e.target.checked } })}
-              className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
-            />
-            {darkModeEnabled ? "Enabled" : "Disabled"}
-          </label>
+        <div>
+          <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">Website color mode</h3>
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            Applies to the whole storefront - every page, header, footer, cart and checkout. Visitors can&apos;t change it.
+          </p>
+        </div>
+        <div role="radiogroup" aria-label="Website color mode" className="grid grid-cols-2 gap-2">
+          {(["light", "dark"] as const).map((mode) => {
+            const active = (mode === "dark") === isDark;
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setMode(mode)}
+                className={`flex items-center gap-2 rounded-xl border p-2.5 text-left text-xs font-bold transition-all ${
+                  active
+                    ? "border-indigo-500 ring-2 ring-indigo-500/20 text-slate-900 dark:text-slate-100"
+                    : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className="flex h-7 w-10 shrink-0 flex-col justify-center gap-1 rounded-md border border-slate-300 px-1.5"
+                  style={{ background: mode === "dark" ? autoDark.background : colors.background || "#ffffff" }}
+                >
+                  <span className="h-1 w-6 rounded-full" style={{ background: mode === "dark" ? autoDark.heading : colors.heading || "#111827" }} />
+                  <span className="h-1 w-4 rounded-full" style={{ background: mode === "dark" ? autoDark.btnBg : colors.buttonBackground || colors.primary || "#0f172a" }} />
+                </span>
+                {mode === "dark" ? "Dark" : "Light"}
+              </button>
+            );
+          })}
         </div>
 
-        {darkModeEnabled && (
-          <div className="grid grid-cols-2 gap-3 w-full min-w-0 pt-2">
-            {DARK_FIELDS.map((f) => (
-              <ColorField
-                key={f.key}
-                label={f.label}
-                value={(darkColors as any)[f.key]}
-                fallback={f.fallback}
-                onChange={(hex) => onChange({ darkColors: { ...darkColors, [f.key]: hex } })}
-              />
-            ))}
+        {isDark && (
+          <div className="space-y-3 pt-1">
+            <p className="text-[11px] text-slate-500">
+              Dark colours are set automatically so text, links and buttons stay easy to read. Change any of them below, or clear a
+              field to go back to automatic.
+            </p>
+            <div className="grid grid-cols-2 gap-3 w-full min-w-0">
+              {DARK_FIELDS.map((f) => (
+                <ColorField
+                  key={f.key}
+                  label={f.label}
+                  value={(darkColors as Record<string, string | undefined>)[f.key]}
+                  fallback={autoDark[f.auto]}
+                  onChange={(hex) => onChange({ darkColors: { ...darkColors, [f.key]: hex } })}
+                />
+              ))}
+            </div>
           </div>
         )}
       </div>

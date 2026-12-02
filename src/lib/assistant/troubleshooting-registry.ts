@@ -495,7 +495,7 @@ export const TROUBLESHOOTING_REGISTRY: TroubleshootingEntry[] = [
   {
     id: "export_import_not_working",
     title: "Export / Import / Backup Questions",
-    keywords: ["backup", "download file", "order export", "customer export", "report download", "backup download"],
+    keywords: ["backup", "download file", "order export", "customer export", "report download", "backup download", "export button", "import button", "export file", "export nahi", "import nahi", "export"],
     symptomUrdu: "Backup ya export ka button dabaya lekin file foran nahi mili.",
     symptomEnglish: "Clicked an Export or Backup button but file was not produced immediately.",
     checklist: [
@@ -512,7 +512,7 @@ export const TROUBLESHOOTING_REGISTRY: TroubleshootingEntry[] = [
     fixEnglish: "For products import or export, use **Catalog → Products → Bulk Import/Export** which supports immediate CSV/Excel import and export.",
     route: "/admin/products/bulk",
     actionLabel: "Open Bulk Import/Export",
-    exampleQuestions: ["Backup file nahi mili", "Order export file kahan hai"],
+    exampleQuestions: ["Backup file nahi mili", "Order export file nahi mili", "Export button kaam nahi kar raha"],
   },
   {
     id: "cart_issue",

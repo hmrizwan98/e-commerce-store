@@ -5,10 +5,8 @@ import ButtonClose from '@/shared/ButtonClose/ButtonClose';
 import Logo from '@/shared/Logo/Logo';
 import { Disclosure } from '@/app/headlessui';
 import { NavItemType } from './NavigationItem';
-import ButtonPrimary from '@/shared/Button/ButtonPrimary';
 import SocialsList from '@/shared/SocialsList/SocialsList';
 import { ChevronDownIcon } from '@heroicons/react/24/solid';
-import SwitchDarkMode from '@/shared/SwitchDarkMode/SwitchDarkMode';
 import Link from 'next/link';
 
 import type { ThemeLogos } from '@/types/theme';
@@ -160,18 +158,9 @@ const NavMobile: React.FC<NavMobileProps> = ({
     <div className="w-full h-screen py-2 overflow-y-auto transition transform bg-white divide-y-2 shadow-lg ring-1 dark:ring-neutral-700 dark:bg-neutral-900 divide-neutral-100 dark:divide-neutral-800">
       <div className="px-5 py-6">
         <Logo img={logos?.logoLight} imgLight={logos?.logoDark} storeName={storeName} />
-        <div className="flex flex-col mt-5 text-sm text-slate-600 dark:text-slate-300">
-          <span>
-            Discover the most outstanding articles on all topics of life. Write
-            your stories and share them
-          </span>
-
-          <div className="flex items-center justify-between mt-4">
-            <SocialsList itemClass="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-xl" />
-            <span className="block dark-mode-control">
-              <SwitchDarkMode className="bg-neutral-100 dark:bg-neutral-800" />
-            </span>
-          </div>
+        {/* The store's own social links (Settings → General) - renders nothing when none are set. */}
+        <div className="flex items-center mt-4 text-slate-600 dark:text-slate-300">
+          <SocialsList itemClass="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-xl" />
         </div>
         <span className="absolute p-1 right-2 top-2">
           <ButtonClose onClick={onClickClose} />
@@ -182,11 +171,6 @@ const NavMobile: React.FC<NavMobileProps> = ({
       <ul className="flex flex-col px-2 py-6 space-y-1">
         {data.map(_renderItem)}
       </ul>
-      <div className="flex items-center justify-between px-5 py-6 space-x-2">
-        <ButtonPrimary href={'/'} className="!px-10">
-          Buy this template
-        </ButtonPrimary>
-      </div>
     </div>
   );
 };

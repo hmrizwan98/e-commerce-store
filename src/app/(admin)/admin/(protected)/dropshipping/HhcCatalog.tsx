@@ -13,6 +13,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import {
+  HHC_ESTIMATED_ORDER_COST,
   lowPriceWarning,
   sellingPrice,
   type HhcCategory,
@@ -289,24 +290,44 @@ function ImportDialog({
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-neutral-50 dark:bg-neutral-800/60 p-4 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-neutral-500 text-xs">
-                          Customer pays
-                        </p>
-                        <p className="text-2xl font-semibold">
-                          {price !== null ? rs(price) : "-"}
-                        </p>
+                    <div className="rounded-xl bg-neutral-50 dark:bg-neutral-800/60 p-4 space-y-3">
+                      <div className="flex items-end justify-between gap-3">
+                        <div>
+                          <p className="text-neutral-500 text-xs">Customer pays</p>
+                          <p className="text-2xl font-semibold">{price !== null ? rs(price) : "-"}</p>
+                        </div>
+                        {price !== null && (
+                          <div className="text-right">
+                            <p className="text-neutral-500 text-xs">Your estimated profit</p>
+                            <p className={`text-2xl font-semibold ${price - item.wholesalePrice - HHC_ESTIMATED_ORDER_COST > 0 ? "text-green-700" : "text-red-600"}`}>
+                              ~{rs(price - item.wholesalePrice - HHC_ESTIMATED_ORDER_COST)}
+                            </p>
+                          </div>
+                        )}
                       </div>
                       {price !== null && (
-                        <div className="text-right">
-                          <p className="text-neutral-500 text-xs">
-                            Margin before delivery charges
+                        <dl className="text-xs space-y-1 border-t border-neutral-200 dark:border-neutral-700 pt-3">
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-neutral-500">Customer pays</dt>
+                            <dd>{rs(price)}</dd>
+                          </div>
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-neutral-500">− HHC product cost (wholesale)</dt>
+                            <dd>{rs(item.wholesalePrice)}</dd>
+                          </div>
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-neutral-500">− HHC delivery + packing (estimate: courier ~Rs.150, packing ~Rs.100)</dt>
+                            <dd className="shrink-0">~{rs(HHC_ESTIMATED_ORDER_COST)}</dd>
+                          </div>
+                          <div className="flex justify-between gap-3 font-medium border-t border-neutral-200 dark:border-neutral-700 pt-1">
+                            <dt>= Your estimated profit per order</dt>
+                            <dd>~{rs(price - item.wholesalePrice - HHC_ESTIMATED_ORDER_COST)}</dd>
+                          </div>
+                          <p className="text-neutral-500 pt-1">
+                            Estimate for one item to a normal city. A delivery fee you charge the customer is added to your profit. The exact amount shows on the order page
+                            (Check HHC cost) before you send it.
                           </p>
-                          <p className="text-lg font-semibold text-green-700">
-                            {rs(price - item.wholesalePrice)}
-                          </p>
-                        </div>
+                        </dl>
                       )}
                     </div>
                     {item.type === "variable" && (

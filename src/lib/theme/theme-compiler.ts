@@ -2,6 +2,7 @@ import type { SystemThemeConfig } from "./theme-types";
 import type { Theme, RadiusSize, ShadowLevel, TransitionSpeed } from "@/types/theme";
 import { generateColorScale, isValidHex, SCALE_STEPS } from "./color-scale";
 import { DEFAULT_COLOR_FALLBACKS } from "./css-variables";
+import { darkPalette, isStoreDark } from "./dark-mode";
 
 const RADIUS_MAP: Record<RadiusSize, string> = {
   none: "0px",
@@ -57,7 +58,6 @@ function hexVar(name: string, value: string | undefined, fallback: string): stri
  */
 export function compileThemeToCssText(theme: SystemThemeConfig | Theme): string {
   const c = theme.colors ?? {};
-  const dm = theme.darkMode ?? {};
   const dc = theme.darkColors ?? {};
   const buttons = theme.buttons ?? {};
   const cards = theme.cards ?? {};
@@ -117,19 +117,43 @@ ${hexVar("badge-out-of-stock", c.badgeOutOfStock, DEFAULT_COLOR_FALLBACKS.badgeO
   --button-weight: ${typography.buttonWeight ?? 500};
 }`;
 
-  // Dark mode: the primary colour scale is re-generated from darkColors.primary (falls back to
-  // the light primary), and the surfaces use the dark colours. Defaults match the storefront's
-  // built-in dark look (neutral-900 page, neutral-200 text).
-  const darkBlock = dm.enabled
-    ? `.dark {
-${scaleVars("primary", dc.primary, c.primary || DEFAULT_COLOR_FALLBACKS.primary)}
-${hexVar("background", dc.background, "#171717")}
-${hexVar("card", dc.card, "#171717")}
-${hexVar("text", dc.text, "#e5e5e5")}
-${hexVar("header-bg", dc.headerBackground, "#171717")}
-${hexVar("footer-bg", dc.footerBackground, "#171717")}
-${hexVar("border", dc.border, "#262626")}
-}`
+  // Dark mode (the ADMIN picks it - Customizer -> Colors -> Website color mode). Every colour
+  // variable gets a dark value: admin-picked dark colours win, the rest are derived so text,
+  // links and buttons stay readable (see dark-mode.ts). color-scheme makes native inputs,
+  // selects and scrollbars dark too.
+  const darkBlock = isStoreDark(theme)
+    ? (() => {
+        const d = darkPalette(c, dc, {
+          primary: DEFAULT_COLOR_FALLBACKS.primary,
+          link: DEFAULT_COLOR_FALLBACKS.link,
+          linkHover: DEFAULT_COLOR_FALLBACKS.linkHover,
+          button: DEFAULT_COLOR_FALLBACKS.buttonBackground,
+          buttonHover: DEFAULT_COLOR_FALLBACKS.buttonHoverBackground,
+          buttonText: DEFAULT_COLOR_FALLBACKS.buttonText,
+        });
+        return `.dark {
+  color-scheme: dark;
+${scaleVars("primary", d.primary, DEFAULT_COLOR_FALLBACKS.primary)}
+${hexVar("background", d.background, "#121212")}
+${hexVar("surface", d.surface, "#1c1c1c")}
+${hexVar("surface-2", d.surface2, "#242424")}
+${hexVar("surface-3", d.surface3, "#333333")}
+${hexVar("border-strong", d.borderStrong, "#474747")}
+${hexVar("card", d.card, "#1c1c1c")}
+${hexVar("border", d.border, "#2e2e2e")}
+${hexVar("heading", d.heading, "#fafafa")}
+${hexVar("text", d.text, "#e5e5e5")}
+${hexVar("muted", d.muted, "#a3a3a3")}
+${hexVar("header-bg", d.headerBg, "#121212")}
+${hexVar("footer-bg", d.footerBg, "#0d0d0d")}
+${hexVar("top-bar-bg", d.topBarBg, "#0a0a0a")}
+${hexVar("btn-bg", d.btnBg, "#f5f5f5")}
+${hexVar("btn-hover-bg", d.btnHover, "#e5e5e5")}
+${hexVar("btn-text", d.btnText, "#111111")}
+${hexVar("link", d.link, "#7dd3fc")}
+${hexVar("link-hover", d.linkHover, "#bae6fd")}
+}`;
+      })()
     : "";
 
   // Button overrides only when changed from the defaults the button component was designed

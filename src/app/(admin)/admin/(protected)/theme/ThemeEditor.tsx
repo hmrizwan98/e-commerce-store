@@ -820,7 +820,7 @@ function LayoutTab({ layout, onChange }: { layout: ThemeLayout; onChange: (patch
   );
 }
 
-const DARK_COLOR_LABELS: Record<keyof ThemeDarkColors, string> = {
+const DARK_COLOR_LABELS: Partial<Record<keyof ThemeDarkColors, string>> = {
   primary: "Primary",
   background: "Background",
   card: "Card",
@@ -857,7 +857,7 @@ function DarkModeTab({
           {(Object.keys(DARK_COLOR_LABELS) as (keyof ThemeDarkColors)[]).map((field) => (
             <ColorField
               key={field}
-              label={DARK_COLOR_LABELS[field]}
+              label={DARK_COLOR_LABELS[field] ?? field}
               value={darkColors[field]}
               disabled={!enabled}
               onChange={(hex) => onColorsChange({ [field]: hex })}

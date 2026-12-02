@@ -39,7 +39,7 @@ const CardCategory3: FC<CardCategory3Props> = ({
     >
       <div
         style={autoColor.style}
-        className={`relative w-full aspect-w-16 aspect-h-12 sm:aspect-h-10 h-0 rounded-2xl overflow-hidden group transition-colors duration-300 ${autoColor.className}`}
+        className={`keep-light relative w-full aspect-w-16 aspect-h-12 sm:aspect-h-10 h-0 rounded-2xl overflow-hidden group transition-colors duration-300 ${autoColor.className}`}
       >
         <div>
           <div className="absolute inset-4 sm:inset-6">
@@ -70,7 +70,7 @@ const CardCategory3: FC<CardCategory3Props> = ({
               <div className="mt-auto pt-2 z-10">
                 {/* The whole card is the link - this is its visual call-to-action, not a second
                     interactive control (a <button> inside an <a> is invalid HTML). */}
-                <span className="nc-Button inline-flex items-center justify-center rounded-[var(--btn-radius)] py-2 px-3.5 sm:py-2.5 sm:px-5 text-xs sm:text-sm font-semibold bg-white text-slate-700 dark:bg-slate-900 dark:text-slate-300 border border-slate-300 dark:border-slate-700 nc-shadow-lg transition-colors group-hover:bg-gray-100">
+                <span className="nc-Button inline-flex items-center justify-center rounded-[var(--btn-radius)] py-2 px-3.5 sm:py-2.5 sm:px-5 text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 nc-shadow-lg transition-colors group-hover:bg-gray-100">
                   {btnText || "Show me all"}
                 </span>
               </div>

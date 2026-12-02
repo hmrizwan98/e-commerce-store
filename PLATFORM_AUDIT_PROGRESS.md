@@ -21,7 +21,11 @@ Last updated: 2026-12-01 (Import products from a link; HHC UI + description over
 | **HHC catalog UI redesign + sub-categories fix + sort** | **Committed** (a105e49) - browser QA 7/7 |
 | **Fix: product description overflowing the page (HHC `&nbsp;` text)** | **Committed** (0cee473) |
 | **Import products from a link (any website; single + bulk + Shopify/Woo category links)** | **Committed & pushed (9afed6e) - tested** (unit 10/10, browser QA 17/17 on emulator + fixture sites, live read of a real Shopify collection). Needs `firestore.rules` deploy (`urlImports` server-only). See README "Import products from a link" |
-| **Fix: Import from Link on shops without product data (e.g. dzdropshipping.com)** | **Done in working tree - tested** (reads `<h1>`, rupee price, gallery, description block; real DZ page: name, PKR 99, 4 pictures, description; unit 11/11) |
+| **Fix: Import from Link on shops without product data (e.g. dzdropshipping.com)** | **Committed & pushed (3b0111e) - tested** (reads `<h1>`, rupee price, gallery, description block; real DZ page: name, PKR 99, 4 pictures, description; unit 11/11) |
+| **HHC: profit breakdown in the import window + mixed orders (HHC + own products) handled** | **Done in working tree - tested** (window: price − wholesale − ~Rs.250 delivery/packing = estimated profit; mixed orders: only HHC items sent, HHC status/tracking/COD-paid never applied to the order; emulator 11/11) |
+| **Storefront dark mode: admin-controlled, whole site** | **Done in working tree - tested** (Customizer → Colors → Website color mode Light/Dark; shopper switches removed; server-rendered `html.dark` (no flash, never on admin); full readable dark palette with auto-flipped buttons/lightened links; generated `storefront-dark.css` maps fixed greys + light-only classes + default borders on every page; legacy `darkMode.enabled` ignored so no store turns dark by itself; theme tests 11/11; contrast audit 14 pages + 5 variant combos on emulator) |
+| **Store Assistant: pre-existing test failures fixed** | **Done in working tree - tested** ("export button kaam nahi kar raha" -> export troubleshooting via new keywords export/import button/file; "Agar image url na dalein…" -> bulk import via "image url"; hidden 3rd failure: troubleshooting example "Order export file kahan hai" is a how-to that correctly goes to Order Export - example reworded to "Order export file nahi mili" + regression tests; 206/206) |
+| **Storefront template leftovers removed + light colours safe across dark toggles** | **Done in working tree - tested** (mobile menu: demo "Discover the most outstanding articles…" text and "Buy this template" button removed; preset blog sub-heading "FROM THE CISECO BLOG" -> "FROM OUR BLOG" for new installs (existing stores untouched - editable in Customizer); Light→Dark→Light keeps light colours exactly (test); Colors tab labels "Light mode colors"; cleared dark field saved as "" = automatic) |
 | P3 | Not started - waits for approval |
 
 ## HHC Dropshipping - Phase 0 + 1 (2026-11-30)
@@ -93,7 +97,7 @@ in that store's name. Separately, any store admin could delete another store's C
 
 **Tests:** unit 8/8, image delete 5/5, emulator 7/7, rules 3/3, migration dry-run/apply on emulator OK.
 All existing suites pass except the 3 known pre-existing failures (test-p2 #10, Store Assistant
-export troubleshooting + bulk-import example). `tsc`, lint, `next build` OK.
+export troubleshooting + bulk-import example). *(Store Assistant ones fixed 2026-12-02 - 206/206.)* `tsc`, lint, `next build` OK.
 
 **Rollout status (2026-11-30):**
 1. `SECRETS_ENCRYPTION_KEY` added to Vercel; commits `47305f5` (fonts) + `87ceafb` (security) pushed - Vercel deploy **succeeded**.

@@ -14,7 +14,7 @@ const ButtonSecondary: React.FC<ButtonSecondaryProps> = ({
   const border = /\bborder\b|\bborder-/.test(className) ? "" : DEFAULT_BORDER;
   return (
     <Button
-      className={`ttnc-ButtonSecondary bg-white text-slate-700 dark:bg-slate-900 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 ${border} ${className}`}
+      className={`ttnc-ButtonSecondary bg-white text-slate-700 dark:bg-[var(--card)] dark:text-[var(--text)] hover:bg-gray-100 dark:hover:bg-[var(--surface)] ${border} ${className}`}
       {...args}
     />
   );

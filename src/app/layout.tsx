@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./storefront-dark.css";
 import "@/styles/index.scss";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -10,11 +11,12 @@ import { getGeneralSettings, DEFAULT_GENERAL_SETTINGS } from "@/lib/firebase/rep
 import { getMenuOrNull } from "@/lib/firebase/repositories/menus";
 import { getPageBySlug } from "@/lib/firebase/repositories/pages";
 import { themeToCssText } from "@/lib/theme/css-variables";
+import { isStoreDark } from "@/lib/theme/dark-mode";
 import { poppins } from "@/lib/theme/default-font";
 import { getCurrentTenant } from "@/lib/tenant/current";
 import { getCustomDomainRedirect } from "@/lib/domains/redirect";
 import { isPlatformDomainRequest } from "@/lib/tenant/platform-domain";
-import { FRONTSTORE_PREVIEW_HEADER, IS_ADMIN_HOST_HEADER, IS_SUPER_ADMIN_HOST_HEADER } from "@/lib/tenant/constants";
+import { FRONTSTORE_PREVIEW_HEADER, IS_ADMIN_HOST_HEADER, IS_SUPER_ADMIN_HOST_HEADER, ORIGINAL_PATH_HEADER } from "@/lib/tenant/constants";
 import { requestMemo } from "@/lib/request-cache";
 import { PLATFORM_SITE_URL } from "@/lib/marketing/site-url";
 import type { Theme, FontKey } from "@/types/theme";
@@ -212,16 +214,18 @@ export default async function RootLayout({
 
   const reqHeaders = headers();
   const isAdminHost = reqHeaders.get(IS_ADMIN_HOST_HEADER) === "1" || reqHeaders.get(IS_SUPER_ADMIN_HOST_HEADER) === "1";
+  // Website color mode is the admin's choice (Customizer -> Colors), rendered here on the server
+  // so the page never flashes light first. Never on the admin / super-admin panels.
+  // (Local dev serves /admin on the store host - the original path keeps it light there too.)
+  const originalPath = reqHeaders.get(ORIGINAL_PATH_HEADER) ?? "";
+  const storeDark = !isAdminHost && !/^\/(admin|superadmin)(\/|$|\?)/.test(originalPath) && isStoreDark(theme);
 
   return (
     <html
       lang="en"
       dir=""
-      className={`${bodyFont.className} ${activeFontVariables}`}
-      // Theme "Dark mode" switch: when off, shoppers can't switch the store to dark mode
-      // (useThemeMode + the .dark-mode-control rule in globals.css read this).
+      className={`${bodyFont.className} ${activeFontVariables}${storeDark ? " dark" : ""}`}
       data-card-style={(theme as { cards?: { applyToProductCards?: boolean } }).cards?.applyToProductCards ? "theme" : "design"}
-      data-dark-mode={(theme as { darkMode?: { enabled?: boolean } }).darkMode?.enabled === true ? "on" : "off"}
     >
       <head>
         <style
@@ -234,9 +238,9 @@ export default async function RootLayout({
         />
       </head>
       {/* Font size / line height come from the theme (globals.css body rule) - no text-base here,
-          it used to override them. Dark colours come from the theme's .dark block; its defaults
-          are the old neutral-900 / neutral-200. */}
-      <body className="bg-[var(--background,white)] dark:bg-[var(--background,#171717)] text-[var(--text,#111827)] dark:text-[var(--text,#e5e5e5)]">
+          it used to override them. Dark colours come from the theme's .dark block (admin-chosen
+          dark mode; see src/lib/theme/dark-mode.ts). */}
+      <body className="bg-[var(--background,white)] dark:bg-[var(--background,#121212)] text-[var(--text,#111827)] dark:text-[var(--text,#e5e5e5)]">
         <CurrencyProvider currency={general.currency} currencySymbol={general.currencySymbol}>
           <ClientProviders
             isAdminHost={isAdminHost}

@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { compileThemeToCssText } from "../src/lib/theme/theme-compiler";
 import { THEME_PRESETS } from "../src/lib/theme/theme-presets";
 import { patchNeedsPreviewReload } from "../src/lib/theme/preview-reload";
+import { contrastRatio, darkPalette, isStoreDark } from "../src/lib/theme/dark-mode";
 import { GRID_GAP_SIDEBAR, GRID_GAP_WIDE, themeGridColsClass, themeListingColsClass } from "../src/lib/theme/grid";
 import { isLoadableFontKey, LOADABLE_FONT_KEYS } from "../src/lib/theme/font-keys";
 import type { SystemThemeConfig } from "../src/lib/theme/theme-types";
@@ -58,14 +59,59 @@ test("typography and layout values compile", () => {
   assert.equal(cssVar(css, "section-margin"), "80px");
 });
 
-test("dark mode: block only when enabled; dark primary drives the primary scale", () => {
-  const off = compileThemeToCssText({ ...luxury, darkMode: { enabled: false } });
+test("dark mode: only the admin's mode 'dark' makes the store dark (legacy enabled flag ignored)", () => {
+  const off = compileThemeToCssText({ ...luxury, darkMode: { mode: "light" } });
   assert.doesNotMatch(off, /\.dark \{/);
-  const on = compileThemeToCssText({ ...luxury, darkMode: { enabled: true }, darkColors: { ...luxury.darkColors, primary: "#ff0000" } });
+  // Old "let visitors switch" flag (a preset used to set it) must NOT turn a store dark.
+  assert.doesNotMatch(compileThemeToCssText({ ...luxury, darkMode: { enabled: true } }), /\.dark \{/);
+  assert.equal(isStoreDark({ darkMode: { enabled: true } }), false);
+  assert.equal(isStoreDark({ darkMode: { mode: "dark" } }), true);
+  assert.equal(isStoreDark(null), false);
+
+  const on = compileThemeToCssText({ ...luxury, darkMode: { mode: "dark" }, darkColors: { primary: "#ff0000" } });
   const dark = on.slice(on.indexOf(".dark {"));
+  assert.match(dark, /color-scheme: dark;/);
   assert.match(dark, /--c-primary-500: /);
-  assert.match(dark, /--background: #171717;/);
+  assert.match(dark, /--background: #121212;/);
+  // Every colour the storefront reads gets a dark value - nothing is left on the light palette.
+  for (const v of ["surface", "card", "border", "heading", "text", "muted", "header-bg", "footer-bg", "top-bar-bg", "btn-bg", "btn-hover-bg", "btn-text", "link", "link-hover"]) {
+    assert.match(dark, new RegExp(`--${v}: #[0-9a-f]{6};`), `dark --${v}`);
+  }
   assert.doesNotMatch(dark, /c-primary-600-override/);
+});
+
+test("switching Light -> Dark -> Light keeps the admin's light colours exactly", () => {
+  const custom = { ...luxury, colors: { ...luxury.colors, primary: "#e11d48", background: "#fff7ed", heading: "#3b0764", buttonBackground: "#be123c" } };
+  const light = compileThemeToCssText({ ...custom, darkMode: { mode: "light" } });
+  const dark = compileThemeToCssText({ ...custom, darkMode: { mode: "dark" } });
+  const backToLight = compileThemeToCssText({ ...custom, darkMode: { mode: "light" } });
+  const rootOf = (css: string) => css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")) + 1);
+  assert.equal(rootOf(dark), rootOf(light), "dark mode only ADDS a .dark block - the light :root block is untouched");
+  assert.equal(backToLight, light);
+  assert.match(rootOf(backToLight), /--background: #fff7ed;/);
+  assert.match(rootOf(backToLight), /--btn-bg: #be123c;/);
+});
+
+test("dark palette: stays readable - dark buttons flip light, links/brand lightened, admin picks win", () => {
+  const fb = { primary: "#0284c7", link: "#0284c7", linkHover: "#0369a1", button: "#0f172a", buttonHover: "#1e293b", buttonText: "#f8fafc" };
+  // Navy/black button (the default) would vanish on a dark page -> light button, dark text.
+  const d = darkPalette({ buttonBackground: "#0f172a", buttonText: "#f8fafc", link: "#1e3a8a", primary: "#78350f" }, {}, fb);
+  assert.ok(contrastRatio(d.btnBg, d.background) >= 3, "button visible on the page");
+  assert.ok(contrastRatio(d.btnText, d.btnBg) >= 4.5, "button text readable");
+  assert.ok(contrastRatio(d.link, d.background) >= 4.5, "links readable");
+  assert.ok(contrastRatio(d.heading, d.background) >= 7 && contrastRatio(d.text, d.background) >= 7 && contrastRatio(d.muted, d.background) >= 4.5);
+  assert.ok(contrastRatio(d.primary, d.background) >= 3, "dark brown brand colour lightened");
+  // A bright brand button stays the brand colour.
+  const brand = darkPalette({ buttonBackground: "#e11d48", buttonText: "#ffffff" }, {}, fb);
+  assert.equal(brand.btnBg, "#e11d48");
+  // Admin's own dark colours win; empty string = automatic.
+  const picked = darkPalette({}, { background: "#000000", buttonBackground: "#22c55e", buttonText: "#052e16", card: "" }, fb);
+  assert.equal(picked.background, "#000000");
+  assert.equal(picked.btnBg, "#22c55e");
+  assert.equal(picked.btnText, "#052e16");
+  assert.match(picked.card, /^#[0-9a-f]{6}$/);
+  // Card/surface differ from the page so sections and cards don't melt into it.
+  assert.notEqual(d.surface, d.background);
 });
 
 test("unsafe colour input never reaches CSS", () => {
@@ -86,8 +132,8 @@ test("Default Theme presets keep today's storefront look with the newly wired se
     assert.equal(p.layout.sectionPaddingPx, 96);
     assert.equal(p.layout.sectionMarginPx, 96);
     assert.equal(p.cards.applyToProductCards ?? false, false, "card overrides are opt-in");
-    assert.equal(p.darkColors?.background, "#171717");
-    assert.equal(p.darkColors?.primary, p.colors.primary);
+    assert.deepEqual(p.darkColors ?? {}, {}, `${p.presetId} dark colours are automatic`);
+    assert.notEqual(p.darkMode?.mode, "dark", `${p.presetId} presets never turn a store dark`);
   }
   assert.equal(luxury.typography.headingFont, luxury.typography.bodyFont, "headings looked like the body font before the font fix");
 });
@@ -103,7 +149,7 @@ test("preview reload: CSS-only edits update live, component edits reload", () =>
   assert.equal(patchNeedsPreviewReload({ typography: { lineHeight: 1.6 } }), false);
   assert.equal(patchNeedsPreviewReload({ buttons: { paddingX: 20 } }), false);
   assert.equal(patchNeedsPreviewReload({ cards: { applyToProductCards: true } }), false);
-  assert.equal(patchNeedsPreviewReload({ darkMode: { enabled: true } }), false);
+  assert.equal(patchNeedsPreviewReload({ darkMode: { mode: "dark" } }), false);
   assert.equal(patchNeedsPreviewReload({ productCard: { imageRadius: "lg" } } as never), false);
   assert.equal(patchNeedsPreviewReload({ productCard: { variant: "minimal" } } as never), true);
   assert.equal(patchNeedsPreviewReload({ collection: { gridColumnsDesktop: 4 } }), true);

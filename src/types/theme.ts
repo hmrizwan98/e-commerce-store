@@ -47,11 +47,18 @@ export interface ThemeColors {
 export interface ThemeDarkColors {
   primary?: string;
   background?: string;
+  surface?: string;
   card?: string;
+  heading?: string;
   text?: string;
+  mutedText?: string;
   headerBackground?: string;
   footerBackground?: string;
+  topBarBackground?: string;
   border?: string;
+  link?: string;
+  buttonBackground?: string;
+  buttonText?: string;
 }
 
 export interface ThemeTypography {
@@ -166,6 +173,9 @@ export interface ThemeLayout {
 }
 
 export interface ThemeDarkMode {
+  /** "dark" = the whole storefront is dark (chosen by the admin; shoppers can't switch). Default "light". */
+  mode?: "light" | "dark";
+  /** Legacy "let visitors switch" flag - no longer used (see src/lib/theme/dark-mode.ts). */
   enabled?: boolean;
 }
 

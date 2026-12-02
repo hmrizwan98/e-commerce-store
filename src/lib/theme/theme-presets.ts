@@ -32,16 +32,11 @@ export const PRESET_MODERN_MINIMAL: SystemThemeConfig = {
     badgeNew: "#0284c7",
     badgeOutOfStock: "#6b7280",
   },
-  darkColors: {
-    primary: "#0284c7",
-    // #171717 = the storefront's built-in dark page colour (was neutral-900).
-    background: "#171717",
-    card: "#171717",
-    text: "#e5e5e5",
-    headerBackground: "#171717",
-    footerBackground: "#171717",
-    border: "#262626",
-  },
+  // Dark mode is the admin's choice (Customizer -> Colors -> Website color mode). Dark colours
+  // are left empty = automatic (src/lib/theme/dark-mode.ts derives readable ones from the
+  // light palette); the admin can override any of them.
+  darkColors: {},
+
   typography: {
     headingFont: "poppins",
     bodyFont: "poppins",
@@ -134,7 +129,7 @@ export const PRESET_MODERN_MINIMAL: SystemThemeConfig = {
     shadowLevel: "none",
     animationSpeed: "normal",
   },
-  darkMode: { enabled: true },
+  darkMode: { mode: "light" },
   popup: {
     enabled: false,
     title: "Welcome to our store",
@@ -174,10 +169,7 @@ export const PRESET_PREMIUM_LUXURY: SystemThemeConfig = {
   },
   // Values below match how the Default Theme has always looked on the storefront (these
   // settings weren't applied before; with them applied, these defaults keep the same look).
-  darkColors: {
-    ...PRESET_MODERN_MINIMAL.darkColors,
-    primary: "#78350f",
-  },
+  darkColors: {},
   typography: {
     headingFont: "workSans",
     bodyFont: "workSans",

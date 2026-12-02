@@ -11,6 +11,7 @@ import ThemePopupModal from "@/components/theme/ThemePopupModal";
 import SiteHeader from "@/app/SiteHeader";
 import Footer from "@/shared/Footer/Footer";
 import { isThemeTopBarActive } from "@/lib/theme/announcement";
+import { isStoreDark } from "@/lib/theme/dark-mode";
 import type { SystemThemeConfig } from "@/lib/theme/theme-types";
 import type { GeneralSettings } from "@/types/site-settings";
 
@@ -58,8 +59,9 @@ export default function PreviewRuntime({ initialTheme, storeName, socialLinks, s
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.cardStyle = theme.cards?.applyToProductCards ? "theme" : "design";
-    root.dataset.darkMode = theme.darkMode?.enabled === true ? "on" : "off";
-  }, [theme.cards?.applyToProductCards, theme.darkMode?.enabled]);
+    // Website color mode (admin's choice) - the storefront layout renders this class on the server.
+    root.classList.toggle("dark", isStoreDark(theme));
+  }, [theme]);
 
   // Links: capture phase, before Next's <Link> handler runs.
   useEffect(() => {

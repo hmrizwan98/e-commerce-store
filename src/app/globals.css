@@ -15,11 +15,6 @@ body {
   font-weight: var(--body-weight, 400);
 }
 
-/* Dark mode turned off in the theme -> hide the shopper's dark/light switches. */
-html[data-dark-mode="off"] .dark-mode-control {
-  display: none !important;
-}
-
 /* Theme "Layout & Container" -> Container Width = the content width. Tailwind's container
    (tailwind.config.js) keeps its side padding (40px at xl, 128px at 2xl); with the default
    1280px these give exactly Tailwind's own max-widths (1280px / 1536px). */
