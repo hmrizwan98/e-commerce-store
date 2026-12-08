@@ -438,10 +438,12 @@ const SidebarFilters = ({
         </div>
       )}
       <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        {/* Order chosen by the store owner: Categories, Price, Sort, Sizes, On Sale, Colors (last -
+            usually the longest list). */}
         {DATA_categories.length > 0 && renderTabsCategories()}
-        {DATA_colors.length > 0 && renderTabsColor()}
-        {DATA_sizes.length > 0 && renderTabsSize()}
         {hasPrice && renderTabsPriceRange()}
+        {showSorting && renderTabsSortOrder()}
+        {DATA_sizes.length > 0 && renderTabsSize()}
         <div className="py-3">
           <MySwitch
             label="On Sale Only"
@@ -450,7 +452,7 @@ const SidebarFilters = ({
             onChange={handleChangeOnSale}
           />
         </div>
-        {showSorting && renderTabsSortOrder()}
+        {DATA_colors.length > 0 && renderTabsColor()}
       </div>
     </div>
   );

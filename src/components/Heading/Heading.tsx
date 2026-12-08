@@ -7,6 +7,9 @@ export interface HeadingProps extends HTMLAttributes<HTMLHeadingElement> {
   rightPopoverOptions?: typeof solutions;
   desc?: ReactNode;
   hasNextPrev?: boolean;
+  /** Arrow handlers for sliders that aren't Glide (Glide wires its arrows itself). */
+  onNext?: () => void;
+  onPrev?: () => void;
   isCenter?: boolean;
 }
 
@@ -31,6 +34,8 @@ const Heading: React.FC<HeadingProps> = ({
   className = "mb-12 lg:mb-14 text-neutral-900 dark:text-neutral-50",
   isCenter = false,
   hasNextPrev = false,
+  onNext,
+  onPrev,
   fontClass = "text-3xl md:text-4xl font-semibold",
   rightDescText,
   rightPopoverOptions = solutions,
@@ -66,7 +71,7 @@ const Heading: React.FC<HeadingProps> = ({
       </div>
       {hasNextPrev && !isCenter && (
         <div className="mt-4 flex justify-end sm:ms-2 sm:mt-0 flex-shrink-0">
-          <NextPrev onClickNext={() => {}} onClickPrev={() => {}} />
+          <NextPrev onClickNext={onNext ?? (() => {})} onClickPrev={onPrev ?? (() => {})} />
         </div>
       )}
     </div>

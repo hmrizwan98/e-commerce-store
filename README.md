@@ -3329,40 +3329,52 @@ Category pages, brand pages and blog post covers use `src/components/FullImageBa
 - Product card images are not changed. Their fit (cover / contain) is the existing theme setting
   Customize Storefront → Global Settings → Product Cards → image fit.
 
-## Collection page - filter sidebar scrolling
+## Collection pages - filter sidebar
 
-The filter panel on `/collection` (`CollectionPageView`) was `sticky` but taller than the
-screen.
+`/collection` and `/collection-2` share one filter design: `FilterSidebarPanel` wraps
+`SidebarFilters`.
 
-- **Before:**
-  - Its lower filters (colours, sizes, price, sort) stayed hidden while the products scrolled.
-  - The panel only started moving once the product list ended, which felt like two scrolls.
-  - Categories and colours also had their own small inner scroll boxes.
-- **Now on desktop (`lg+`):**
-  - The panel is pinned under the header and capped at the screen height
-    (`max-h: 100vh - 8rem`).
-  - A long filter list scrolls **inside** the panel (`overscroll-contain`, thin scrollbar), so
-    every filter is always reachable while the products scroll normally.
-  - The inner caps on the category / colour lists are removed on desktop: one scroll, not
-    nested ones.
-- **Phones:** unchanged. The panel is a normal block above the grid, and the long lists keep
-  their own small scroll.
-
-### Filter sidebar - one design, collapsible groups, "+ N more"
-
-`/collection` and `/collection-2` now share the same filter card (`FilterSidebarPanel`: pinned,
-screen-height, scrolls inside) and the same `SidebarFilters`.
-
-- Every group (Categories, Colors, Sizes, Price Range, Sort Order) is collapsible.
-  - The heading is a button (`aria-expanded`) and shows how many options are chosen, even when
+- **Layout (store owner's choice):**
+  - There is no card, no sticky panel and no inner scroll.
+  - The filters run down the page next to the products, and the whole page has ONE scroll.
+  - An earlier pinned, self-scrolling card was tried and replaced at the owner's request.
+- **Order:** Categories → Price Range → Sort Order → Sizes → On Sale Only → Colors. Colors come
+  last because that list is usually the longest.
+- **Collapsible groups:**
+  - Each heading is a button (`aria-expanded`) and shows how many options are chosen, even when
     the group is closed.
   - Sort Order starts closed; the other groups start open.
   - A group with a chosen option always starts open.
-- Long lists show the first **6** options plus **"+ N more" / "Show less"** (`VISIBLE_OPTIONS`).
-  If a hidden option is chosen (for example from a shared link `?color=silver`), the list opens
-  by itself.
+- **"+ N more":**
+  - Long lists show the first 6 options plus "+ N more" / "Show less" (`VISIBLE_OPTIONS`).
+  - A chosen hidden option (for example from a shared link `?color=silver`) opens the list by
+    itself.
+  - This keeps the sidebar short even with dozens of categories or colours.
 - Colour rows read like category rows: checkbox, then swatch, then name. The checkbox uses the
   brand colour.
-- This replaces the earlier inner scroll boxes, so the panel stays short and Price / Sort are
-  visible without scrolling, even with dozens of categories or colours.
+
+## Homepage "Shop by category" strip
+
+Built by `SectionSliderCategories` with `CardCategory2`. It is used on the homepage and on CMS
+pages.
+
+- **Pictures:**
+  - The tile picture used to start 56 px down (`top-14`). That was made for the template's
+    cut-out demo PNGs, so real photos got an empty band on top and were shrunk.
+  - The tile now shows the **whole** picture of any shape, using `WholePicture` from
+    `FullImageBanner.tsx`: `object-contain` over a blurred copy of the same picture.
+  - Long descriptions are clamped to 3 lines, so all cards are the same height. The full text is
+    in the tooltip.
+- **Motion:** the old Glide slider only moved when an arrow was clicked. The strip now glides
+  slowly and continuously (`SPEED` = 28 px/s) in a seamless loop.
+  - The cards are drawn twice, only when they don't all fit. The copy is `inert` and
+    `aria-hidden`.
+  - It pauses on hover, keyboard focus and touch, and for 2.5 s after a swipe, wheel or arrow.
+  - It also pauses when the strip is off screen or the tab is hidden.
+  - It never auto-moves for shoppers with "reduce motion" set.
+  - The heading arrows move one card (`Heading` now accepts `onNext` / `onPrev`). Phones can
+    swipe.
+  - The edges fade softly while it loops.
+  - Card widths are shares of the strip (container units): about 4 on desktop, 3 on tablet and
+    1.4 on phones.
 
