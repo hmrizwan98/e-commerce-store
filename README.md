@@ -3353,6 +3353,22 @@ Category pages, brand pages and blog post covers use `src/components/FullImageBa
 - Colour rows read like category rows: checkbox, then swatch, then name. The checkbox uses the
   brand colour.
 
+## Storefront pagination
+
+`src/shared/Pagination/Pagination.tsx` is shared by `/collection`, `/collection-2`, category,
+brand and search pages.
+
+- It used to print **every** page number (18 pages gave 18 circles, 100 pages would overflow).
+- It now shows at most 7 slots, however many pages exist: the first page, the last page and the
+  current page with one neighbour on each side. Anything else becomes "…". Near either end the
+  window stays 5 numbers wide, so the bar does not jump in length:
+  `1 2 3 4 5 … 18` · `1 … 8 9 10 … 18` · `1 … 14 15 16 17 18`.
+- Prev / Next arrows on both sides. They are greyed out on the first and last page, show the
+  words "Prev" / "Next" from tablet width up, and carry `rel="prev"` / `rel="next"`.
+- Phones get smaller (36 px) buttons so the whole bar fits on one line.
+- Accessibility: `nav aria-label="Pagination"`, `aria-current="page"` on the current page.
+- The slot logic is exported as `paginationSlots(current, total)`.
+
 ## Homepage "Shop by category" strip
 
 Built by `SectionSliderCategories` with `CardCategory2`. It is used on the homepage and on CMS

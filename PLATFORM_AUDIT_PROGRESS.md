@@ -34,6 +34,7 @@ Last updated: 2026-12-01 (Import products from a link; HHC UI + description over
 | **Filter sidebar: same design on /collection + /collection-2, collapsible groups, "+ N more"** | **Done in working tree - tested** (shared FilterSidebarPanel; groups collapse with chosen-count badges; 6 options + "+ N more"; hidden chosen option auto-opens its list; colour rows checkbox-first; checked with 16 categories + 15 colours on both pages, desktop + phone) |
 | **Filter sidebar: no card, one page scroll, new order** | **Done in working tree - tested** (owner preferred the old /collection-2 feel: card + sticky/inner scroll removed on both pages; order Categories > Price > Sort > Sizes > On Sale > Colors; collapse + "+ N more" kept; checked on both pages) |
 | **Category strip: whole pictures + continuous slider** | **Done in working tree - tested** (top-14 offset removed, whole picture with blurred backdrop, 3-line descriptions; Glide replaced by a seamless slow auto-scroll loop that pauses on hover/focus/touch/off-screen, arrows + swipe work, reduced-motion respected; checked desktop + phone: moved ~25 px/s, paused on hover, Next moved one card, no console errors) |
+| **Storefront pagination: windowed pages + Prev/Next** | **Done in working tree - logic checked** (was printing every page number; now max 7 slots `1 … 8 9 10 … 18`, Prev/Next arrows, disabled at ends, compact on phones, aria-current; slot output checked for 5/7/8/18/200 pages; not yet seen in browser) |
 | P3 | Not started - waits for approval |
 
 ## HHC Dropshipping - Phase 0 + 1 (2026-11-30)
