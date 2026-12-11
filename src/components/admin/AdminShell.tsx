@@ -444,7 +444,7 @@ export default function AdminShell({
   );
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden print:block print:h-auto print:w-auto print:overflow-visible print:bg-white bg-[#f0f4fa] dark:bg-slate-950 font-sans antialiased text-slate-900 dark:text-slate-100" style={styleVars as any}>
+    <div className="h-screen w-screen flex overflow-hidden print:block print:h-auto print:w-auto print:overflow-visible print:bg-white bg-[#f0f4fa] dark:bg-slate-950 font-sans antialiased tracking-normal text-slate-900 dark:text-slate-100" style={styleVars as any}>
       {/* Desktop sidebar - Collapsible w-16 (Closed/Patla) vs w-60 (Open) - Border removed for seamless cutout */}
       <aside
         className={`h-screen flex-shrink-0 hidden md:flex print:!hidden flex-col ${preset.sidebarBg} transition-all duration-200 ${collapsed ? "w-16" : "w-60"

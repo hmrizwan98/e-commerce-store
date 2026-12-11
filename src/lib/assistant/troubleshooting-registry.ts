@@ -188,8 +188,8 @@ export const TROUBLESHOOTING_REGISTRY: TroubleshootingEntry[] = [
     checklist: [
       { urdu: "Ye expected hai - cancel ya refund karne se stock khud wapas nahi aata.", english: "This is expected - cancelling or refunding doesn't restore stock automatically." },
     ],
-    fixUrdu: "Catalog → Inventory mein us product ka Current Stock khud barha kar Save dabayein.",
-    fixEnglish: "Go to Catalog → Inventory, increase that product's Current Stock yourself and click Save.",
+    fixUrdu: "Catalog → Inventory mein product dhoondein (search ya tabs), Update column mein stock barha kar Save dabayein.",
+    fixEnglish: "Go to Catalog → Inventory, find the product (search or tabs), raise the number in the Update column and click Save.",
     route: "/admin/inventory",
     actionLabel: "Open Inventory",
     exampleQuestions: ["Order cancel kiya lekin stock wapas nahi aya", "Stock didn't restore after refund"],

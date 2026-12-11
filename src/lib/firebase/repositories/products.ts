@@ -527,7 +527,7 @@ export async function getInventoryProducts(): Promise<Product[]> {
     const snap = await col
       .where("isDeleted", "==", false)
       .where("trackInventory", "==", true)
-      .select("name", "sku", "stock", "lowStockThreshold")
+      .select("name", "sku", "stock", "lowStockThreshold", "images")
       .get();
 
     return snap.docs

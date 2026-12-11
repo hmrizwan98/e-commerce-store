@@ -3353,6 +3353,32 @@ Category pages, brand pages and blog post covers use `src/components/FullImageBa
 - Colour rows read like category rows: checkbox, then swatch, then name. The checkbox uses the
   brand colour.
 
+## Admin inventory page
+
+`/admin/inventory` (`src/app/(admin)/admin/(protected)/inventory/`):
+
+- **Pagination:** before, every tracked product was printed in one long list. Now 25 products per
+  page, with a "Showing 26–50 of 120" line and numbered pages. It uses the same
+  `paginationSlots()` window as the storefront, so it is never more than 7 buttons.
+- **Search** by product name or SKU, and **tabs** with live counts: All / In stock / Low stock / Out
+  of stock. The amber header banner links straight to the out-of-stock (or low-stock) list.
+- **Everything lives in the URL** (`?q=`, `?filter=low|out|in`, `?page=`), so links and the back
+  button work. Changing search or tab goes back to page 1.
+- **Cost:** still one Firestore query per page load, same as before. Search, filter and paging
+  happen on the server in memory, so moving between pages adds no extra reads per product.
+- **Thumbnails:** product thumbnails now appear. `getInventoryProducts()` did not select `images`
+  before, so every row showed a box icon.
+- **Stock box:**
+  - Enter saves and Esc resets.
+  - It accepts only whole numbers of 0 or more; anything else gets a red border.
+  - Errors show under the box, and the button turns "Saved" for a moment.
+- **Phones:** SKU moves under the product name, the "Low alert at" column and thumbnails are
+  hidden, and Save becomes an icon, so the table fits without side-scrolling.
+- **Floating Store Assistant button:** the page has bottom padding, so the button no longer covers
+  the pagination.
+- **Whole admin panel:** `AdminShell` resets letter-spacing (`tracking-normal`). A store theme's
+  letter-spacing, such as Zyvora's 1px, used to spread out all admin text.
+
 ## Store admin sign-in: wrong address check
 
 Before this change, `/admin/login` showed the sign-in form on any address. For a mistyped one such
