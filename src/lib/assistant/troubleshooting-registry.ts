@@ -197,7 +197,7 @@ export const TROUBLESHOOTING_REGISTRY: TroubleshootingEntry[] = [
   {
     id: "login_problem",
     title: "Can't Log In to Store Admin",
-    keywords: ["login nahi", "login problem", "login issue", "cannot login", "cant login", "sign in nahi", "login fail", "login error", "login nhi"],
+    keywords: ["login nahi", "login problem", "login issue", "cannot login", "cant login", "sign in nahi", "login fail", "login error", "login nhi", "admin url galat", "wrong admin url", "admin address not correct", "admin link galat"],
     symptomUrdu: "Store Admin mein login nahi ho pa raha.",
     symptomEnglish: "Unable to log in to Store Admin.",
     checklist: [
@@ -207,9 +207,9 @@ export const TROUBLESHOOTING_REGISTRY: TroubleshootingEntry[] = [
       { urdu: "Bohot dafa galat try karne se aarzi rok to nahi lagi?", english: "Have too many failed attempts triggered a temporary block?" },
     ],
     fixUrdu:
-      "Password yaad nahi to 'Forgot password?' use karein. Error 'store suspended' ho to Super Admin se rabta karein. Bohot attempts ho gaye hon to ~15 minute ruk kar dobara try karein.",
+      "Agar login form ki jagah 'This admin address is not correct' aaye to URL mein store ka naam galat hai (dash bhi check karein) - 'Find my store's admin' daba kar store ka naam likhein, sahi admin address khul jayega. Password yaad nahi to 'Forgot password?' use karein. Error 'store suspended' ho to Super Admin se rabta karein. Bohot attempts ho gaye hon to ~15 minute ruk kar dobara try karein.",
     fixEnglish:
-      "If you forgot the password, use 'Forgot password?'. If the error says the store is suspended, contact your Super Admin. After many attempts, wait about 15 minutes and try again.",
+      "If you see 'This admin address is not correct' instead of the login form, the store name in the URL is wrong (check the dashes too) - click 'Find my store's admin' and type your store name to open the right admin address. If you forgot the password, use 'Forgot password?'. If the store is suspended, contact your Super Admin. After many attempts, wait about 15 minutes and try again.",
     route: "/admin/login",
     actionLabel: "Open Login Page",
     exampleQuestions: ["Login nahi ho raha", "I can't log in to Store Admin"],

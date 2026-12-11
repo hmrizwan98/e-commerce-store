@@ -3353,6 +3353,33 @@ Category pages, brand pages and blog post covers use `src/components/FullImageBa
 - Colour rows read like category rows: checkbox, then swatch, then name. The checkbox uses the
   brand colour.
 
+## Store admin sign-in: wrong address check
+
+Before this change, `/admin/login` showed the sign-in form on any address. For a mistyped one such
+as `admin-zyvorahub.webriiz.com` (the real store is `zyvora-hub`), every correct password then
+failed and the owner could not tell that the address was the problem.
+
+`/admin/login` now runs `checkAdminStore()` from `src/components/admin/AdminStoreUnavailable.tsx`
+first. It uses the same store resolver as the protected admin layout and `/api/admin/session`.
+What the page shows depends on the address:
+
+| Address | What the page shows |
+|---|---|
+| Admin address of a live store | The normal sign-in form (unchanged) |
+| Admin address with no matching store (typo) | "This admin address is not correct", the address typed, tips, and a **Find my store's admin** button |
+| Admin address of a suspended store | "This store's admin is not available", contact support |
+| Platform domain (`webriiz.com/admin/login`, linked from the `/login` gateway and footer) | A **Store name** box. The page looks up that store and redirects to its own admin sign-in (custom `admin.domain` when live, otherwise `admin-{slug}`). Unknown or suspended names get "No store found…" |
+
+Notes:
+
+- The store name is normalised: "Zyvora Hub" becomes `zyvora-hub`.
+- The finder works without JavaScript (a GET form, `?store=`).
+- Store slugs are already public (every storefront is `{slug}.webriiz.com`), so the finder reveals
+  nothing new.
+- `/admin/reset-password` is deliberately **not** checked. Reset links open on the root domain
+  (`webriiz.com/admin/reset-password?slug=…`), where no store resolves by design.
+- No new environment variables.
+
 ## Storefront pagination
 
 `src/shared/Pagination/Pagination.tsx` is shared by `/collection`, `/collection-2`, category,
