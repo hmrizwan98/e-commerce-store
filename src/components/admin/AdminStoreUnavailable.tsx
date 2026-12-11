@@ -8,6 +8,7 @@ import { getPlatformBaseUrl } from "@/lib/platform/base-url";
 import { getStoreAdminUrl } from "@/lib/platform/tenant-url";
 import { getStoreBySlug } from "@/lib/firebase/repositories/stores";
 import type { Store } from "@/types/store";
+import { ADMIN_AUTH_STYLE } from "./adminAuthStyle";
 
 /**
  * - unknown:  an admin address (admin-{slug}.webriiz.com / admin.custom.com)
@@ -91,7 +92,7 @@ export default function AdminStoreUnavailable({
 
   if (reason === "platform") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-900 px-4">
+      <div style={ADMIN_AUTH_STYLE} className="min-h-screen flex items-center justify-center bg-neutral-50 px-4">
         <div className={card}>
           <h1 className="text-2xl font-semibold text-center text-neutral-900 dark:text-white">Store admin sign in</h1>
           <p className="mt-3 text-sm text-center text-neutral-600 dark:text-neutral-400">
@@ -132,7 +133,7 @@ export default function AdminStoreUnavailable({
 
   const unknown = reason === "unknown";
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-900 px-4">
+    <div style={ADMIN_AUTH_STYLE} className="min-h-screen flex items-center justify-center bg-neutral-50 px-4">
       <div role="alert" className={`${card} text-center`}>
         <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
           <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">

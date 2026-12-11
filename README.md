@@ -3376,6 +3376,13 @@ Notes:
 - The finder works without JavaScript (a GET form, `?store=`).
 - Store slugs are already public (every storefront is `{slug}.webriiz.com`), so the finder reveals
   nothing new.
+- **Colours do not follow the shop's theme:**
+  - The sign-in, reset and "address not correct" screens use the fixed, neutral palette in
+    `src/components/admin/adminAuthStyle.ts`: dark text, a dark button with white text, and a blue
+    link.
+  - Before, they picked up the store's theme variables. With Zyvora's light colours (heading
+    `#f6f4f4`, button background and text both `#fcfcfc`), the "Admin sign in" heading and the
+    "Sign in" button were invisible, white on white.
 - `/admin/reset-password` is deliberately **not** checked. Reset links open on the root domain
   (`webriiz.com/admin/reset-password?slug=…`), where no store resolves by design.
 - No new environment variables.

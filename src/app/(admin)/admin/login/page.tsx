@@ -1,5 +1,6 @@
 import React from "react";
 import LoginForm from "./LoginForm";
+import { ADMIN_AUTH_STYLE } from "@/components/admin/adminAuthStyle";
 import { redirect } from "next/navigation";
 import AdminStoreUnavailable, { checkAdminStore, findStoreAdminLogin } from "@/components/admin/AdminStoreUnavailable";
 
@@ -34,9 +35,9 @@ export default async function AdminLoginPage({
   const tenant = check.tenant;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-900 px-4">
-      <div className="w-full max-w-sm bg-white dark:bg-neutral-800 rounded-2xl shadow-lg p-8">
-        <h1 className="text-2xl font-semibold text-center mb-8">Admin sign in</h1>
+    <div style={ADMIN_AUTH_STYLE} className="min-h-screen flex items-center justify-center bg-neutral-50 px-4">
+      <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-8">
+        <h1 className="text-2xl font-semibold text-center text-neutral-900 mb-8">Admin sign in</h1>
         <LoginForm tenantSlug={tenant?.slug} />
       </div>
     </div>
