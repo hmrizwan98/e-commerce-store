@@ -187,6 +187,11 @@ const ProductForm: React.FC<ProductFormProps> = ({
   const [uploadingKeys, setUploadingKeys] = useState<Set<string>>(new Set());
   const setUploadingKey = (key: string, isUploading: boolean) => {
     setUploadingKeys((prev) => {
+      // Return the SAME Set when nothing changes. A fresh Set on every call made ImageUploader's
+      // effect -> setState -> re-render -> new inline callback -> effect ... loop forever
+      // ("Maximum update depth exceeded"), which starved Next.js navigations: Back / sidebar links
+      // on the product edit page showed the loader but never left the page.
+      if (prev.has(key) === isUploading) return prev;
       const next = new Set(prev);
       if (isUploading) next.add(key);
       else next.delete(key);

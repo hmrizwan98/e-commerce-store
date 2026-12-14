@@ -127,9 +127,24 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
   }, [value]);
 
   const anyInFlight = queue.some((q) => q.status !== "done" && q.status !== "error");
+  // Callers usually pass an inline arrow (a new function every render). Keep it in a ref and
+  // report only when anyInFlight really changes - depending on the callback itself re-ran this
+  // effect on every parent render and, with a parent setter that always made new state, looped.
+  const onUploadingChangeRef = useRef(onUploadingChange);
+  onUploadingChangeRef.current = onUploadingChange;
+  const reportedInFlightRef = useRef(false);
   useEffect(() => {
-    onUploadingChange?.(anyInFlight);
-  }, [anyInFlight, onUploadingChange]);
+    if (reportedInFlightRef.current === anyInFlight) return;
+    reportedInFlightRef.current = anyInFlight;
+    onUploadingChangeRef.current?.(anyInFlight);
+  }, [anyInFlight]);
+  // Removed mid-upload (e.g. a variant row deleted): don't leave the parent stuck on "uploading".
+  useEffect(
+    () => () => {
+      if (reportedInFlightRef.current) onUploadingChangeRef.current?.(false);
+    },
+    []
+  );
 
   // --- Drag-to-reorder handlers ---
   const handleImageDragStart = (index: number) => {

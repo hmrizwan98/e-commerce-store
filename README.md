@@ -3578,3 +3578,24 @@ counter stay in sync.
   off-screen, and when the tab is hidden.
 - It never runs with "reduce motion" turned on.
 - A manual click restarts the 4 s countdown.
+
+## Admin product edit page: navigation no longer hangs
+
+**Symptom:** on `/admin/products/<id>/edit`, Back, "Back to products" and every sidebar link only
+showed the loader and never left the page. It was worse on products with many images or variants.
+
+**Cause:** an endless re-render loop ("Maximum update depth exceeded" in the console).
+
+- `ImageUploader` reported its upload state in an effect that depended on the `onUploadingChange`
+  callback. `ProductForm` passes that callback inline, so it is new on every render.
+- `ProductForm.setUploadingKey` always returned a **new** `Set`, even when nothing changed.
+- So the effect, the state update and the re-render repeated forever. Next.js navigations are
+  low-priority transitions, so the loop kept interrupting them.
+
+**Fix:**
+
+- `setUploadingKey` returns the previous `Set` when the key is already in the right state. This is
+  the same pattern `ThemeEditor` already used.
+- `ImageUploader` keeps the callback in a ref and calls it only when "uploading" really changes. It
+  also reports `false` on unmount, so a variant row removed mid-upload can't leave Save disabled.
+  Any form can now pass an inline callback safely.
