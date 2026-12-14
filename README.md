@@ -3538,3 +3538,43 @@ pages.
   - Card widths are shares of the strip (container units): about 4 on desktop, 3 on tablet and
     1.4 on phones.
 
+
+## Product page: sizes, delivery block, gallery slider
+
+**Size buttons** (`src/components/theme/variants/product-detail/SizeGrid.tsx`, used by all four
+product page designs, including the default `ProductDetailClient`):
+
+- The old grid had fixed 5/7 columns and UPPERCASE text, so "Medium" / "Extra Large" were squeezed
+  and clipped. Each size is now a pill as wide as its label, in the same style as the other options.
+- A sold-out size stays visible but is struck through, dashed and can't be clicked
+  (`disabled`, `role="radio"`).
+
+**Delivery & Returns block** (`StoreDeliveryInfo.tsx`): every line comes from **Admin → Settings →
+Shipping**. Nothing is hardcoded.
+
+- The text is built by `src/lib/shipping/delivery-text.ts`. The admin preview uses the same helper.
+  - With free delivery on: "Free on orders of Rs 3,000 or more, otherwise Rs 250".
+  - With free delivery off: "Rs 250 per order".
+  - With the charge set to 0: "Free delivery".
+  - "Delivery time: 2–4 business days" appears when the days are filled in.
+- Cart and checkout (`src/lib/checkout/totals.ts`) charge the same amounts. Delivery is free when
+  subtotal >= the free-delivery amount, which is why the text says "or more", not "over".
+
+**Admin → Settings → Shipping** (`ShippingRatesFields.tsx`):
+
+- The fields are "Delivery charge per order" and "Free delivery on bigger orders" (a switch plus an
+  amount), with the store's currency symbol, and "Delivery time - from / to (days)".
+- A "Customers will see (product page)" box shows the exact sentence live. A warning appears when
+  "to" < "from".
+- Fix: turning free delivery off, or clearing the days, used to keep the old value. `stripUndefined`
+  combined with `merge: true` caused it. `updateShippingSettings` now deletes those fields
+  (`FieldValue.delete()`) and rejects a negative charge.
+
+**Gallery** (`ProductGallery.tsx`, "thumbnails" layout): with more than one image it moves to the
+next image every 4 s (`autoplayMs`, 0 = off), with a short fade. Thumbnails, arrows and the "2 / 3"
+counter stay in sync.
+
+- It pauses while the shopper hovers over, touches or focuses the gallery, when the gallery is
+  off-screen, and when the tab is hidden.
+- It never runs with "reduce motion" turned on.
+- A manual click restarts the 4 s countdown.

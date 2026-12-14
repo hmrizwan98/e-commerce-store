@@ -7,6 +7,7 @@ import ButtonPrimary from "@/shared/Button/ButtonPrimary";
 import LikeButton from "@/components/LikeButton";
 import CompareButton from "@/components/CompareButton";
 import ProductGallery from "@/components/theme/variants/product-detail/ProductGallery";
+import SizeGrid from "@/components/theme/variants/product-detail/SizeGrid";
 import { StarIcon } from "@heroicons/react/24/solid";
 import BagIcon from "@/components/BagIcon";
 import NcInputNumber from "@/components/NcInputNumber";
@@ -46,6 +47,8 @@ export interface PdpStoreInfo {
   codEnabled?: boolean;
   shippingFlatRate?: number;
   freeShippingThreshold?: number;
+  estimateDaysMin?: number;
+  estimateDaysMax?: number;
 }
 
 const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
@@ -166,48 +169,7 @@ const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
   const renderSizeList = () => {
     if (!sizeAttribute) return null;
     return (
-      <div>
-        <div className="flex justify-between font-medium text-sm">
-          <label htmlFor="">
-            <span className="">
-              Size:
-              <span className="ml-1 font-semibold">{sizeSelected}</span>
-            </span>
-          </label>
-        </div>
-        <div className="grid grid-cols-5 sm:grid-cols-7 gap-2 mt-3">
-          {sizeAttribute.values.map((value, index) => {
-            const size = typeof value === "string" ? value : value.label;
-            const isActive = size === sizeSelected;
-            const sizeOutOfStock =
-              product.hasVariants &&
-              !variants.some(
-                (v) => v.attributeSelections[sizeAttribute.name] === size && v.stock > 0
-              );
-            return (
-              <div
-                key={index}
-                className={`relative h-10 sm:h-11 rounded-2xl border flex items-center justify-center
-                text-sm sm:text-base uppercase font-semibold select-none overflow-hidden z-0 ${
-                  sizeOutOfStock
-                    ? "text-opacity-20 dark:text-opacity-20 cursor-not-allowed"
-                    : "cursor-pointer"
-                } ${
-                  isActive
-                    ? "bg-primary-6000 border-primary-6000 text-white hover:bg-primary-6000"
-                    : "border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-700"
-                }`}
-                onClick={() => {
-                  if (sizeOutOfStock) return;
-                  selectAttribute(sizeAttribute.name, size);
-                }}
-              >
-                {size}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <SizeGrid product={product} variants={variants} sizeAttribute={sizeAttribute} sizeSelected={sizeSelected} selectAttribute={selectAttribute} />
     );
   };
 

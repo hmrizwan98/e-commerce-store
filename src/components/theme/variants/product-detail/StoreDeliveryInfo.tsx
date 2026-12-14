@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { TruckIcon, BanknotesIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
+import { TruckIcon, BanknotesIcon, ArrowPathIcon, ClockIcon } from "@heroicons/react/24/outline";
+import { describeDeliveryCharge, describeDeliveryTime } from "@/lib/shipping/delivery-text";
 import { useFormatMoney } from "@/lib/currency/CurrencyContext";
 import { getTenantHref } from "@/utils/getTenantHref";
 import type { PdpStoreInfo } from "@/app/product/[slug]/ProductDetailClient";
@@ -17,19 +18,16 @@ export default function StoreDeliveryInfo({ info, className = "" }: { info?: Pdp
   if (!info) return null;
   const rows: { icon: React.ReactNode; label: string; value: React.ReactNode }[] = [];
 
-  if (typeof info.freeShippingThreshold === "number" && info.freeShippingThreshold > 0) {
-    rows.push({
-      icon: <TruckIcon className="w-5 h-5" />,
-      label: "Delivery",
-      value: `Free on orders over ${formatMoney(info.freeShippingThreshold)}${info.shippingFlatRate ? `, otherwise ${formatMoney(info.shippingFlatRate)}` : ""}`,
-    });
-  } else if (typeof info.shippingFlatRate === "number") {
-    rows.push({
-      icon: <TruckIcon className="w-5 h-5" />,
-      label: "Delivery",
-      value: info.shippingFlatRate > 0 ? `${formatMoney(info.shippingFlatRate)} per order` : "Free delivery",
-    });
-  }
+  const shippingInput = {
+    flatRate: info.shippingFlatRate,
+    freeShippingThreshold: info.freeShippingThreshold,
+    estimateDaysMin: info.estimateDaysMin,
+    estimateDaysMax: info.estimateDaysMax,
+  };
+  const charge = describeDeliveryCharge(shippingInput, formatMoney);
+  if (charge) rows.push({ icon: <TruckIcon className="w-5 h-5" />, label: "Delivery", value: charge });
+  const time = describeDeliveryTime(shippingInput);
+  if (time) rows.push({ icon: <ClockIcon className="w-5 h-5" />, label: "Delivery time", value: time });
   if (info.codEnabled) {
     rows.push({ icon: <BanknotesIcon className="w-5 h-5" />, label: "Payment", value: "Cash on Delivery available" });
   }

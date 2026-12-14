@@ -75,6 +75,8 @@ export default async function ProductDetailPage({
     codEnabled: payments?.cod?.enabled ?? false,
     shippingFlatRate: shipping?.flatRate,
     freeShippingThreshold: shipping?.freeShippingThreshold,
+    estimateDaysMin: shipping?.estimateDaysMin,
+    estimateDaysMax: shipping?.estimateDaysMax,
   };
 
   const productJsonLd = {

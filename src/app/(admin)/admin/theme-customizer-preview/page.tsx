@@ -102,6 +102,8 @@ export default async function ThemeCustomizerPreviewPage({ searchParams }: Previ
                 codEnabled: payments?.cod?.enabled ?? false,
                 shippingFlatRate: shipping.flatRate,
                 freeShippingThreshold: shipping.freeShippingThreshold,
+                estimateDaysMin: shipping.estimateDaysMin,
+                estimateDaysMax: shipping.estimateDaysMax,
               }}
             />
             <ExtraPageSections sections={draft.productDetail?.sections} theme={draft} />

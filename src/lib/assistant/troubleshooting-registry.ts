@@ -450,8 +450,8 @@ export const TROUBLESHOOTING_REGISTRY: TroubleshootingEntry[] = [
     symptomUrdu: "Checkout par delivery charge galat lag raha hai ya free shipping nahi lag rahi.",
     symptomEnglish: "The delivery charge at checkout looks wrong, or free shipping isn't applied.",
     checklist: [
-      { urdu: "Settings → Shipping mein 'Flat rate' aur 'Free shipping threshold' sahi hain aur Save Changes dabaya?", english: "Are 'Flat rate' and 'Free shipping threshold' correct in Settings → Shipping, and was Save Changes clicked?" },
-      { urdu: "Cart total threshold se zyada hai? Free shipping sirf us se upar lagti hai.", english: "Is the cart total above the threshold? Free shipping only applies above it." },
+      { urdu: "Settings → Shipping mein 'Delivery charge per order' aur 'Free delivery on bigger orders' ki raqam sahi hai ('Customers will see' box dekhein) aur Save Changes dabaya?", english: "Are 'Delivery charge per order' and the 'Free delivery on bigger orders' amount correct in Settings → Shipping (check the 'Customers will see' box), and was Save Changes clicked?" },
+      { urdu: "Cart ka subtotal free delivery wali raqam ke barabar ya zyada hai? Free delivery sirf tab lagti hai.", english: "Is the cart subtotal equal to or above the free-delivery amount? Free delivery only applies then." },
     ],
     fixUrdu: "Settings → Shipping mein values theek kar ke Save Changes karein. Abhi sirf ek flat rate hai, shehar ke hisaab se alag rate nahi.",
     fixEnglish: "Correct the values in Settings → Shipping and Save Changes. There's a single flat rate only, no per-city rates.",

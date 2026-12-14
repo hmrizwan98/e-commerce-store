@@ -9,6 +9,7 @@ import { mapFirebaseAuthError } from "@/lib/firebase/auth-errors";
 import AdminThemeSelector from "@/components/admin/AdminThemeSelector";
 import BrandColorPresets from "@/components/admin/BrandColorPresets";
 import CustomSelect from "@/components/admin/CustomSelect";
+import ShippingRatesFields from "./ShippingRatesFields";
 import { COUNTRY_OPTIONS, CURRENCY_OPTIONS, TIMEZONE_OPTIONS } from "@/lib/constants/location-options";
 import {
   Cog6ToothIcon,
@@ -804,44 +805,7 @@ export default function SettingsPageClient({
       {tab === "Shipping" && (
         <section className={cardClass}>
           <SectionHeader icon={TruckIcon} title="Shipping & Delivery Rates" subtitle="Set standard flat rates, free shipping thresholds and estimated delivery times." />
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className={labelClass}>Flat rate</label>
-              <input
-                type="number"
-                className={inputClass}
-                value={shipping.flatRate}
-                onChange={(e) => setShipping({ ...shipping, flatRate: Number(e.target.value) || 0 })}
-              />
-            </div>
-            <div>
-              <label className={labelClass}>Free shipping threshold</label>
-              <input
-                type="number"
-                className={inputClass}
-                value={shipping.freeShippingThreshold ?? 0}
-                onChange={(e) => setShipping({ ...shipping, freeShippingThreshold: Number(e.target.value) || undefined })}
-              />
-            </div>
-            <div>
-              <label className={labelClass}>Estimated delivery - Minimum days</label>
-              <input
-                type="number"
-                className={inputClass}
-                value={shipping.estimateDaysMin ?? 0}
-                onChange={(e) => setShipping({ ...shipping, estimateDaysMin: Number(e.target.value) || undefined })}
-              />
-            </div>
-            <div>
-              <label className={labelClass}>Estimated delivery - Maximum days</label>
-              <input
-                type="number"
-                className={inputClass}
-                value={shipping.estimateDaysMax ?? 0}
-                onChange={(e) => setShipping({ ...shipping, estimateDaysMax: Number(e.target.value) || undefined })}
-              />
-            </div>
-          </div>
+          <ShippingRatesFields shipping={shipping} setShipping={setShipping} currencySymbol={general.currencySymbol || general.currency || "Rs"} labelClass={labelClass} inputClass={inputClass} />
 
           <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between">

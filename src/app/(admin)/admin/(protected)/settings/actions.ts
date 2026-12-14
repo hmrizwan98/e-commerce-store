@@ -9,6 +9,7 @@ import { queueBackupExport, queueBackupImport } from "@/lib/firebase/services/ba
 import { createSuperAdminNotification } from "@/lib/firebase/repositories/superadmin-notifications";
 import { formatPhoneNumber } from "@/lib/notifications/whatsapp-service";
 import { adminDb } from "@/lib/firebase/admin";
+import { FieldValue } from "firebase-admin/firestore";
 import { getCourierSettingsView, saveCourierSettings } from "@/lib/courier/courier-credentials";
 import type { CourierSettingsInput, CourierSettingsView } from "@/lib/courier/courier-settings";
 import type {
@@ -45,8 +46,25 @@ export async function updateShippingSettings(settings: ShippingSettings): Promis
   // Courier settings have their own action (credentials must never be written to this
   // storefront-readable doc), so any `courier` sent here is ignored.
   const { courier: _ignored, ...rest } = settings;
+  const flatRate = Number(rest.flatRate);
+  if (!Number.isFinite(flatRate) || flatRate < 0) throw new Error("Delivery charge must be 0 or more.");
+  // Optional numbers: a blank/0 value means "turned off". With merge:true a plain undefined would be
+  // stripped and the OLD value kept (free delivery could never be switched off), so delete explicitly.
+  const optional = (v: unknown) => {
+    const n = Number(v);
+    return v != null && Number.isFinite(n) && n > 0 ? n : FieldValue.delete();
+  };
   const col = await tenantCollection("siteSettings");
-  await col.doc("shipping").set(stripUndefined(rest), { merge: true });
+  await col.doc("shipping").set(
+    {
+      ...stripUndefined(rest),
+      flatRate,
+      freeShippingThreshold: optional(rest.freeShippingThreshold),
+      estimateDaysMin: optional(rest.estimateDaysMin),
+      estimateDaysMax: optional(rest.estimateDaysMax),
+    },
+    { merge: true },
+  );
   revalidateStorefront();
 }
 

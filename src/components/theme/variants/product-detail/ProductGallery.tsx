@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 
@@ -16,6 +16,10 @@ export interface ProductGalleryProps {
   layout?: "grid" | "thumbnails";
   /** All product images - used by the "thumbnails" layout. */
   images?: string[];
+  /** "thumbnails" layout: change to the next image by itself every N ms (0 = off). Pauses while
+   * the shopper hovers/touches/focuses the gallery, when it is off-screen or the tab is hidden,
+   * and never runs for users who ask for reduced motion. */
+  autoplayMs?: number;
 }
 
 /**
@@ -35,8 +39,34 @@ export default function ProductGallery({
   mainImageClassName = "",
   layout = "grid",
   images = [],
+  autoplayMs = 4000,
 }: ProductGalleryProps) {
   const [manualImage, setManualImage] = useState<string | undefined>(undefined);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [interacting, setInteracting] = useState(false);
+  const [onScreen, setOnScreen] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onMq = () => setReducedMotion(mq.matches);
+    const onVis = () => setTabVisible(document.visibilityState === "visible");
+    onMq();
+    onVis();
+    mq.addEventListener?.("change", onMq);
+    document.addEventListener("visibilitychange", onVis);
+    let io: IntersectionObserver | undefined;
+    if (rootRef.current && "IntersectionObserver" in window) {
+      io = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { threshold: 0.3 });
+      io.observe(rootRef.current);
+    }
+    return () => {
+      mq.removeEventListener?.("change", onMq);
+      document.removeEventListener("visibilitychange", onVis);
+      io?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     setManualImage(undefined);
@@ -49,8 +79,21 @@ export default function ProductGallery({
     const index = Math.max(0, all.indexOf(displayedImage));
     const go = (delta: number) => setManualImage(all[(index + delta + all.length) % all.length]);
     const canBrowse = clickable && all.length > 1;
+    const autoplay = canBrowse && autoplayMs > 0 && !interacting && onScreen && tabVisible && !reducedMotion;
     return (
-      <div className={`flex flex-col-reverse lg:flex-row gap-3 lg:gap-4 ${className}`}>
+      <div
+        ref={rootRef}
+        className={`flex flex-col-reverse lg:flex-row gap-3 lg:gap-4 ${className}`}
+        onMouseEnter={() => setInteracting(true)}
+        onMouseLeave={() => setInteracting(false)}
+        onFocus={() => setInteracting(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInteracting(false);
+        }}
+        onTouchStart={() => setInteracting(true)}
+        onTouchEnd={() => setInteracting(false)}
+      >
+        {autoplay && <GalleryAutoplay key={index} ms={autoplayMs} onTick={() => go(1)} />}
         {all.length > 1 && (
           <div className="flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-y-auto lg:max-h-[640px] lg:w-20 shrink-0 pb-1 lg:pb-0 lg:pr-1">
             {all.map((src, i) => (
@@ -78,7 +121,16 @@ export default function ProductGallery({
           className={`relative w-full lg:w-auto lg:flex-1 lg:self-start rounded-2xl overflow-hidden bg-[var(--surface,#f5f5f4)] ${mainImageClassName}`}
           style={{ aspectRatio: "1 / 1" }}
         >
-          <Image fill priority sizes="(max-width: 1024px) 100vw, 50vw" src={displayedImage} className="object-contain" alt={alt} />
+          <Image
+            key={displayedImage}
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            src={displayedImage}
+            className="object-contain motion-safe:animate-[pdpGalleryFade_450ms_ease-out]"
+            alt={alt}
+          />
+          <style>{`@keyframes pdpGalleryFade{from{opacity:.35}to{opacity:1}}`}</style>
           {canBrowse && (
             <>
               <button
@@ -137,4 +189,16 @@ export default function ProductGallery({
       )}
     </div>
   );
+}
+
+/** One timer per shown image (keyed by index), so any manual click/arrow restarts the countdown
+ * instead of jumping again a moment later. */
+function GalleryAutoplay({ ms, onTick }: { ms: number; onTick: () => void }) {
+  const tick = useRef(onTick);
+  tick.current = onTick;
+  useEffect(() => {
+    const id = window.setTimeout(() => tick.current(), ms);
+    return () => window.clearTimeout(id);
+  }, [ms]);
+  return null;
 }
