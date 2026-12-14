@@ -7,6 +7,7 @@ import {
   FRONTSTORE_PREVIEW_HEADER,
   FRONTSTORE_COOKIE,
   ORIGINAL_PATH_HEADER,
+  REQUEST_PATH_HEADER,
 } from "@/lib/tenant/constants";
 import { normalizeHostname, parseHost } from "@/lib/tenant/hostname";
 
@@ -40,6 +41,8 @@ export function middleware(req: NextRequest) {
   requestHeaders.delete(ORIGINAL_PATH_HEADER);
 
   const pathname = req.nextUrl.pathname;
+  // Always overwritten (never trusted from the client) - see REQUEST_PATH_HEADER.
+  requestHeaders.set(REQUEST_PATH_HEADER, pathname);
 
   // Path-based tenant preview: /store/{slug} or /frontstore/{slug}
   const isStorePath = pathname.startsWith("/store/") || pathname === "/store";

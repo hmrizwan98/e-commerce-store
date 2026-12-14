@@ -1,4 +1,5 @@
 import "server-only";
+import { storefrontCached } from "@/lib/cache/storefront-cache";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { docData } from "./utils";
 import { safeQuery } from "./safe-query";
@@ -6,7 +7,7 @@ import type { Category } from "@/types/category";
 
 const COLLECTION = "categories";
 
-export async function getCategories(): Promise<Category[]> {
+async function getCategoriesUncached(): Promise<Category[]> {
   return safeQuery("getCategories", [], async () => {
     const col = await tenantCollection(COLLECTION);
     const snap = await col
@@ -21,12 +22,12 @@ export async function getCategories(): Promise<Category[]> {
   }, []);
 }
 
-export async function getHomepageCategories(): Promise<Category[]> {
+async function getHomepageCategoriesUncached(): Promise<Category[]> {
   const categories = await getCategories();
   return categories.filter((c) => c.showOnHomepage);
 }
 
-export async function getCategoryBySlug(slug: string): Promise<Category | null> {
+async function getCategoryBySlugUncached(slug: string): Promise<Category | null> {
   const col = await tenantCollection(COLLECTION);
   const snap = await col.where("slug", "==", slug).limit(1).get();
 
@@ -42,7 +43,7 @@ export async function getCategoryById(id: string): Promise<Category | null> {
   return docData<Category>(doc);
 }
 
-export async function getCategoriesByIds(ids: string[]): Promise<Category[]> {
+async function getCategoriesByIdsUncached(ids: string[]): Promise<Category[]> {
   if (!ids.length) return [];
   const col = await tenantCollection(COLLECTION);
   const refs = ids.map((id) => col.doc(id));
@@ -59,7 +60,7 @@ export async function getCategoriesByIds(ids: string[]): Promise<Category[]> {
  * cost otherwise. Reuses the same status/isDeleted/categoryIds fields as the
  * existing composite index used by searchProducts's category filter.
  */
-export async function getCategoryProductCounts(categoryIds: string[]): Promise<Record<string, number>> {
+async function getCategoryProductCountsUncached(categoryIds: string[]): Promise<Record<string, number>> {
   if (!categoryIds.length) return {};
   const productsCol = await tenantCollection("products");
   const entries = await Promise.all(
@@ -91,3 +92,12 @@ export async function getAllCategoriesForAdmin(includeDeleted = false): Promise<
       .filter((c): c is Category => c !== null);
   });
 }
+
+// Storefront data cache (src/lib/cache/storefront-cache.ts): served from the per-store cache on
+// storefront pages, live everywhere else (admin, actions, cart/checkout...). Cleared on every
+// write to this store's content.
+export const getCategories = storefrontCached("getCategories", getCategoriesUncached);
+export const getHomepageCategories = storefrontCached("getHomepageCategories", getHomepageCategoriesUncached);
+export const getCategoryBySlug = storefrontCached("getCategoryBySlug", getCategoryBySlugUncached);
+export const getCategoriesByIds = storefrontCached("getCategoriesByIds", getCategoriesByIdsUncached);
+export const getCategoryProductCounts = storefrontCached("getCategoryProductCounts", getCategoryProductCountsUncached);

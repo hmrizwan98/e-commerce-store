@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
 import { stripUndefined } from "@/lib/firebase/repositories/utils";
@@ -45,6 +46,6 @@ export async function updateAnalyticsSettings(
 
   revalidatePath("/admin/analytics/settings");
   revalidatePath("/admin/analytics/marketing");
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
   return { success: true, metaCapi: await getMetaCapiTokenView(store) };
 }

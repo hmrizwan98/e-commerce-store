@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { serverTimestamp } from "@/lib/firebase/admin";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
@@ -26,7 +27,7 @@ export interface AnnouncementBarFormInput {
 
 function revalidateStorefront() {
   revalidatePath("/admin/announcements");
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
 }
 
 export async function createAnnouncementBar(input: AnnouncementBarFormInput): Promise<string> {

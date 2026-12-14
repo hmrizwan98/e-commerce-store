@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import type { DocumentReference } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import { requireAdmin } from "@/lib/firebase/require-admin";
@@ -246,7 +247,7 @@ export async function syncHhcNowAction(): Promise<{ success: true; summary: Sync
     const orders = await syncHhcOrderStatuses(store, client, { deadline });
     revalidatePath("/admin/products");
     revalidatePath("/admin/dropshipping");
-    revalidatePath("/", "layout");
+    revalidateCurrentStorefront();
     revalidatePath("/admin/orders");
     return { success: true, summary, orders: { checked: orders.checked, trackingAdded: orders.trackingAdded, statusAdvanced: orders.statusAdvanced } };
   } catch (err) {
@@ -278,7 +279,7 @@ export async function repriceHhcProductAction(productId: string): Promise<{ succ
     if (typeof productId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(productId)) throw new HhcApiError("Invalid product.", 400);
     const r = await repriceHhcProduct(store, productId, client);
     revalidatePath("/admin/products");
-    revalidatePath("/", "layout");
+    revalidateCurrentStorefront();
     return { success: true, price: r.price };
   } catch (err) {
     return fail(err, "Couldn't update the price.");

@@ -1,4 +1,5 @@
 import "server-only";
+import { storefrontCached } from "@/lib/cache/storefront-cache";
 import { adminDb } from "../admin";
 import { docData } from "./utils";
 import { safeQuery } from "./safe-query";
@@ -8,7 +9,7 @@ import type { Review, ReviewStatus } from "@/types/review";
 
 const COLLECTION = "reviews";
 
-export async function getApprovedReviewsByProduct(
+async function getApprovedReviewsByProductUncached(
   productId: string,
   limit = 10
 ): Promise<Review[]> {
@@ -146,3 +147,7 @@ export async function getAllReviewsForAdmin(status?: ReviewStatus): Promise<Revi
   });
 }
 
+// Storefront data cache (src/lib/cache/storefront-cache.ts): served from the per-store cache on
+// storefront pages, live everywhere else (admin, actions, cart/checkout...). Cleared on every
+// write to this store's content.
+export const getApprovedReviewsByProduct = storefrontCached("getApprovedReviewsByProduct", getApprovedReviewsByProductUncached);

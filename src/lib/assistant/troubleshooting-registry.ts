@@ -566,4 +566,37 @@ export const TROUBLESHOOTING_REGISTRY: TroubleshootingEntry[] = [
     actionLabel: "Open Dashboard",
     exampleQuestions: ["Admin page load nahi ho raha, something went wrong aa raha hai", "Admin page is not loading, something went wrong"],
   },
+  {
+    id: "storefront_shows_old_data",
+    title: "Storefront Still Shows Old Price / Old Info",
+    keywords: [
+      "purana price",
+      "purani price",
+      "old price",
+      "price update nahi",
+      "price change nahi",
+      "purana data",
+      "old data",
+      "old info",
+      "update nahi ho raha website",
+      "website par update",
+      "storefront update",
+      "cache",
+      "stale",
+    ],
+    symptomUrdu: "Admin mein price / naam / settings badle lekin storefront par abhi bhi purana nazar aa raha hai.",
+    symptomEnglish: "You changed a price / name / setting in Admin but the storefront still shows the old one.",
+    checklist: [
+      { urdu: "Save / Save changes dabaya aur 'saved' message aaya? Har save storefront ko foran update kar deta hai.", english: "Did you click Save / Save changes and see the 'saved' message? Every save updates the storefront right away." },
+      { urdu: "Storefront ka page refresh kiya? Jo page pehle se khula ho wo khud nahi badalta.", english: "Did you refresh the storefront page? A page that was already open doesn't change by itself." },
+      { urdu: "Theme / design ki tabdeeli ho to 'Publish Live' dabaya? Draft storefront par nahi aata.", english: "For theme / design changes, did you click 'Publish Live'? Drafts don't reach the storefront." },
+    ],
+    fixUrdu:
+      "Admin se save ki gayi har cheez storefront par foran aa jati hai - page refresh karein. Agar data Admin ke bahar se badla gaya ho (maslan Webriiz team ne database mein seedha) aur phir bhi purana dikhe, to Webriiz support se 'storefront cache clear' karne ko kahein - ye sirf Super Admin kar sakta hai.",
+    fixEnglish:
+      "Anything saved in Admin reaches the storefront immediately - refresh the page. If the data was changed outside Admin (e.g. directly in the database by the Webriiz team) and still looks old, ask Webriiz support to 'clear the storefront cache' - only Super Admin can do that.",
+    route: "/admin/products",
+    actionLabel: "Open Products",
+    exampleQuestions: ["Price change ki lekin website par purana price aa raha hai", "The storefront still shows the old price"],
+  },
 ];

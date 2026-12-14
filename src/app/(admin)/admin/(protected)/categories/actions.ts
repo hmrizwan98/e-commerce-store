@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { FieldValue } from "firebase-admin/firestore";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
@@ -27,12 +28,7 @@ export interface CategoryFormInput {
 function revalidateStorefront(slug?: string) {
   revalidatePath("/admin/categories");
   revalidatePath("/admin/products");
-  revalidatePath("/");
-  revalidatePath("/collection");
-  revalidatePath("/collection-2");
-  revalidatePath("/search");
-  revalidatePath("/category/[slug]", "page");
-  if (slug) revalidatePath(`/category/${slug}`);
+  revalidateCurrentStorefront();
 }
 
 export async function createCategory(input: CategoryFormInput): Promise<string> {

@@ -9,6 +9,7 @@ import {
   getDraftThemeConfig,
 } from "@/lib/theme/theme-repository";
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import type { SystemThemeConfig } from "@/lib/theme/theme-types";
 
 /** Persists the customizer's in-memory draft. Never touches the live storefront. */
@@ -69,7 +70,7 @@ export async function publishCustomizerAction(opts: { force?: boolean } = {}): P
   await setActiveThemeConfig(withoutSectionStaging(currentDraft as unknown as Record<string, unknown>) as Partial<SystemThemeConfig>);
   await clearSectionStaging(["draft", "active"]);
 
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
   revalidatePath("/admin/appearance/customize/preview");
   return { ok: true, sectionsBaseline };
 }

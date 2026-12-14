@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
@@ -51,19 +52,19 @@ export async function approveReview(id: string, productId: string): Promise<void
   await requireAdmin();
   await updateReviewAndRecomputeRating(id, productId, { status: "approved" });
   revalidatePath("/admin/reviews");
-  revalidatePath("/product", "layout");
+  revalidateCurrentStorefront();
 }
 
 export async function rejectReview(id: string, productId: string): Promise<void> {
   await requireAdmin();
   await updateReviewAndRecomputeRating(id, productId, { status: "rejected" });
   revalidatePath("/admin/reviews");
-  revalidatePath("/product", "layout");
+  revalidateCurrentStorefront();
 }
 
 export async function deleteReview(id: string, productId: string): Promise<void> {
   await requireAdmin();
   await updateReviewAndRecomputeRating(id, productId, { delete: true });
   revalidatePath("/admin/reviews");
-  revalidatePath("/product", "layout");
+  revalidateCurrentStorefront();
 }

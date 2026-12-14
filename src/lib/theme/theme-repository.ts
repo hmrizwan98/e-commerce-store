@@ -10,10 +10,9 @@ import type { ThemeLogos } from "@/types/theme";
 import type { SystemThemeConfig, ThemePresetId, PopupThemeConfig } from "./theme-types";
 import { applyPopupOperation, type PopupOperation } from "./theme-popup";
 import { adminDb } from "@/lib/firebase/admin";
-import { requireCurrentTenant, getCurrentTenant } from "@/lib/tenant/current";
-import { headers } from "next/headers";
-import { IS_ADMIN_HOST_HEADER } from "@/lib/tenant/constants";
-import { processCache, STOREFRONT_CACHE_TTL_MS } from "@/lib/process-cache";
+import { requireCurrentTenant } from "@/lib/tenant/current";
+import { storefrontCached } from "@/lib/cache/storefront-cache";
+import { markCacheDegraded } from "@/lib/cache/cache-scope";
 
 const THEME_SETTINGS_COLLECTION = "themeSettings";
 const THEMES_COLLECTION = "themes";
@@ -50,7 +49,10 @@ function deepMergeTheme(preset: SystemThemeConfig, override: Partial<SystemTheme
  * doesn't set. Shared by the live and the draft resolver so the preview matches the storefront.
  */
 async function applyLegacyBranding(config: SystemThemeConfig, raw: Partial<SystemThemeConfig> | null): Promise<void> {
-  const branding = await getBrandingSettings().catch(() => null);
+  const branding = await getBrandingSettings().catch(() => {
+    markCacheDegraded();
+    return null;
+  });
   if (!branding) return;
   if (branding.primaryColor && !raw?.colors?.primary) config.colors.primary = branding.primaryColor;
   if (branding.secondaryColor && !raw?.colors?.secondary) config.colors.secondary = branding.secondaryColor;
@@ -63,16 +65,12 @@ async function applyLegacyBranding(config: SystemThemeConfig, raw: Partial<Syste
 
 /**
  * Resolves the current tenant's active SystemThemeConfig.
- * Fully memoized per-request via requestMemo to prevent duplicate Firestore queries.
+ * Memoized per-request (requestMemo); on storefront pages it is also served from the per-store
+ * data cache (storefront-cache.ts) - Store Admin (customizer, theme editor) always reads live,
+ * and publishing a theme clears the cache (themeSettings/active write).
  */
 export async function getActiveThemeConfig(): Promise<SystemThemeConfig> {
-  return requestMemo("active-theme-config", async () => {
-    // Store Admin (customizer, theme editor) always reads fresh; storefront requests share it
-    // for a few seconds across requests (process-cache.ts) - it was 2 reads on every request.
-    const tenant = headers().get(IS_ADMIN_HOST_HEADER) === "1" ? null : await getCurrentTenant();
-    if (!tenant || tenant.status !== "active") return resolveActiveThemeConfig();
-    return processCache(`theme-config:${tenant.id}`, STOREFRONT_CACHE_TTL_MS, () => resolveActiveThemeConfig());
-  });
+  return requestMemo("active-theme-config", () => getActiveThemeConfigCached());
 }
 
 async function resolveActiveThemeConfig(): Promise<SystemThemeConfig> {
@@ -103,6 +101,7 @@ async function resolveActiveThemeConfig(): Promise<SystemThemeConfig> {
     return mergedConfig;
   } catch (error) {
     console.error("Error resolving active theme config, using fallback:", error);
+    markCacheDegraded(); // serve the fallback, but never cache it
     return DEFAULT_SYSTEM_THEME;
   }
 }
@@ -235,3 +234,5 @@ export async function applyPopupForCurrentStore(op: PopupOperation, popup?: Popu
   const tenant = await requireCurrentTenant();
   return applyPopupOperation(adminDb(), tenant.id, op, popup);
 }
+
+const getActiveThemeConfigCached = storefrontCached("getActiveThemeConfig", resolveActiveThemeConfig);

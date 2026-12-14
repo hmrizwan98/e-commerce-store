@@ -177,6 +177,8 @@ const CASES: [string, Expect][] = [
   ["Product storefront par nahi dikh raha", { t: "product_not_appearing" }],
   ["Admin page load nahi ho raha, something went wrong aa raha hai", { t: "admin_page_wont_load" }],
   ["Admin page par request timed out error aa raha hai", { t: "admin_page_wont_load" }],
+  ["Price change ki lekin website par purana price aa raha hai", { t: "storefront_shows_old_data" }],
+  ["The storefront still shows the old price", { t: "storefront_shows_old_data" }],
   ["Why isn't my new product showing up?", { t: "product_not_appearing" }],
   ["Product save nahi ho raha", { t: "product_save_error" }],
   ["Image upload nahi ho rahi", { t: "image_not_showing" }],

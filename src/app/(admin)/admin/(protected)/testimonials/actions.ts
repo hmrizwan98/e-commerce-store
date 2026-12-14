@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { adminDb, serverTimestamp } from "@/lib/firebase/admin";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
@@ -22,8 +23,7 @@ export interface TestimonialFormInput {
 
 function revalidateStorefront() {
   revalidatePath("/admin/testimonials");
-  revalidatePath("/", "layout");
-  revalidatePath("/about");
+  revalidateCurrentStorefront();
 }
 
 export async function createTestimonial(input: TestimonialFormInput): Promise<string> {

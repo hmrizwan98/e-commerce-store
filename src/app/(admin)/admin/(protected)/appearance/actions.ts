@@ -13,12 +13,13 @@ import {
 import { withoutSectionStaging } from "@/lib/theme/theme-safety";
 import type { ThemeLogos } from "@/types/theme";
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import type { SystemThemeConfig, PopupThemeConfig } from "@/lib/theme/theme-types";
 
 export async function saveThemeDraftAction(draftConfig: Partial<SystemThemeConfig>) {
   await requireAdmin();
   await saveDraftThemeConfig(draftConfig);
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
   return { ok: true, message: "Theme draft saved successfully." };
 }
 
@@ -28,7 +29,7 @@ export async function publishThemeAction() {
   // Theme settings only - homepage sections are published from the Customizer (non-destructive
   // path); the section staging copy never goes into the live theme doc.
   await setActiveThemeConfig(withoutSectionStaging(currentDraft as unknown as Record<string, unknown>) as Partial<SystemThemeConfig>);
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
   return { ok: true, message: "Theme published to storefront live!" };
 }
 
@@ -50,7 +51,7 @@ export async function resetThemeDraftAction() {
   const activeConfig = await getActiveThemeConfig();
   await saveDraftThemeConfig(withoutSectionStaging(activeConfig as unknown as Record<string, unknown>) as Partial<SystemThemeConfig>);
   await clearSectionStaging(["draft"]);
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
   return { ok: true, message: "Draft reset to published theme state." };
 }
 
@@ -58,7 +59,7 @@ export async function resetThemeDraftAction() {
 export async function saveThemeLogosAction(logos: Partial<ThemeLogos>) {
   await requireAdmin();
   await saveThemeLogos(logos);
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
   return { ok: true as const };
 }
 
@@ -77,7 +78,7 @@ export async function savePopupDraftAction(popup: PopupThemeConfig) {
 export async function publishPopupAction(popup: PopupThemeConfig) {
   await requireAdmin();
   await applyPopupForCurrentStore("publish", popup);
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
   return { ok: true, message: "Popup published to storefront." };
 }
 

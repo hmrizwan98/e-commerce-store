@@ -223,6 +223,7 @@ const PROBLEM_MARKERS = [
   "cannot", "aren't", "arent", "disabled", "disappeared", "disappearing", "disappear", "gone",
   "issue", "problem", "masla", "error", "stuck", "fail", "failed",
   "khali", "ghayab", "gayab", "broken", "invalid", "galat", "wrong", "404",
+  "purana", "purani", "still shows", "still showing", "outdated",
 ];
 
 /** Query "feels like" a problem report (something's broken) rather than a how-to

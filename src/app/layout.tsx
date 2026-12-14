@@ -16,7 +16,8 @@ import { poppins } from "@/lib/theme/default-font";
 import { getCurrentTenant } from "@/lib/tenant/current";
 import { getCustomDomainRedirect } from "@/lib/domains/redirect";
 import { isPlatformDomainRequest } from "@/lib/tenant/platform-domain";
-import { FRONTSTORE_PREVIEW_HEADER, IS_ADMIN_HOST_HEADER, IS_SUPER_ADMIN_HOST_HEADER, ORIGINAL_PATH_HEADER } from "@/lib/tenant/constants";
+import { FRONTSTORE_PREVIEW_HEADER, IS_ADMIN_HOST_HEADER, IS_SUPER_ADMIN_HOST_HEADER, ORIGINAL_PATH_HEADER, REQUEST_PATH_HEADER } from "@/lib/tenant/constants";
+import { isUncachedStorefrontPath } from "@/lib/cache/storefront-cache";
 import { requestMemo } from "@/lib/request-cache";
 import { processCache, STOREFRONT_CACHE_TTL_MS } from "@/lib/process-cache";
 import { PLATFORM_SITE_URL } from "@/lib/marketing/site-url";
@@ -96,20 +97,22 @@ async function computeThemeAndSettings(): Promise<{
     const [theme, general] = await Promise.all([getActiveTheme(), getGeneralSettings()]);
     return { tenantId: tenant.id, theme, general, suspended: false, headerMenu: null, footerMenu: null, hiddenNavHrefs: [] };
   }
-  // Storefront: this runs for EVERY request incl. each link prefetch - share it across requests
-  // for a few seconds (process-cache.ts) instead of ~8 Firestore reads every time.
-  const [theme, general, headerMenu, footerMenu, aboutPage] = await processCache(
-    `layout:${tenant.id}`,
-    STOREFRONT_CACHE_TTL_MS,
-    () =>
-      Promise.all([
-        getActiveTheme(),
-        getGeneralSettings(),
-        getMenuOrNull("header"),
-        getMenuOrNull("footer"),
-        getPageBySlug("about").catch(() => null),
-      ])
-  );
+  // Storefront: this runs for EVERY request incl. each link prefetch. On normal pages these reads
+  // come from the per-store data cache (storefront-cache.ts, cleared on every save). Cart,
+  // checkout, account and order-tracking read live data, so there just the header/footer chrome
+  // is shared across requests for a few seconds (process-cache.ts) instead of ~8 reads each time.
+  const loadChrome = () =>
+    Promise.all([
+      getActiveTheme(),
+      getGeneralSettings(),
+      getMenuOrNull("header"),
+      getMenuOrNull("footer"),
+      getPageBySlug("about").catch(() => null),
+    ]);
+  const onLivePage = isUncachedStorefrontPath(headers().get(REQUEST_PATH_HEADER) ?? "");
+  const [theme, general, headerMenu, footerMenu, aboutPage] = onLivePage
+    ? await processCache(`layout:${tenant.id}`, STOREFRONT_CACHE_TTL_MS, loadChrome)
+    : await loadChrome();
   // No published About page (Store Admin → Pages, slug "about") -> no About links.
   const hiddenNavHrefs = aboutPage ? [] : ["/about"];
   return { tenantId: tenant.id, theme, general, suspended: false, headerMenu, footerMenu, hiddenNavHrefs };

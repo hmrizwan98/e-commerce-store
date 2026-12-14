@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { FieldValue } from "firebase-admin/firestore";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
@@ -13,5 +14,5 @@ export async function updateMenu(id: "header" | "footer", items: NavItem[]): Pro
     .doc(id)
     .set({ id, items: stripUndefined(items), updatedAt: FieldValue.serverTimestamp() });
   revalidatePath("/admin/menus");
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
 }

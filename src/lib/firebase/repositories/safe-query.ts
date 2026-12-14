@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { getCacheScope, markCacheDegraded } from "@/lib/cache/cache-scope";
 
 interface CacheEntry<T> {
   data: T;
@@ -26,7 +27,8 @@ const MAX_CACHE_ENTRIES = 1000;
  */
 export async function safeQuery<T>(label: string, fallback: T, fn: () => Promise<T>, cacheArgs?: readonly unknown[]): Promise<T> {
   let cacheKey: string | null = null;
-  if (cacheArgs) {
+  // Inside a storefront data-cache read the shared cache already covers this - no second layer.
+  if (cacheArgs && !getCacheScope()) {
     try {
       const hdrs = headers();
       const tenantSlug = hdrs.get("x-tenant-slug") || hdrs.get("x-forwarded-host") || "";
@@ -54,6 +56,7 @@ export async function safeQuery<T>(label: string, fallback: T, fn: () => Promise
   } catch (err) {
     if (isMissingIndexError(err)) {
       console.error(`[safeQuery] "${label}" - Firestore composite index missing or still building, returning fallback.`, err);
+      markCacheDegraded(); // don't keep this empty fallback in the storefront cache for a week
       return fallback;
     }
     throw err;

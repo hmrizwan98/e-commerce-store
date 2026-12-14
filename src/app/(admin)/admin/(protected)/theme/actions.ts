@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { serverTimestamp } from "@/lib/firebase/admin";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
@@ -13,7 +14,7 @@ const COLLECTION = "themes";
 
 function revalidateStorefront() {
   revalidatePath("/admin/theme");
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
 }
 
 function logoUrls(logos: Theme["logos"] | undefined): (string | undefined)[] {

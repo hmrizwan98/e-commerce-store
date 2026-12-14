@@ -3634,10 +3634,10 @@ cuts the request at 10 s.
   page's skeleton at once (`src/components/admin/RouteSkeleton.tsx`). The skeleton clears when
   the URL changes, or after 20 s as a safety net.
 - `src/lib/process-cache.ts` is a per-instance cache for storefront requests only. Each key
-  includes the store id or slug, so stores never share entries. It holds the tenant lookup
-  (`current.ts`), the layout theme, settings and menus (`layout.tsx`) and
-  `getActiveThemeConfig()` for **30 s**. An admin change can therefore take up to 30 s to show
-  on the storefront. Admin and Super Admin hosts always read fresh.
+  includes the store id or slug, so stores never share entries. It now holds only the tenant
+  lookup (`current.ts`, 30 s) and, on cart/checkout/account/order-tracking pages, the layout's
+  header/footer data (`layout.tsx`, 30 s). Everything else on the storefront uses the storefront
+  data cache below. Admin and Super Admin hosts always read fresh.
 - On the admin host the root layout skips menus and the About page. Admin tab metadata (store
   name and favicon) is cached for 60 s per host. Admin pages are now `noindex`.
 - `/api/admin/pending-orders` uses `count()` plus the newest pending id as a signature. The
@@ -3652,3 +3652,93 @@ cuts the request at 10 s.
   table skeleton.
 - Tables: `SkeletonTablePage`, with a search bar, thumbnail rows and pagination.
 - Inventory, Messages and Settings each have their own skeleton.
+
+### Storefront data cache (1 week, cleared on every save)
+
+Storefront pages read their catalogue and settings from the **Next.js Data Cache**. On Vercel
+that cache is shared by all server instances. So a page view usually costs **0 Firestore
+reads**, however many visitors there are. Every save clears that store's entries at once, so
+visitors never wait a week for a change.
+
+| Measured (production build, emulator) | First view | Next views |
+|---|---|---|
+| Store home | 81 reads (cold) | **0** |
+| Product page | 14 | **0** |
+| Collection page / search | 54 / 42 | **0** |
+| Steady state after 35 s idle, any page | — | ~3 (tenant lookup + time-based banners/blog) |
+| Cart (always live) | 8 | 5 |
+
+**How it works** (`src/lib/cache/`):
+
+- `storefront-cache.ts` → `storefrontCached(name, fn)` wraps a repository read with
+  `unstable_cache`.
+  - Key: store id + function name + arguments.
+  - Tags: `store:{storeId}` and `storefront`.
+  - `revalidate`: 7 days. This is only a backstop; invalidation does the real work.
+- **Wrapped reads:**
+  - Products: featured/new/best/sale lists, list, by slug, variants, related, by ids, search, filter facets.
+  - Categories, brands, collections.
+  - Testimonials, approved reviews, CMS pages and page sections, homepage sections, FAQs, menus.
+  - Site settings: general, shipping, payments, analytics, WhatsApp, branding, localization, SEO, tax.
+  - The active theme config.
+- **Never cached:**
+  - Store Admin and Super Admin hosts.
+  - Server Actions (`next-action` header) and `/api`.
+  - Cart, checkout, order tracking, account pages, login/signup.
+  - Requests without an active store.
+  - **Time-based reads:** announcement bars, blog posts (publish date), scheduled banners. These stay live.
+  - Orders, customers and stock checks during checkout. These go through Server Actions or APIs and are always live.
+- **Visitor path:** the middleware sets `x-webriiz-request-path` from the path the visitor
+  requested. The client can never set this header.
+- **Tenant inside the cache:** `unstable_cache` forbids `headers()` inside the cached function.
+  So the wrapper resolves the store first, then runs the read inside an AsyncLocalStorage scope
+  (`cache-scope.ts`). `getCurrentTenant()` and `requestMemo()` read the store from that scope.
+- **Fallbacks are not cached:** a read that hit an error and returned a fallback calls
+  `markCacheDegraded()`. Examples: `safeQuery` with a missing index, or the theme fallback.
+  The visitor still sees the fallback, but it is not stored.
+- **Cached values are plain JSON:** Firestore Timestamps become millis. A cache miss and a
+  cache hit return the same shape.
+
+**Invalidation.** Any of these three clears the cache:
+
+1. **Write hook** (`write-invalidation.ts`, installed in `adminDb()`). After any successful
+   Firestore commit, it clears the store whose storefront content changed. Every Admin SDK
+   write ends in `WriteBatch._commit`: doc set/update/delete, add, batch, transaction and
+   BulkWriter. That covers every path: admin forms, bulk import, HHC supplier sync, stock
+   decrement on orders, review moderation, Super Admin edits and the theme installer.
+   - Content collections: products (+variants), categories, brands, collections, pages
+     (+sections), FAQs, testimonials, homepage sections, menus, site settings, the
+     `themeSettings` active doc, themes, banners, announcement bars, and the store doc.
+   - Orders, customers, visitors, analytics, notifications and the theme draft never clear it.
+   - Verified on its own: with the explicit call switched off, an admin price change still
+     showed on the storefront on the next view.
+2. **Admin actions** call `revalidateCurrentStorefront()`. This replaces the old
+   `revalidatePath("/", "layout")` and `revalidatePath("/product"…)` calls, which cleared
+   **every store on the platform**. Now only the saving store is cleared.
+3. **Super Admin button: "Clear storefront cache"**
+   - On a store's page, it clears that store.
+   - In Super Admin → Platform Settings, "Clear cache for all stores" clears every store.
+   - Use it only after editing data directly in the Firebase console, which bypasses the app.
+   - Store admins don't have it, and don't need it: their saves clear their store automatically.
+   - Actions: `src/app/(superadmin)/superadmin/(protected)/cache-actions.ts` (`requireSuperAdmin`).
+
+**Kill switch:** set `STOREFRONT_DATA_CACHE=off` (see `.env.example`). Every read then goes to
+Firestore, as before.
+
+**Adding a new storefront read:** wrap it with `storefrontCached("uniqueName", fn)` only if it
+doesn't depend on the current time or the visitor. **Adding a new content collection:** add it
+to `STOREFRONT_CONTENT_COLLECTIONS` in `write-invalidation.ts`. Top-level `reviews` and
+`blogPosts` have no store id in their path: review moderation also rewrites the product (which
+clears its store), and blog reads are not cached.
+
+**Tests:**
+
+- `npx tsx --require ./scripts/stub-server-only.cjs --test scripts/test-storefront-cache.ts`
+  covers write-path mapping, the commit hook (after success only, never on failure), tags,
+  scope isolation and live paths.
+- Verified end to end on a production build:
+  - Two-store isolation.
+  - A direct database edit stays cached until the Super Admin button is used.
+  - An admin price change shows immediately.
+  - Clearing one store leaves the other cached.
+  - "Clear all" clears both.

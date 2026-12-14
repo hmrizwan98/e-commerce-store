@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { FieldValue } from "firebase-admin/firestore";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
@@ -12,7 +13,7 @@ const COLLECTION = "homepageSections";
 
 function revalidateStorefront() {
   revalidatePath("/admin/homepage");
-  revalidatePath("/");
+  revalidateCurrentStorefront();
 }
 
 function tileImages(config: HomepageSectionConfig | undefined): (string | undefined)[] {

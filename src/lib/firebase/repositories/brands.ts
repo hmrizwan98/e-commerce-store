@@ -1,4 +1,5 @@
 import "server-only";
+import { storefrontCached } from "@/lib/cache/storefront-cache";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { docData } from "./utils";
 import { safeQuery } from "./safe-query";
@@ -6,7 +7,7 @@ import type { Brand } from "@/types/brand";
 
 const COLLECTION = "brands";
 
-export async function getBrands(): Promise<Brand[]> {
+async function getBrandsUncached(): Promise<Brand[]> {
   return safeQuery("getBrands", [], async () => {
     const col = await tenantCollection(COLLECTION);
     const snap = await col
@@ -21,7 +22,7 @@ export async function getBrands(): Promise<Brand[]> {
   }, []);
 }
 
-export async function getBrandsByIds(ids: string[]): Promise<Brand[]> {
+async function getBrandsByIdsUncached(ids: string[]): Promise<Brand[]> {
   if (!ids || !ids.length) return [];
   return safeQuery("getBrandsByIds", [], async () => {
     const col = await tenantCollection(COLLECTION);
@@ -40,7 +41,7 @@ export async function getBrandsByIds(ids: string[]): Promise<Brand[]> {
   });
 }
 
-export async function getBrandBySlug(slug: string): Promise<Brand | null> {
+async function getBrandBySlugUncached(slug: string): Promise<Brand | null> {
   const col = await tenantCollection(COLLECTION);
   const snap = await col
     .where("slug", "==", slug)
@@ -74,3 +75,10 @@ export async function getAllBrandsForAdmin(includeDeleted = false): Promise<Bran
       .filter((b): b is Brand => b !== null);
   });
 }
+
+// Storefront data cache (src/lib/cache/storefront-cache.ts): served from the per-store cache on
+// storefront pages, live everywhere else (admin, actions, cart/checkout...). Cleared on every
+// write to this store's content.
+export const getBrands = storefrontCached("getBrands", getBrandsUncached);
+export const getBrandsByIds = storefrontCached("getBrandsByIds", getBrandsByIdsUncached);
+export const getBrandBySlug = storefrontCached("getBrandBySlug", getBrandBySlugUncached);

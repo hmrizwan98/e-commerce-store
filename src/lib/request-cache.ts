@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { getCacheScope } from "@/lib/cache/cache-scope";
 
 const store = new WeakMap<Headers, Map<string, Promise<unknown>>>();
 
@@ -12,6 +13,12 @@ const store = new WeakMap<Headers, Map<string, Promise<unknown>>>();
  * primitive at all.
  */
 export function requestMemo<T>(key: string, compute: () => Promise<T>): Promise<T> {
+  // Inside a storefront data-cache callback headers() is off-limits - memoize per callback instead.
+  const scope = getCacheScope();
+  if (scope) {
+    if (!scope.memo.has(key)) scope.memo.set(key, compute());
+    return scope.memo.get(key) as Promise<T>;
+  }
   const hdrs = headers();
   let bucket = store.get(hdrs);
   if (!bucket) {

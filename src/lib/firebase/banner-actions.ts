@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { adminDb, serverTimestamp } from "@/lib/firebase/admin";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
@@ -42,7 +43,7 @@ const ADMIN_PATH_BY_PLACEMENT: Record<BannerPlacement, string> = {
 
 function revalidateStorefront(placement: BannerPlacement) {
   revalidatePath(ADMIN_PATH_BY_PLACEMENT[placement]);
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
 }
 
 export async function createBanner(placement: BannerPlacement, input: BannerFormInput): Promise<string> {
@@ -134,5 +135,5 @@ export async function reorderBanners(orderedIds: string[]): Promise<void> {
   await batch.commit();
   revalidatePath("/admin/hero-slides");
   revalidatePath("/admin/promo-banners");
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
 }

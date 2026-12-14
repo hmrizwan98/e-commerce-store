@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { serverTimestamp } from "@/lib/firebase/admin";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
@@ -22,8 +23,7 @@ export interface BrandFormInput {
 
 function revalidateStorefront(slug?: string) {
   revalidatePath("/admin/brands");
-  revalidatePath("/");
-  if (slug) revalidatePath(`/brand/${slug}`);
+  revalidateCurrentStorefront();
 }
 
 export async function createBrand(input: BrandFormInput): Promise<string> {

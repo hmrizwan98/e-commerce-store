@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { serverTimestamp } from "@/lib/firebase/admin";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
@@ -14,7 +15,7 @@ export interface FaqFormInput {
 
 function revalidateStorefront() {
   revalidatePath("/admin/faqs");
-  revalidatePath("/faq");
+  revalidateCurrentStorefront();
 }
 
 export async function createFaq(input: FaqFormInput): Promise<string> {

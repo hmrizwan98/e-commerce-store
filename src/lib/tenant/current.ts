@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { adminDb } from "@/lib/firebase/admin";
 import { docData } from "@/lib/firebase/repositories/utils";
 import { requestMemo } from "@/lib/request-cache";
+import { getCacheScope } from "@/lib/cache/cache-scope";
 import { processCache, STOREFRONT_CACHE_TTL_MS } from "@/lib/process-cache";
 import {
   TENANT_SLUG_HEADER,
@@ -27,7 +28,33 @@ import type { Store } from "@/types/store";
  * requireCurrentTenant() enforces status === "active" and rejects suspended stores.
  */
 export async function getCurrentTenant(): Promise<Store | null> {
-  return requestMemo("current-tenant", () => resolveCurrentTenant());
+  // Inside a storefront data-cache callback (storefront-cache.ts) the store was already resolved.
+  const scope = getCacheScope();
+  if (scope) return scope.tenant;
+  const hdrs = headers();
+  return requestMemo("current-tenant", () =>
+    resolveCurrentTenant().then((tenant) => {
+      resolvedTenantIds.set(hdrs, tenant?.id ?? null);
+      return tenant;
+    })
+  );
+}
+
+const resolvedTenantIds = new WeakMap<object, string | null>();
+
+/**
+ * The store id getCurrentTenant() already resolved for this request, read synchronously
+ * (null if it hasn't run yet or there is no request). Lets sync helpers such as
+ * revalidateCurrentStorefront() target just this store without another await.
+ */
+export function peekCurrentTenantId(): string | null {
+  const scope = getCacheScope();
+  if (scope) return scope.tenant.id;
+  try {
+    return resolvedTenantIds.get(headers()) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 async function resolveCurrentTenant(): Promise<Store | null> {

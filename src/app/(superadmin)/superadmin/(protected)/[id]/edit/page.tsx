@@ -10,6 +10,7 @@ import { getPlatformBaseUrl } from "@/lib/platform/base-url";
 import { getStoreAdminUrl } from "@/lib/platform/tenant-url";
 import { STATUS_BADGE_CLASS } from "@/lib/superadmin/status-badge";
 import StoreDetailsTabs from "../../StoreDetailsTabs";
+import ClearCacheButton from "../../ClearCacheButton";
 import { getStoreCommissionOverview } from "@/lib/finance/commission-service";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 
@@ -77,6 +78,7 @@ export default async function EditStorePage({ params, searchParams }: { params: 
             </a>
           </div>
         </div>
+        <ClearCacheButton storeId={store.id} storeName={store.name} />
       </div>
 
       <StoreDetailsTabs

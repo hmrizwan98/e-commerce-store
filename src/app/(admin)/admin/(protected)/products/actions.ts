@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { ProductInputError, productSaveError, duplicateSlugMessage, isNextControlFlowError, type ProductSaveResult } from "@/lib/products/product-save";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
@@ -123,12 +124,7 @@ function validateProductNumbers(input: {
 
 function revalidateStorefront(slug?: string) {
   revalidatePath("/admin/products");
-  revalidatePath("/");
-  revalidatePath("/collection");
-  revalidatePath("/collection-2");
-  revalidatePath("/search");
-  revalidatePath("/category/[slug]", "page");
-  if (slug) revalidatePath(`/product/${slug}`);
+  revalidateCurrentStorefront();
 }
 
 async function currentStoreRef() {
@@ -407,8 +403,7 @@ export async function executeProductBulkImportAction(
   const result = await executeProductBulkImport(items, fileName);
   revalidatePath("/admin/products");
   revalidatePath("/admin/products/bulk");
-  revalidatePath("/collection");
-  revalidatePath("/");
+  revalidateCurrentStorefront();
   return result;
 }
 

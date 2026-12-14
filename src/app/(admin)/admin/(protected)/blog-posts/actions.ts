@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { adminDb, serverTimestamp } from "@/lib/firebase/admin";
 import { requireAdmin } from "@/lib/firebase/require-admin";
 import { stripUndefined } from "@/lib/firebase/repositories/utils";
@@ -22,8 +23,7 @@ export interface BlogPostFormInput {
 
 function revalidateStorefront() {
   revalidatePath("/admin/blog-posts");
-  revalidatePath("/", "layout");
-  revalidatePath("/blog");
+  revalidateCurrentStorefront();
 }
 
 export async function createBlogPost(input: BlogPostFormInput): Promise<string> {

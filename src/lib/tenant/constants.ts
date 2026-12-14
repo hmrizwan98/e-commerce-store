@@ -22,3 +22,8 @@ export const FRONTSTORE_COOKIE = "frontstore_tenant";
  * admin-host rewrite) - lets the root layout redirect {slug}.ROOT_DOMAIN visitors to the
  * same page on the store's own custom domain. Set only by middleware.ts. */
 export const ORIGINAL_PATH_HEADER = "x-webriiz-original-path";
+
+/** The pathname the visitor requested (before any rewrite). Set only by middleware.ts - the
+ * storefront data cache (src/lib/cache/storefront-cache.ts) reads it to keep cart, checkout,
+ * account and order-tracking pages on live data. */
+export const REQUEST_PATH_HEADER = "x-webriiz-request-path";

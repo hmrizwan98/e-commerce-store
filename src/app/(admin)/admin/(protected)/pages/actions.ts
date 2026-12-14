@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, serverTimestamp } from "@/lib/firebase/admin";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
@@ -23,10 +24,8 @@ export interface PageFormInput {
 
 function revalidateStorefront(slug?: string) {
   revalidatePath("/admin/pages");
-  if (slug) {
-    revalidatePath(`/${slug}`);
-    revalidatePath(`/pages/${slug}`);
-  }
+  void slug;
+  revalidateCurrentStorefront();
 }
 
 export async function createPage(input: PageFormInput): Promise<string> {

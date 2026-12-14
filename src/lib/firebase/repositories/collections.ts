@@ -1,4 +1,5 @@
 import "server-only";
+import { storefrontCached } from "@/lib/cache/storefront-cache";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { docData } from "./utils";
 import { safeQuery } from "./safe-query";
@@ -7,7 +8,7 @@ import type { Product } from "@/types/product";
 
 const COLLECTION = "collections";
 
-export async function getCollections(): Promise<Collection[]> {
+async function getCollectionsUncached(): Promise<Collection[]> {
   return safeQuery("getCollections", [], async () => {
     const col = await tenantCollection(COLLECTION);
     const snap = await col
@@ -22,7 +23,7 @@ export async function getCollections(): Promise<Collection[]> {
   }, []);
 }
 
-export async function getCollectionBySlug(slug: string): Promise<Collection | null> {
+async function getCollectionBySlugUncached(slug: string): Promise<Collection | null> {
   const col = await tenantCollection(COLLECTION);
   const snap = await col.where("slug", "==", slug).limit(1).get();
   if (snap.empty) return null;
@@ -33,7 +34,7 @@ export async function getCollectionBySlug(slug: string): Promise<Collection | nu
 
 /** Storefront-ready lookup, not yet wired into a browsing route (out of scope for this
  * pass - see README's Enterprise Product & Inventory Management section). */
-export async function getProductsByCollectionId(collectionId: string, limit = 24): Promise<Product[]> {
+async function getProductsByCollectionIdUncached(collectionId: string, limit = 24): Promise<Product[]> {
   return safeQuery("getProductsByCollectionId", [], async () => {
     const col = await tenantCollection("products");
     const snap = await col
@@ -69,3 +70,10 @@ export async function getAllCollectionsForAdmin(includeDeleted = false): Promise
       .filter((c): c is Collection => c !== null);
   });
 }
+
+// Storefront data cache (src/lib/cache/storefront-cache.ts): served from the per-store cache on
+// storefront pages, live everywhere else (admin, actions, cart/checkout...). Cleared on every
+// write to this store's content.
+export const getCollections = storefrontCached("getCollections", getCollectionsUncached);
+export const getCollectionBySlug = storefrontCached("getCollectionBySlug", getCollectionBySlugUncached);
+export const getProductsByCollectionId = storefrontCached("getProductsByCollectionId", getProductsByCollectionIdUncached);

@@ -266,7 +266,7 @@ test("safeQuery cache key includes tenant AND arguments; caching is opt-in", () 
   assert.notEqual(safeQueryCacheKey("glamix", "getBannersByPlacement", ["hero"]), safeQueryCacheKey("glamix", "getBannersByPlacement", ["promo1"]));
   assert.notEqual(safeQueryCacheKey("glamix", "x", []), safeQueryCacheKey("zyvora-hub", "x", []));
   const sq = read("src/lib/firebase/repositories/safe-query.ts");
-  assert.match(sq, /if \(cacheArgs\)/);
+  assert.match(sq, /if \(cacheArgs(\)| && !getCacheScope\(\)\))/); // opt-in; skipped inside a storefront data-cache read
   assert.match(sq, /if \(tenantSlug\) cacheKey = safeQueryCacheKey/);
   assert.match(read("src/lib/firebase/repositories/blog-posts.ts"), /queryPublicBlogPostBySlug\(adminDb\(\), tenant\.id, slug\), \[slug\]\)/);
   assert.match(read("src/lib/firebase/repositories/banners.ts"), /queryLiveBanners\(adminDb\(\), tenant\.id, placement\), \[placement\]\)/);

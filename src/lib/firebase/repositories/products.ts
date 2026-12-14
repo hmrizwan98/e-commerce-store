@@ -1,4 +1,5 @@
 import "server-only";
+import { storefrontCached } from "@/lib/cache/storefront-cache";
 import { readNumberedPage } from "./paged-query";
 import { buildFilterFacets, type FacetProduct, type FilterFacets } from "@/lib/filters/facets";
 import { FieldPath, Timestamp } from "firebase-admin/firestore";
@@ -13,7 +14,7 @@ import type { Product, ProductVariant } from "@/types/product";
 
 const COLLECTION = "products";
 
-export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
+async function getFeaturedProductsUncached(limit = 8): Promise<Product[]> {
   return safeQuery("getFeaturedProducts", [], async () => {
     const col = await tenantCollection(COLLECTION);
     const snap = await col
@@ -45,19 +46,19 @@ async function getFlaggedProducts(flag: "isNewArrival" | "isBestSeller" | "isOnS
   });
 }
 
-export async function getNewArrivalProducts(limit = 8): Promise<Product[]> {
+async function getNewArrivalProductsUncached(limit = 8): Promise<Product[]> {
   return getFlaggedProducts("isNewArrival", limit);
 }
 
-export async function getBestSellerProducts(limit = 8): Promise<Product[]> {
+async function getBestSellerProductsUncached(limit = 8): Promise<Product[]> {
   return getFlaggedProducts("isBestSeller", limit);
 }
 
-export async function getOnSaleProducts(limit = 8): Promise<Product[]> {
+async function getOnSaleProductsUncached(limit = 8): Promise<Product[]> {
   return getFlaggedProducts("isOnSale", limit);
 }
 
-export async function getProducts(limit = 24): Promise<Product[]> {
+async function getProductsUncached(limit = 24): Promise<Product[]> {
   return safeQuery("getProducts", [], async () => {
     const col = await tenantCollection(COLLECTION);
     const snap = await col
@@ -72,7 +73,7 @@ export async function getProducts(limit = 24): Promise<Product[]> {
   });
 }
 
-export async function getProductBySlug(slug: string): Promise<Product | null> {
+async function getProductBySlugUncached(slug: string): Promise<Product | null> {
   const col = await tenantCollection(COLLECTION);
   const snap = await col
     .where("slug", "==", slug)
@@ -85,7 +86,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   return product;
 }
 
-export async function getProductVariants(
+async function getProductVariantsUncached(
   productId: string
 ): Promise<ProductVariant[]> {
   const col = await tenantCollection(COLLECTION);
@@ -107,7 +108,7 @@ export async function getProductVariants(
  * a niche category with only 1-2 other items) - keeps "related products"
  * from ever looking sparse.
  */
-export async function getRelatedProducts(
+async function getRelatedProductsUncached(
   product: Pick<Product, "id" | "categoryIds" | "relatedProductIds">,
   limit = 8,
   minCount = 4
@@ -160,7 +161,7 @@ export async function getRelatedProducts(
   return related;
 }
 
-export async function getProductsByIds(ids: string[], limit = 8): Promise<Product[]> {
+async function getProductsByIdsUncached(ids: string[], limit = 8): Promise<Product[]> {
   if (!ids.length) return [];
   const col = await tenantCollection(COLLECTION);
   const refs = ids.slice(0, limit).map((id) => col.doc(id));
@@ -208,7 +209,7 @@ export interface SearchProductsResult {
  * conflict); price range is the one allowed range filter (and forces
  * ordering by price).
  */
-export async function searchProducts(
+async function searchProductsUncached(
   params: SearchProductsParams
 ): Promise<SearchProductsResult> {
   const tenant = await getCurrentTenant();
@@ -620,7 +621,7 @@ export async function getProductIdsForStore(storeId: string): Promise<string[]> 
  * homepage "trending" grid instead of hardcoded demo values. One lean read (only the fields
  * needed), capped, cached 30s per store.
  */
-export async function getFilterFacets(): Promise<FilterFacets> {
+async function getFilterFacetsUncached(): Promise<FilterFacets> {
   const empty: FilterFacets = { colors: [], sizes: [], priceRange: null, categoryIds: [] };
   return safeQuery(
     "getFilterFacets",
@@ -639,3 +640,17 @@ export async function getFilterFacets(): Promise<FilterFacets> {
   );
 }
 
+// Storefront data cache (src/lib/cache/storefront-cache.ts): served from the per-store cache on
+// storefront pages, live everywhere else (admin, actions, cart/checkout...). Cleared on every
+// write to this store's content.
+export const getFeaturedProducts = storefrontCached("getFeaturedProducts", getFeaturedProductsUncached);
+export const getNewArrivalProducts = storefrontCached("getNewArrivalProducts", getNewArrivalProductsUncached);
+export const getBestSellerProducts = storefrontCached("getBestSellerProducts", getBestSellerProductsUncached);
+export const getOnSaleProducts = storefrontCached("getOnSaleProducts", getOnSaleProductsUncached);
+export const getProducts = storefrontCached("getProducts", getProductsUncached);
+export const getProductBySlug = storefrontCached("getProductBySlug", getProductBySlugUncached);
+export const getProductVariants = storefrontCached("getProductVariants", getProductVariantsUncached);
+export const getRelatedProducts = storefrontCached("getRelatedProducts", getRelatedProductsUncached);
+export const getProductsByIds = storefrontCached("getProductsByIds", getProductsByIdsUncached);
+export const searchProducts = storefrontCached("searchProducts", searchProductsUncached);
+export const getFilterFacets = storefrontCached("getFilterFacets", getFilterFacetsUncached);

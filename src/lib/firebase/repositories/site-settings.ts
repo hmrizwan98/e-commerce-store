@@ -1,4 +1,5 @@
 import "server-only";
+import { storefrontCached } from "@/lib/cache/storefront-cache";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requestMemo } from "@/lib/request-cache";
 import { sanitizeShippingSettings } from "@/lib/courier/courier-settings";
@@ -128,7 +129,7 @@ export const DEFAULT_TAX_SETTINGS: TaxSettings = {
  * already re-fetched independently by several pages in the same request as
  * the root layout's own theme/settings resolution (checkout, cart, contact,
  * onboarding) - same dedup this codebase already applies to getCurrentTenant(). */
-export async function getGeneralSettings(): Promise<GeneralSettings> {
+async function getGeneralSettingsUncached(): Promise<GeneralSettings> {
   return requestMemo("general-settings", async () => {
     const col = await tenantCollection(COLLECTION);
     const doc = await col.doc("general").get();
@@ -136,7 +137,7 @@ export async function getGeneralSettings(): Promise<GeneralSettings> {
   });
 }
 
-export async function getShippingSettings(): Promise<ShippingSettings> {
+async function getShippingSettingsUncached(): Promise<ShippingSettings> {
   return requestMemo("shipping-settings", async () => {
     const col = await tenantCollection(COLLECTION);
     const doc = await col.doc("shipping").get();
@@ -145,7 +146,7 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
   });
 }
 
-export async function getPaymentSettings(): Promise<PaymentSettings> {
+async function getPaymentSettingsUncached(): Promise<PaymentSettings> {
   const col = await tenantCollection(COLLECTION);
   const doc = await col.doc("payments").get();
   return doc.exists
@@ -159,7 +160,7 @@ export async function getEmailSettings(): Promise<EmailSettings> {
   return doc.exists ? { ...DEFAULT_EMAIL_SETTINGS, ...doc.data() } : DEFAULT_EMAIL_SETTINGS;
 }
 
-export async function getAnalyticsSettings(): Promise<AnalyticsSettings> {
+async function getAnalyticsSettingsUncached(): Promise<AnalyticsSettings> {
   const col = await tenantCollection(COLLECTION);
   const doc = await col.doc("analytics").get();
   if (!doc.exists) return DEFAULT_ANALYTICS_SETTINGS;
@@ -174,7 +175,7 @@ export async function getAnalyticsSettings(): Promise<AnalyticsSettings> {
   };
 }
 
-export async function getWhatsAppSettings(): Promise<WhatsAppSettings> {
+async function getWhatsAppSettingsUncached(): Promise<WhatsAppSettings> {
   const col = await tenantCollection(COLLECTION);
   const doc = await col.doc("whatsapp").get();
   return doc.exists
@@ -182,19 +183,19 @@ export async function getWhatsAppSettings(): Promise<WhatsAppSettings> {
     : DEFAULT_WHATSAPP_SETTINGS;
 }
 
-export async function getBrandingSettings(): Promise<BrandingSettings> {
+async function getBrandingSettingsUncached(): Promise<BrandingSettings> {
   const col = await tenantCollection(COLLECTION);
   const doc = await col.doc("branding").get();
   return doc.exists ? { ...DEFAULT_BRANDING_SETTINGS, ...doc.data() } : DEFAULT_BRANDING_SETTINGS;
 }
 
-export async function getLocalizationSettings(): Promise<LocalizationSettings> {
+async function getLocalizationSettingsUncached(): Promise<LocalizationSettings> {
   const col = await tenantCollection(COLLECTION);
   const doc = await col.doc("localization").get();
   return doc.exists ? { ...DEFAULT_LOCALIZATION_SETTINGS, ...doc.data() } : DEFAULT_LOCALIZATION_SETTINGS;
 }
 
-export async function getSeoSettings(): Promise<SeoSettings> {
+async function getSeoSettingsUncached(): Promise<SeoSettings> {
   const col = await tenantCollection(COLLECTION);
   const doc = await col.doc("seo").get();
   return doc.exists ? { ...DEFAULT_SEO_SETTINGS, ...doc.data() } : DEFAULT_SEO_SETTINGS;
@@ -252,8 +253,21 @@ export async function getCommissionSettings(): Promise<CommissionSettings> {
     : DEFAULT_COMMISSION_SETTINGS;
 }
 
-export async function getTaxSettings(): Promise<TaxSettings> {
+async function getTaxSettingsUncached(): Promise<TaxSettings> {
   const col = await tenantCollection(COLLECTION);
   const doc = await col.doc("tax").get();
   return doc.exists ? { ...DEFAULT_TAX_SETTINGS, ...doc.data() } : DEFAULT_TAX_SETTINGS;
 }
+
+// Storefront data cache (src/lib/cache/storefront-cache.ts): served from the per-store cache on
+// storefront pages, live everywhere else (admin, actions, cart/checkout...). Cleared on every
+// write to this store's content.
+export const getGeneralSettings = storefrontCached("getGeneralSettings", getGeneralSettingsUncached);
+export const getShippingSettings = storefrontCached("getShippingSettings", getShippingSettingsUncached);
+export const getPaymentSettings = storefrontCached("getPaymentSettings", getPaymentSettingsUncached);
+export const getAnalyticsSettings = storefrontCached("getAnalyticsSettings", getAnalyticsSettingsUncached);
+export const getWhatsAppSettings = storefrontCached("getWhatsAppSettings", getWhatsAppSettingsUncached);
+export const getBrandingSettings = storefrontCached("getBrandingSettings", getBrandingSettingsUncached);
+export const getLocalizationSettings = storefrontCached("getLocalizationSettings", getLocalizationSettingsUncached);
+export const getSeoSettings = storefrontCached("getSeoSettings", getSeoSettingsUncached);
+export const getTaxSettings = storefrontCached("getTaxSettings", getTaxSettingsUncached);

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateCurrentStorefront } from "@/lib/cache/storefront-cache";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
 import { requireAdmin } from "@/lib/firebase/require-admin";
 import { stripUndefined } from "@/lib/firebase/repositories/utils";
@@ -31,7 +32,7 @@ import type {
 
 function revalidateStorefront() {
   revalidatePath("/admin/settings");
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
 }
 
 export async function updateGeneralSettings(settings: GeneralSettings): Promise<void> {
@@ -229,6 +230,6 @@ export async function adoptLegacyBrandingLogoAction(field: string): Promise<{ ok
   const decision = legacyLogoAdoption(field, (branding as unknown as Record<string, unknown>)[field], (theme.logos ?? {}) as Record<string, string | undefined>);
   if (!decision.ok) return decision;
   await saveThemeLogos({ [decision.key]: decision.value });
-  revalidatePath("/", "layout");
+  revalidateCurrentStorefront();
   return { ok: true };
 }

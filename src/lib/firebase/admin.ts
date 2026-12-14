@@ -2,6 +2,7 @@ import "server-only";
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { installStorefrontInvalidationHook } from "@/lib/cache/write-invalidation";
 
 function loadServiceAccount() {
   const projectId = process.env.FIREBASE_PROJECT_ID;
@@ -54,6 +55,8 @@ export const adminDb = () => {
     db.settings({ ignoreUndefinedProperties: true });
     (globalThis as Record<symbol, boolean>)[FIRESTORE_CONFIGURED_KEY] = true;
   }
+  // Clears a store's storefront cache after any write to its content (idempotent, once per process).
+  installStorefrontInvalidationHook(db);
   return db;
 };
 
