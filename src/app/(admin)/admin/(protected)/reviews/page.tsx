@@ -3,19 +3,33 @@ import Link from "next/link";
 import { getAllReviewsForAdmin } from "@/lib/firebase/repositories/reviews";
 import ReviewRowActions from "./ReviewRowActions";
 import type { ReviewStatus } from "@/types/review";
+import AdminPagination from "@/components/admin/AdminPagination";
 
 export const dynamic = "force-dynamic";
+
+const PAGE_SIZE = 25;
 
 export default async function AdminReviewsPage({
   searchParams,
 }: {
-  searchParams: { status?: string };
+  searchParams: { status?: string; page?: string };
 }) {
   const status = (searchParams.status as ReviewStatus) || undefined;
-  const reviews = await getAllReviewsForAdmin(status);
+  const all = await getAllReviewsForAdmin(status);
+  // Already loaded in one go (per-product chunks), so paging is in memory - no extra reads.
+  const totalPages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+  const page = Math.min(Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1), totalPages);
+  const reviews = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const hrefForPage = (n: number) => {
+    const sp = new URLSearchParams();
+    if (searchParams.status) sp.set("status", searchParams.status);
+    if (n > 1) sp.set("page", String(n));
+    const qs = sp.toString();
+    return `/admin/reviews${qs ? `?${qs}` : ""}`;
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       <div>
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-800/60 text-primary-600 dark:text-primary-400 text-xs font-semibold uppercase tracking-wider mb-2">
           ⭐ Moderation
@@ -105,6 +119,15 @@ export default async function AdminReviewsPage({
             </tbody>
           </table>
         </div>
+        <AdminPagination
+          page={page}
+          totalPages={totalPages}
+          total={all.length}
+          pageSize={PAGE_SIZE}
+          shown={reviews.length}
+          hrefFor={hrefForPage}
+          label="Review pages"
+        />
       </div>
     </div>
   );

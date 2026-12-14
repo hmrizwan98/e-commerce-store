@@ -2,51 +2,50 @@ import React from "react";
 import Link from "next/link";
 import { getBlogPostsPageForAdmin, type BlogPostsPageCursor } from "@/lib/firebase/repositories/blog-posts";
 import BlogPostsList from "./BlogPostsList";
+import AdminPagination from "@/components/admin/AdminPagination";
 
 export const dynamic = "force-dynamic";
 
-/** Stack of {order,id} cursors, one per page already visited - Next pushes the current
- * page's last post onto it, Previous pops the last entry off. Encoded as plain,
- * URL-safe values (not a serialized DocumentSnapshot, which can't cross a Server
- * Component page boundary). */
-function parseCursorStack(raw?: string): BlogPostsPageCursor[] {
-  if (!raw) return [];
-  return raw
-    .split(",")
-    .map((entry) => {
-      const [orderStr, id] = entry.split("_");
-      return { order: Number(orderStr), id };
-    })
-    .filter((c): c is BlogPostsPageCursor => Number.isFinite(c.order) && !!c.id);
-}
+const PAGE_SIZE = 20;
 
-function serializeCursorStack(stack: BlogPostsPageCursor[]): string {
-  return stack.map((c) => `${c.order}_${c.id}`).join(",");
-}
-
-function blogPostsHref(cursorStack: BlogPostsPageCursor[]) {
-  return cursorStack.length
-    ? ({ pathname: "/admin/blog-posts", query: { cursor: serializeCursorStack(cursorStack) } } as any)
-    : ("/admin/blog-posts" as any);
+/** URL cursor "<order>_<id>" for the neighbour pages (cheap reads). */
+function parseCursor(raw?: string): BlogPostsPageCursor | undefined {
+  if (!raw) return undefined;
+  const cut = raw.indexOf("_");
+  const order = Number(raw.slice(0, cut));
+  const id = raw.slice(cut + 1);
+  return cut > 0 && Number.isFinite(order) && id ? { order, id } : undefined;
 }
 
 export default async function AdminBlogPostsPage({
   searchParams,
 }: {
-  searchParams: { cursor?: string };
+  searchParams: { page?: string; after?: string; before?: string };
 }) {
-  const cursorStack = parseCursorStack(searchParams.cursor);
-  const startAfter = cursorStack.length ? cursorStack[cursorStack.length - 1] : undefined;
+  const requestedPage = Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1);
+  const res = await getBlogPostsPageForAdmin({
+    limit: PAGE_SIZE,
+    page: requestedPage,
+    startAfter: requestedPage > 1 ? parseCursor(searchParams.after) : undefined,
+    endBefore: requestedPage > 1 ? parseCursor(searchParams.before) : undefined,
+  });
+  const { posts } = res;
+  const total = res.total ?? posts.length;
+  const page = res.page ?? 1;
+  const totalPages = res.totalPages ?? 1;
 
-  const { posts, hasMore } = await getBlogPostsPageForAdmin({ startAfter });
-  const lastPost = posts.length ? posts[posts.length - 1] : undefined;
-
-  const nextHref =
-    hasMore && lastPost ? blogPostsHref([...cursorStack, { order: lastPost.order, id: lastPost.id }]) : undefined;
-  const prevHref = cursorStack.length ? blogPostsHref(cursorStack.slice(0, -1)) : undefined;
+  const cursorOf = (p?: (typeof posts)[number]) => (p ? `${p.order}_${p.id}` : undefined);
+  const hrefForPage = (n: number) => {
+    const sp = new URLSearchParams();
+    if (n > 1) sp.set("page", String(n));
+    if (n === page + 1 && posts.length) sp.set("after", cursorOf(posts[posts.length - 1])!);
+    if (n === page - 1 && n > 1 && posts.length) sp.set("before", cursorOf(posts[0])!);
+    const qs = sp.toString();
+    return `/admin/blog-posts${qs ? `?${qs}` : ""}`;
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-800/60 text-primary-600 dark:text-primary-400 text-xs font-semibold uppercase tracking-wider mb-2">
@@ -67,28 +66,16 @@ export default async function AdminBlogPostsPage({
 
       <BlogPostsList posts={posts} />
 
-      {(nextHref || prevHref) && (
-        <div className="flex items-center justify-end gap-2 px-5 py-3.5 sm:pr-48 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-lg text-xs font-medium">
-          <Link
-            href={prevHref ?? "#"}
-            aria-disabled={!prevHref}
-            className={`px-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700/80 font-semibold transition-all ${
-              !prevHref ? "pointer-events-none opacity-40" : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
-            }`}
-          >
-            ← Previous
-          </Link>
-          <Link
-            href={nextHref ?? "#"}
-            aria-disabled={!nextHref}
-            className={`px-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700/80 font-semibold transition-all ${
-              !nextHref ? "pointer-events-none opacity-40" : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
-            }`}
-          >
-            Next →
-          </Link>
-        </div>
-      )}
+      <AdminPagination
+        bare
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        pageSize={PAGE_SIZE}
+        shown={posts.length}
+        hrefFor={hrefForPage}
+        label="Blog post pages"
+      />
     </div>
   );
 }

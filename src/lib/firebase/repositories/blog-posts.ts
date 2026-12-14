@@ -1,4 +1,5 @@
 import "server-only";
+import { readNumberedPage } from "./paged-query";
 import { FieldPath } from "firebase-admin/firestore";
 import { adminDb } from "../admin";
 import { docData } from "./utils";
@@ -77,23 +78,42 @@ export interface BlogPostsPage {
 export async function getBlogPostsPageForAdmin(opts?: {
   limit?: number;
   startAfter?: BlogPostsPageCursor;
-}): Promise<BlogPostsPage> {
+  /** Previous page (cursor = first row of the current page). */
+  endBefore?: BlogPostsPageCursor;
+  /** 1-based page number - turns on numbered paging (adds one count() query). */
+  page?: number;
+}): Promise<BlogPostsPage & { total?: number; page?: number; totalPages?: number }> {
   const tenant = await requireCurrentTenant();
   return safeQuery("getBlogPostsPageForAdmin", { posts: [], hasMore: false }, async () => {
     const limit = opts?.limit ?? 20;
-    let query: FirebaseFirestore.Query = adminDb()
+    const query: FirebaseFirestore.Query = adminDb()
       .collection(COLLECTION)
       .where("storeId", "==", tenant.id)
       .orderBy("order", "asc")
       .orderBy(FieldPath.documentId(), "asc");
-    if (opts?.startAfter) {
-      query = query.startAfter(opts.startAfter.order, opts.startAfter.id);
+
+    if (opts?.page == null) {
+      let q = query;
+      if (opts?.startAfter) q = q.startAfter(opts.startAfter.order, opts.startAfter.id);
+      const snap = await q.limit(limit + 1).get();
+      const posts = snap.docs
+        .slice(0, limit)
+        .map((doc) => docData<BlogPost>(doc))
+        .filter((p): p is BlogPost => p !== null);
+      return { posts, hasMore: snap.docs.length > limit };
     }
-    const snap = await query.limit(limit + 1).get();
-    const posts = snap.docs
-      .slice(0, limit)
-      .map((doc) => docData<BlogPost>(doc))
-      .filter((p): p is BlogPost => p !== null);
-    return { posts, hasMore: snap.docs.length > limit };
+
+    const total = (await query.count().get()).data().count;
+    const toCursor = (c?: BlogPostsPageCursor) => (c ? { value: c.order, id: c.id } : undefined);
+    const { docs, page, totalPages } = await readNumberedPage(query, {
+      total,
+      pageSize: limit,
+      page: opts.page,
+      startAfter: toCursor(opts.startAfter),
+      endBefore: toCursor(opts.endBefore),
+      toValue: (c) => c.value,
+    });
+    const posts = docs.map((doc) => docData<BlogPost>(doc)).filter((p): p is BlogPost => p !== null);
+    return { posts, hasMore: page < totalPages, total, page, totalPages };
   });
 }

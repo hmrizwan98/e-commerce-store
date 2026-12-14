@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/firebase/require-admin";
 import { adminDb } from "@/lib/firebase/admin";
-import { markAllContactSubmissionsRead, setContactSubmissionRead } from "@/lib/firebase/repositories/contact-submissions";
+import {
+  deleteContactSubmission,
+  markAllContactSubmissionsRead,
+  setContactSubmissionRead,
+} from "@/lib/firebase/repositories/contact-submissions";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -25,4 +29,12 @@ export async function markAllMessagesReadAction(): Promise<Result> {
   } catch {
     return { ok: false, error: "Could not update messages." };
   }
+}
+
+export async function deleteMessageAction(id: string): Promise<Result> {
+  const { tenantId } = await requireAdmin();
+  const ok = await deleteContactSubmission(adminDb(), tenantId, String(id)).catch(() => false);
+  if (!ok) return { ok: false, error: "Message not found." };
+  revalidatePath("/admin/messages");
+  return { ok: true };
 }

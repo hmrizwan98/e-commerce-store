@@ -2,6 +2,7 @@ import { formatMoney } from "@/lib/currency/format";
 import React from "react";
 import { getGeneralSettings } from "@/lib/firebase/repositories/site-settings";
 import Link from "next/link";
+import AdminPagination from "@/components/admin/AdminPagination";
 import {
   getCustomersPage,
   getGuestCustomers,
@@ -19,56 +20,52 @@ const STATUS_BADGE_CLASS: Record<string, string> = {
   guest: "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800/60",
 };
 
-/** Stack of {createdAt,id} cursors, one per page already visited - Next pushes the current
- * page's last customer onto it, Previous pops the last entry off. Plain, URL-safe values,
- * not a serialized DocumentSnapshot. */
-function parseCursorStack(raw?: string): CustomersPageCursor[] {
-  if (!raw) return [];
-  return raw
-    .split(",")
-    .map((entry) => {
-      const [createdAtStr, id] = entry.split("_");
-      return { createdAt: Number(createdAtStr), id };
-    })
-    .filter((c): c is CustomersPageCursor => Number.isFinite(c.createdAt) && !!c.id);
-}
+const PAGE_SIZE = 25;
 
-function serializeCursorStack(stack: CustomersPageCursor[]): string {
-  return stack.map((c) => `${c.createdAt}_${c.id}`).join(",");
-}
-
-function customersHref(cursorStack: CustomersPageCursor[]) {
-  return cursorStack.length
-    ? ({ pathname: "/admin/customers", query: { cursor: serializeCursorStack(cursorStack) } } as any)
-    : ("/admin/customers" as any);
+/** URL cursor "<createdAtMillis>_<uid>" for the neighbour pages (cheap reads). */
+function parseCursor(raw?: string): CustomersPageCursor | undefined {
+  if (!raw) return undefined;
+  const cut = raw.indexOf("_");
+  const createdAt = Number(raw.slice(0, cut));
+  const id = raw.slice(cut + 1);
+  return cut > 0 && Number.isFinite(createdAt) && id ? { createdAt, id } : undefined;
 }
 
 export default async function AdminCustomersPage({
   searchParams,
 }: {
-  searchParams: { cursor?: string };
+  searchParams: { page?: string; after?: string; before?: string };
 }) {
-  const cursorStack = parseCursorStack(searchParams.cursor);
-  const startAfter = cursorStack.length ? cursorStack[cursorStack.length - 1] : undefined;
-  const isFirstPage = cursorStack.length === 0;
+  const requestedPage = Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1);
+  const totalCount = await getCustomerCount();
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const page = Math.min(requestedPage, totalPages);
+  const isFirstPage = page === 1;
 
-  // Guest rows are derived from recent orders, not themselves cursor-paginated - showing
-  // them again on every page would duplicate every guest across the whole list, so they
-  // only appear alongside page 1 (identical to today's behavior, which always showed them
-  // since there was only ever one page).
-  const [{ customers, hasMore }, guests, totalCount, general] = await Promise.all([
-    getCustomersPage({ startAfter }),
+  // Guest rows are derived from recent orders, not paginated themselves - they only
+  // appear alongside page 1 so they are not repeated on every page.
+  const [{ customers }, guests, general] = await Promise.all([
+    getCustomersPage({
+      limit: PAGE_SIZE,
+      total: totalCount,
+      page,
+      startAfter: page > 1 ? parseCursor(searchParams.after) : undefined,
+      endBefore: page > 1 ? parseCursor(searchParams.before) : undefined,
+    }),
     isFirstPage ? getGuestCustomers() : Promise.resolve([] as GuestCustomer[]),
-    getCustomerCount(),
     getGeneralSettings(),
   ]);
 
-  const lastCustomer = customers.length ? customers[customers.length - 1] : undefined;
-  const nextHref =
-    hasMore && lastCustomer?.createdAt != null
-      ? customersHref([...cursorStack, { createdAt: lastCustomer.createdAt, id: lastCustomer.uid }])
-      : undefined;
-  const prevHref = cursorStack.length ? customersHref(cursorStack.slice(0, -1)) : undefined;
+  const cursorOf = (c?: (typeof customers)[number]) =>
+    c?.createdAt != null ? `${c.createdAt}_${c.uid}` : undefined;
+  const hrefForPage = (n: number) => {
+    const sp = new URLSearchParams();
+    if (n > 1) sp.set("page", String(n));
+    if (n === page + 1 && cursorOf(customers[customers.length - 1])) sp.set("after", cursorOf(customers[customers.length - 1])!);
+    if (n === page - 1 && n > 1 && cursorOf(customers[0])) sp.set("before", cursorOf(customers[0])!);
+    const qs = sp.toString();
+    return `/admin/customers${qs ? `?${qs}` : ""}`;
+  };
 
   const rows = [
     ...customers.map((c) => ({
@@ -92,7 +89,7 @@ export default async function AdminCustomersPage({
   ].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-800/60 text-primary-600 dark:text-primary-400 text-xs font-semibold uppercase tracking-wider mb-2">
@@ -101,7 +98,7 @@ export default async function AdminCustomersPage({
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2 flex-wrap">
             <span>Customers</span>
             <span className="text-sm font-normal text-slate-500 dark:text-slate-400">
-              ({customers.length} of {totalCount})
+              ({totalCount})
             </span>
             {isFirstPage && guests.length > 0 && (
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60 font-medium">
@@ -166,28 +163,16 @@ export default async function AdminCustomersPage({
         </div>
       </div>
 
-      {(nextHref || prevHref) && (
-        <div className="flex items-center justify-end gap-2 px-5 py-3.5 sm:pr-48 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-lg text-xs font-medium">
-          <Link
-            href={prevHref ?? "#"}
-            aria-disabled={!prevHref}
-            className={`px-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700/80 font-semibold transition-all ${
-              !prevHref ? "pointer-events-none opacity-40" : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
-            }`}
-          >
-            ← Previous
-          </Link>
-          <Link
-            href={nextHref ?? "#"}
-            aria-disabled={!nextHref}
-            className={`px-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700/80 font-semibold transition-all ${
-              !nextHref ? "pointer-events-none opacity-40" : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
-            }`}
-          >
-            Next →
-          </Link>
-        </div>
-      )}
+      <AdminPagination
+        bare
+        page={page}
+        totalPages={totalPages}
+        total={totalCount}
+        pageSize={PAGE_SIZE}
+        shown={customers.length}
+        hrefFor={hrefForPage}
+        label="Customer pages"
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { readNumberedPage } from "./paged-query";
 import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import type { DocumentSnapshot, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
@@ -61,23 +62,43 @@ export interface CustomersPage {
 export async function getCustomersPage(opts?: {
   limit?: number;
   startAfter?: CustomersPageCursor;
+  /** Previous page (cursor = first row of the current page). */
+  endBefore?: CustomersPageCursor;
+  /** 1-based page number; needs `total` (getCustomerCount()). */
+  page?: number;
+  total?: number;
 }): Promise<CustomersPage> {
   return safeQuery("getCustomersPage", { customers: [], hasMore: false }, async () => {
     const limit = opts?.limit ?? 50;
     const col = await tenantCollection(COLLECTION);
-    let query: FirebaseFirestore.Query = col
+    const query: FirebaseFirestore.Query = col
       .where("role", "==", "customer")
       .orderBy("createdAt", "desc")
       .orderBy(FieldPath.documentId(), "desc");
-    if (opts?.startAfter) {
-      query = query.startAfter(Timestamp.fromMillis(opts.startAfter.createdAt), opts.startAfter.id);
+    const toCursor = (c?: CustomersPageCursor) => (c ? { value: c.createdAt, id: c.id } : undefined);
+
+    if (opts?.total == null) {
+      // Legacy cursor-only mode (no count known).
+      let q = query;
+      if (opts?.startAfter) q = q.startAfter(Timestamp.fromMillis(opts.startAfter.createdAt), opts.startAfter.id);
+      const snap = await q.limit(limit + 1).get();
+      const customers = snap.docs
+        .slice(0, limit)
+        .map((doc) => customerDocData(doc))
+        .filter((c): c is Customer => c !== null);
+      return { customers, hasMore: snap.docs.length > limit };
     }
-    const snap = await query.limit(limit + 1).get();
-    const customers = snap.docs
-      .slice(0, limit)
-      .map((doc) => customerDocData(doc))
-      .filter((c): c is Customer => c !== null);
-    return { customers, hasMore: snap.docs.length > limit };
+
+    const { docs, page, totalPages } = await readNumberedPage(query, {
+      total: opts.total,
+      pageSize: limit,
+      page: opts.page,
+      startAfter: toCursor(opts.startAfter),
+      endBefore: toCursor(opts.endBefore),
+      toValue: (c) => Timestamp.fromMillis(c.value as number),
+    });
+    const customers = docs.map((doc) => customerDocData(doc)).filter((c): c is Customer => c !== null);
+    return { customers, hasMore: page < totalPages };
   });
 }
 

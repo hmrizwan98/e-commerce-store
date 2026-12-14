@@ -1,4 +1,5 @@
 import "server-only";
+import { readNumberedPage } from "./paged-query";
 import { buildFilterFacets, type FacetProduct, type FilterFacets } from "@/lib/filters/facets";
 import { FieldPath, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
@@ -447,6 +448,12 @@ export interface AdminProductSearchParams {
   trashed?: boolean; // true = only isDeleted docs, false/undefined = only non-deleted
   pageSize?: number;
   startAfter?: AdminProductsCursor;
+  /** Previous page: the page ending just before this row (cheap - reads one page). */
+  endBefore?: AdminProductsCursor;
+  /** 1-based page number. Without a cursor: page 1 and the last page are read
+   * cheaply; any other page uses offset(), which Firestore bills as reads for
+   * the skipped rows too, so the UI only does that for a direct number jump. */
+  page?: number;
 }
 
 export interface AdminProductSearchResult {
@@ -503,21 +510,17 @@ export async function searchAdminProducts(
     const countSnap = await baseQuery.count().get();
     const total = countSnap.data().count;
 
-    let pageQuery = baseQuery;
-    if (params.startAfter) {
-      const cursorValue = isSearch
-        ? params.startAfter.value
-        : Timestamp.fromMillis(params.startAfter.value as number);
-      pageQuery = pageQuery.startAfter(cursorValue, params.startAfter.id);
-    }
+    const { docs, page, totalPages } = await readNumberedPage(baseQuery, {
+      total,
+      pageSize,
+      page: params.page,
+      startAfter: params.startAfter,
+      endBefore: params.endBefore,
+      toValue: (c) => (isSearch ? c.value : Timestamp.fromMillis(c.value as number)),
+    });
 
-    const snap = await pageQuery.limit(pageSize + 1).get();
-    const products = snap.docs
-      .slice(0, pageSize)
-      .map((doc) => docData<Product>(doc))
-      .filter((p): p is Product => p !== null);
-
-    return { products, total, hasMore: snap.docs.length > pageSize };
+    const products = docs.map((doc) => docData<Product>(doc)).filter((p): p is Product => p !== null);
+    return { products, total, hasMore: page < totalPages };
   });
 }
 

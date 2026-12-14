@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import {
@@ -133,6 +133,7 @@ export default function AdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -177,6 +178,7 @@ export default function AdminShell({
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
 
   const markOrderAsViewed = (orderId: string) => {
     try {
@@ -209,6 +211,8 @@ export default function AdminShell({
   // admin pages doesn't reset the baseline and miss an order/notification that arrived in between.
   const knownPendingIdsRef = useRef<string[] | null>(null);
   const knownNotificationIdsRef = useRef<string[] | null>(null);
+  // Unread contact-message count from the previous poll (null = first poll: never toast on load).
+  const knownMessageCountRef = useRef<number | null>(null);
   const pollerRef = useRef<Poller | null>(null);
 
   // One poll (/api/admin/pending-orders also returns unread store notifications) every 20 s,
@@ -236,12 +240,37 @@ export default function AdminShell({
       );
       knownNotificationIdsRef.current = notes.map((n) => n.id);
 
+      const messageCount: number = data.messages?.count || 0;
+      setUnreadMessages(messageCount);
+      const newMessages =
+        knownMessageCountRef.current !== null && messageCount > knownMessageCountRef.current
+          ? messageCount - knownMessageCountRef.current
+          : 0;
+      knownMessageCountRef.current = messageCount;
+
       if (newOrders.length > 0) {
         toast.success(`🔔 ${newOrders.length} new order(s) received!`, { duration: 6000 });
         void playChime("order");
       } else if (newNotes.length > 0) {
         const first = notes.find((n) => n.id === newNotes[0]);
         toast(first?.title || "You have a new notification", { icon: "🔔", duration: 6000 });
+        void playChime("notice");
+      } else if (newMessages > 0) {
+        toast(
+          (t) => (
+            <span>
+              {newMessages === 1 ? "New customer message" : `${newMessages} new customer messages`} -{" "}
+              <a
+                href="/admin/messages?filter=unread"
+                className="font-bold underline"
+                onClick={() => toast.dismiss(t.id)}
+              >
+                Open inbox
+              </a>
+            </span>
+          ),
+          { icon: "✉️", duration: 8000 }
+        );
         void playChime("notice");
       }
     };
@@ -263,7 +292,11 @@ export default function AdminShell({
   useEffect(() => {
     const onChange = () => pollerRef.current?.trigger();
     window.addEventListener("webriiz:notifications-changed", onChange);
-    return () => window.removeEventListener("webriiz:notifications-changed", onChange);
+    window.addEventListener("webriiz:messages-changed", onChange);
+    return () => {
+      window.removeEventListener("webriiz:notifications-changed", onChange);
+      window.removeEventListener("webriiz:messages-changed", onChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -280,23 +313,36 @@ export default function AdminShell({
 
   const normalizedPathname = (pathname || "").replace(/^\/store\/[^\/]+/, "") || "/admin";
 
-  const isSubPage = Boolean(
-    normalizedPathname &&
-    normalizedPathname !== "/admin" &&
-    normalizedPathname !== "/admin/"
-  );
+  // "Back" is only for pages INSIDE a section (product edit, new order, bulk import...),
+  // and it goes to that section's list - not browser history. History-back used to step
+  // through list pages (?page=3 -> ?page=2) instead of leaving the page; the list's own
+  // pagination handles paging. Top-level sections are /admin/<x>, plus /admin/appearance/<x>
+  // (appearance has no index page of its own - Customize, Themes, Popups are sidebar items).
+  const pathSegments = normalizedPathname.split("/").filter(Boolean);
+  const sectionDepth = pathSegments[1] === "appearance" ? 3 : 2;
+  const parentPath =
+    pathSegments[0] === "admin" && pathSegments.length > sectionDepth
+      ? `/${pathSegments.slice(0, sectionDepth).join("/")}`
+      : null;
+  const isSubPage = parentPath !== null;
+
+  // Remember the exact list URL (page, filters, search) so Back returns to the same page of the list.
+  useEffect(() => {
+    if (pathSegments[0] !== "admin" || pathSegments.length !== sectionDepth) return;
+    try {
+      const qs = searchParams?.toString();
+      sessionStorage.setItem(`admin:list:${normalizedPathname}`, window.location.pathname + (qs ? `?${qs}` : ""));
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, searchParams]);
 
   const handleBack = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      const segments = normalizedPathname.split("/").filter(Boolean);
-      if (segments.length > 2) {
-        router.push(`/${segments.slice(0, 2).join("/")}` as any);
-      } else {
-        router.push("/admin");
-      }
-    }
+    if (!parentPath) return;
+    let target: string = parentPath;
+    try {
+      target = sessionStorage.getItem(`admin:list:${parentPath}`) || parentPath;
+    } catch {}
+    router.push(target as any);
   };
 
   const isActive = (href: string) => {
@@ -313,9 +359,20 @@ export default function AdminShell({
   };
 
   const badgeFor = (href: string) =>
-    href === "/admin/orders" ? unreadCount : href === "/admin/notifications" ? unreadNotifications : 0;
+    href === "/admin/orders"
+      ? unreadCount
+      : href === "/admin/notifications"
+      ? unreadNotifications
+      : href === "/admin/messages"
+      ? unreadMessages
+      : 0;
   // The notification summary is capped at 20 ids per poll.
   const badgeLabel = (n: number) => (n >= 20 ? "20+" : String(n));
+  // Messages come from an exact count(), not a capped id list.
+  const badgeLabelFor = (href: string) => {
+    const n = badgeFor(href);
+    return href === "/admin/messages" ? (n > 99 ? "99+" : String(n)) : badgeLabel(n);
+  };
 
   const sidebarContent = (
     <>
@@ -424,7 +481,7 @@ export default function AdminShell({
                           )}
                           {badgeFor(item.href) > 0 && !isPending && (
                             <span className="px-1.5 py-0.5 text-[9px] font-black rounded-full bg-rose-500 text-white shadow-2xs leading-none shrink-0">
-                              {badgeLabel(badgeFor(item.href))}
+                              {badgeLabelFor(item.href)}
                             </span>
                           )}
                         </div>
@@ -490,7 +547,7 @@ export default function AdminShell({
                   type="button"
                   onClick={handleBack}
                   className="text-xs font-bold text-white bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition-colors backdrop-blur-xs flex items-center gap-1.5 cursor-pointer shadow-xs"
-                  title="Go back to previous page"
+                  title="Back to the list"
                 >
                   <ArrowLeftIcon className="w-3.5 h-3.5" />
                   <span>Back</span>

@@ -3,8 +3,10 @@ import React from "react";
 import { getGeneralSettings } from "@/lib/firebase/repositories/site-settings";
 import Link from "next/link";
 import Image from "next/image";
-import { searchAdminProducts, type AdminProductsCursor } from "@/lib/firebase/repositories/products";
+import { searchAdminProducts } from "@/lib/firebase/repositories/products";
 import ProductRowActions from "./ProductRowActions";
+import AdminPagination from "@/components/admin/AdminPagination";
+import { parsePageCursor, serializePageCursor } from "@/lib/firebase/repositories/paged-query";
 import {
   PlusIcon,
   ArrowUpTrayIcon,
@@ -16,44 +18,31 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** Stack of {value,id} cursors, one per page already visited. */
-function parseCursorStack(raw?: string): AdminProductsCursor[] {
-  if (!raw) return [];
-  return raw
-    .split(",")
-    .map((entry) => {
-      const [tag, ...rest] = entry.split(":");
-      const [value, id] = rest.join(":").split("_");
-      if (!id) return null;
-      return { value: tag === "n" ? Number(value) : value, id };
-    })
-    .filter((c): c is AdminProductsCursor => c !== null && (typeof c.value === "string" || Number.isFinite(c.value)));
-}
-
-function serializeCursorStack(stack: AdminProductsCursor[]): string {
-  return stack.map((c) => `${typeof c.value === "number" ? "n" : "s"}:${c.value}_${c.id}`).join(",");
-}
+const PAGE_SIZE = 20;
 
 export default async function AdminProductsPage({
   searchParams,
 }: {
-  searchParams: { q?: string; status?: string; trashed?: string; cursor?: string };
+  searchParams: { q?: string; status?: string; trashed?: string; page?: string; after?: string; before?: string };
 }) {
   const trashed = searchParams.trashed === "true";
-  const cursorStack = parseCursorStack(searchParams.cursor);
-  const startAfter = cursorStack.length ? cursorStack[cursorStack.length - 1] : undefined;
+  const requestedPage = Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1);
 
   const generalPromise = getGeneralSettings();
-  const { products, total, hasMore } = await searchAdminProducts({
+  const { products, total } = await searchAdminProducts({
     q: searchParams.q,
     status: searchParams.status as any,
     trashed,
-    startAfter,
+    pageSize: PAGE_SIZE,
+    page: requestedPage,
+    // A cursor only makes sense together with the page it leads to.
+    startAfter: requestedPage > 1 ? parsePageCursor(searchParams.after) : undefined,
+    endBefore: requestedPage > 1 ? parsePageCursor(searchParams.before) : undefined,
   });
   const general = await generalPromise;
 
-  const lastProduct = products.length ? products[products.length - 1] : undefined;
-  const lastCursorValue: string | number | undefined = searchParams.q ? lastProduct?.nameLower : lastProduct?.updatedAt;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(requestedPage, totalPages);
 
   const buildHref = (patch: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
@@ -63,16 +52,22 @@ export default async function AdminProductsPage({
     return qs ? `/admin/products?${qs}` : "/admin/products";
   };
 
-  const nextHref =
-    hasMore && lastProduct && lastCursorValue != null
-      ? buildHref({ cursor: serializeCursorStack([...cursorStack, { value: lastCursorValue, id: lastProduct.id }]) })
-      : undefined;
-  const prevHref = cursorStack.length
-    ? buildHref({ cursor: cursorStack.length > 1 ? serializeCursorStack(cursorStack.slice(0, -1)) : undefined })
-    : undefined;
+  // Neighbour pages ride on a cursor (reads one page); page 1 and the last page
+  // are cheap on their own; only a jump to a page in the middle uses offset.
+  const cursorOf = (p?: (typeof products)[number]) => {
+    if (!p) return undefined;
+    const value = searchParams.q ? p.nameLower : (p.updatedAt as unknown as number);
+    return value == null ? undefined : serializePageCursor({ value, id: p.id });
+  };
+  const hrefForPage = (n: number) => {
+    if (n <= 1) return buildHref({});
+    if (n === page + 1) return buildHref({ page: String(n), after: cursorOf(products[products.length - 1]) });
+    if (n === page - 1) return buildHref({ page: String(n), before: cursorOf(products[0]) });
+    return buildHref({ page: String(n) });
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       {/* 1. Executive Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div>
@@ -142,7 +137,7 @@ export default async function AdminProductsPage({
             return (
               <Link
                 key={item.key}
-                href={buildHref({ status: item.key || undefined, cursor: undefined }) as any}
+                href={buildHref({ status: item.key || undefined, page: undefined, after: undefined, before: undefined }) as any}
                 className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all ${
                   isActive
                     ? "bg-indigo-600 text-white shadow-xs"
@@ -155,7 +150,7 @@ export default async function AdminProductsPage({
           })}
 
           <Link
-            href={buildHref({ trashed: trashed ? undefined : "true", cursor: undefined }) as any}
+            href={buildHref({ trashed: trashed ? undefined : "true", page: undefined, after: undefined, before: undefined }) as any}
             className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all ${
               trashed
                 ? "bg-rose-600 text-white shadow-xs"
@@ -190,7 +185,7 @@ export default async function AdminProductsPage({
 
                 return (
                   <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors group">
-                    {/* Product Thumbnail & Name */}
+                    {/* Product Thumbnail & Name - one line, "…" when too long, full name in the tooltip, so SKU/price/stock/actions keep their room */}
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
                         <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 border border-slate-200/60 dark:border-slate-700/60 relative">
@@ -208,9 +203,10 @@ export default async function AdminProductsPage({
                             </div>
                           )}
                         </div>
-                        <div className="min-w-0 truncate">
+                        <div className="min-w-0 w-[12rem] sm:w-[16rem] xl:w-[22rem] 2xl:w-[28rem]">
                           <Link
                             href={`/admin/products/${p.id}/edit` as any}
+                            title={p.name}
                             className="font-bold text-sm text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate block"
                           >
                             {p.name}
@@ -224,11 +220,13 @@ export default async function AdminProductsPage({
 
                     {/* SKU */}
                     <td className="py-3.5 px-4 font-mono text-slate-500 font-semibold">
+                      <span className="block max-w-[9rem] truncate" title={p.sku || undefined}>
                       {p.sku || "—"}
+                      </span>
                     </td>
 
                     {/* Price */}
-                    <td className="py-3.5 px-4 font-mono font-extrabold text-slate-900 dark:text-white text-sm">
+                    <td className="py-3.5 px-4 font-mono font-extrabold text-slate-900 dark:text-white text-sm whitespace-nowrap">
                       {formatMoney(p.price, general)}
                       {p.compareAtPrice ? (
                         <span className="block text-[11px] text-slate-400 line-through font-normal">
@@ -238,7 +236,7 @@ export default async function AdminProductsPage({
                     </td>
 
                     {/* Inventory Level */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       {isOutOfStock ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-rose-700 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800">
                           🔴 Out of stock
@@ -257,7 +255,7 @@ export default async function AdminProductsPage({
                     </td>
 
                     {/* Status */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <span
                         className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold capitalize ${
                           p.status === "active"
@@ -272,7 +270,7 @@ export default async function AdminProductsPage({
                     </td>
 
                     {/* Action Buttons */}
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       <ProductRowActions id={p.id} slug={p.slug} trashed={trashed} />
                     </td>
                   </tr>
@@ -290,39 +288,15 @@ export default async function AdminProductsPage({
           </table>
         </div>
 
-        {/* Pagination Footer */}
-        {(prevHref || nextHref) && (
-          <div className="p-4 sm:px-6 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs bg-slate-50/50 dark:bg-slate-800/30">
-            <div>
-              {prevHref ? (
-                <Link
-                  href={prevHref as any}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-2xs"
-                >
-                  ← Previous Page
-                </Link>
-              ) : (
-                <span className="text-slate-400 dark:text-slate-500 font-medium">Page {cursorStack.length + 1}</span>
-              )}
-            </div>
-            <div className="flex items-center gap-3 sm:pr-48">
-              {prevHref && (
-                <span className="text-slate-400 dark:text-slate-500 font-mono text-[11px]">
-                  Page {cursorStack.length + 1}
-                </span>
-              )}
-              {nextHref && (
-                <Link
-                  href={nextHref as any}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 font-extrabold text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-all shadow-2xs hover:scale-[1.02] active:scale-[0.98]"
-                >
-                  <span>Next Page</span>
-                  <span>→</span>
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
+        <AdminPagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          pageSize={PAGE_SIZE}
+          shown={products.length}
+          hrefFor={hrefForPage}
+          label="Product pages"
+        />
       </div>
     </div>
   );

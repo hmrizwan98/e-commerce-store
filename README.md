@@ -3353,6 +3353,90 @@ Category pages, brand pages and blog post covers use `src/components/FullImageBa
 - Colour rows read like category rows: checkbox, then swatch, then name. The checkbox uses the
   brand colour.
 
+## Admin list pages: numbered pagination + Back button
+
+**Shared footer:** `src/components/admin/AdminPagination.tsx`.
+- Page numbers sit on the **left** (`‹ 1 … 4 5 6 … 18 ›`, at most 7 numbers, using the same
+  `paginationSlots()` as the storefront). "Showing 21–40 of 312" sits on the right.
+- Left-aligned so the floating Store Assistant button never covers the numbers.
+- It is used on Products, Inventory and Categories.
+
+**Products (`/admin/products`):**
+- Before, there was only "Page 1" and "Next Page". Now there are numbered pages, 20 per page,
+  with URLs like `?page=N`.
+- **Firestore cost** (`searchAdminProducts()` in `products.ts`):
+  - Next and previous carry a cursor (`?after=` / `?before=`), so they read one page (20 docs).
+  - Page 1 and the last page (`limitToLast`) also read one page each.
+  - Only a direct click on a number in the middle uses `offset()`. Firestore bills the skipped
+    rows as reads too, so that jump costs about page × 20 reads.
+  - The total comes from one `count()` aggregation, as before.
+- Old `?cursor=` links still open (they land on page 1).
+- **Table:**
+  - Long names stay on one line with "…", and the full name shows in the tooltip. Long SKUs do
+    the same.
+  - Price, stock, status and actions never wrap.
+  - Below 2xl screens, the row actions (Edit / Duplicate / Trash) show only icons. The label stays
+    in the tooltip and for screen readers.
+  - The table now fits beside the sidebar at 1440 px.
+
+**Categories (`/admin/categories`):**
+- Search box, 25 per page, and the same footer.
+- Long names and slugs stay on one line with "…" and a tooltip.
+- Paging happens in memory, because all categories are already loaded by one query, so changing
+  page adds no Firestore reads.
+
+**Header "Back" button (`AdminShell`):**
+- It used to call browser history-back. On a list page that stepped back through `?page=` URLs
+  instead of leaving the page.
+- Now it shows only on pages *inside* a section (edit, new, bulk…) and goes to that section's list.
+  It returns to the same page, filters and search you came from, remembered in `sessionStorage`.
+- List pages (`/admin/<section>`, plus `/admin/appearance/<x>`) have no Back button; paging is the
+  list's own job.
+
+## Admin pagination on every growing list + Messages inbox
+
+**Pages with numbered pagination** (shared `AdminPagination`, numbers on the left):
+
+| Page | Per page | How a page is read |
+|---|---|---|
+| Orders, Products | 20 | Firestore pages (`readNumberedPage()`) |
+| Customers | 25 | Firestore pages; guest checkouts only on page 1 |
+| Blog Posts | 20 | Firestore pages (+1 `count()`) |
+| Inventory, Categories, Brands, Reviews | 25 | One query already loads the list, so paging is in memory |
+| Messages | 20 | In memory, inside the inbox list |
+
+- Notifications, FAQs, Pages, Testimonials, Slides, Banners and Menus are small by nature and are
+  left as they are.
+- `src/lib/firebase/repositories/paged-query.ts`, `readNumberedPage()`, decides how each page is
+  read:
+  - Next and previous use a cursor (`?after=` / `?before=`): one page of reads.
+  - Page 1 and the last page (`limitToLast`) are one page each.
+  - Only a direct jump to a middle number uses `offset()`. Firestore bills the skipped rows too.
+- Old `?cursor=` links fall back to page 1.
+
+**Messages (`/admin/messages`):**
+
+How it works: a shopper fills in the storefront **Contact** page (`/contact`). The message is saved
+in `contactSubmissions` with the store's `storeId`, rate-limited per IP, and appears here as unread.
+"Reply by email" opens the admin's own email app (`mailto:` with the subject filled in). Nothing is
+sent from the platform.
+
+- **Inbox:**
+  - Desktop has two panes: the list on the left, the full message on the right. On a phone, the
+    list opens a full-screen reader with "← All messages".
+  - All / Unread tabs with counts, search across name, email and text, 20 per page.
+  - Reader actions: Copy email, Mark read/unread, and Delete (with confirm, only this store's
+    messages).
+- **Alerts:** the admin shell's existing 20-second poll (`/api/admin/pending-orders`) now also
+  returns the unread message count.
+  - The sidebar shows **Messages (n)**.
+  - A new message shows a "New customer message - Open inbox" toast with the chime.
+  - The count is a `count()` aggregation, about 1 read per poll however many messages are unread.
+  - Older messages saved without a `read` field are not counted in the badge; they still show as
+    unread in the inbox.
+- **Limit:** the inbox loads up to 500 messages (`INBOX_LIMIT`, unordered query; sorted
+  newest-first in memory).
+
 ## Admin inventory page
 
 `/admin/inventory` (`src/app/(admin)/admin/(protected)/inventory/`):

@@ -3,21 +3,35 @@ import Link from "next/link";
 import Image from "next/image";
 import { getAllBrandsForAdmin } from "@/lib/firebase/repositories/brands";
 import BrandRowActions from "./BrandRowActions";
+import AdminPagination from "@/components/admin/AdminPagination";
 import { PlusIcon, BuildingStorefrontIcon } from "@heroicons/react/24/outline";
 
 export const dynamic = "force-dynamic";
 
+const PAGE_SIZE = 25;
+
 export default async function AdminBrandsPage({
   searchParams,
 }: {
-  searchParams: { trashed?: string };
+  searchParams: { trashed?: string; page?: string };
 }) {
   const trashed = searchParams.trashed === "true";
   const all = await getAllBrandsForAdmin(true);
   const brands = all.filter((b) => Boolean(b.isDeleted) === trashed);
+  // All brands are loaded by one query, so paging is in memory - no extra reads.
+  const totalPages = Math.max(1, Math.ceil(brands.length / PAGE_SIZE));
+  const page = Math.min(Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1), totalPages);
+  const rows = brands.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const hrefForPage = (n: number) => {
+    const sp = new URLSearchParams();
+    if (trashed) sp.set("trashed", "true");
+    if (n > 1) sp.set("page", String(n));
+    const qs = sp.toString();
+    return `/admin/brands${qs ? `?${qs}` : ""}`;
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       {/* Executive Top Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div>
@@ -69,7 +83,7 @@ export default async function AdminBrandsPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-              {brands.map((b) => (
+              {rows.map((b) => (
                 <tr key={b.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors group">
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
@@ -128,6 +142,15 @@ export default async function AdminBrandsPage({
             </tbody>
           </table>
         </div>
+        <AdminPagination
+          page={page}
+          totalPages={totalPages}
+          total={brands.length}
+          pageSize={PAGE_SIZE}
+          shown={rows.length}
+          hrefFor={hrefForPage}
+          label="Brand pages"
+        />
       </div>
     </div>
   );

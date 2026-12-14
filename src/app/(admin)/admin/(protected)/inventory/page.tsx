@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getInventoryProducts } from "@/lib/firebase/repositories/products";
-import { paginationSlots } from "@/shared/Pagination/Pagination";
+import AdminPagination from "@/components/admin/AdminPagination";
 import StockInput from "./StockInput";
 import {
   ExclamationTriangleIcon,
@@ -10,8 +10,6 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   MagnifyingGlassIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
 } from "@heroicons/react/24/outline";
 
 export const dynamic = "force-dynamic";
@@ -53,8 +51,6 @@ export default async function AdminInventoryPage({ searchParams = {} }: { search
   const requested = parseInt(searchParams.page ?? "1", 10);
   const page = Math.min(Math.max(Number.isFinite(requested) ? requested : 1, 1), totalPages);
   const rows = matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const from = matches.length ? (page - 1) * PAGE_SIZE + 1 : 0;
-  const to = (page - 1) * PAGE_SIZE + rows.length;
 
   const href = (patch: Partial<{ q: string; filter: Filter; page: number }>) => {
     const next = { q, filter, page, ...patch };
@@ -237,69 +233,17 @@ export default async function AdminInventoryPage({ searchParams = {} }: { search
           </table>
         </div>
 
-        {/* Footer: range + pagination */}
-        {matches.length > 0 && (
-          <div className="px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-            <p className="text-slate-500 dark:text-slate-400">
-              Showing <span className="font-bold text-slate-700 dark:text-slate-200 tabular-nums">{from}–{to}</span> of{" "}
-              <span className="font-bold text-slate-700 dark:text-slate-200 tabular-nums">{matches.length}</span>
-            </p>
-
-            {totalPages > 1 && (
-              <nav aria-label="Inventory pages" className="flex items-center gap-1">
-                <PageLink to={page > 1 ? href({ page: page - 1 }) : null} label="Previous page">
-                  <ChevronLeftIcon className="w-4 h-4" />
-                </PageLink>
-                {paginationSlots(page, totalPages).map((s) =>
-                  typeof s === "number" ? (
-                    s === page ? (
-                      <span
-                        key={s}
-                        aria-current="page"
-                        className="min-w-[2rem] h-8 px-2 inline-flex items-center justify-center rounded-lg bg-indigo-600 text-white font-bold tabular-nums"
-                      >
-                        {s}
-                      </span>
-                    ) : (
-                      <PageLink key={s} to={href({ page: s })} label={`Page ${s}`}>
-                        {s}
-                      </PageLink>
-                    )
-                  ) : (
-                    <span key={s} className="w-6 text-center text-slate-400" aria-hidden="true">
-                      …
-                    </span>
-                  )
-                )}
-                <PageLink to={page < totalPages ? href({ page: page + 1 }) : null} label="Next page">
-                  <ChevronRightIcon className="w-4 h-4" />
-                </PageLink>
-              </nav>
-            )}
-          </div>
-        )}
+        <AdminPagination
+          page={page}
+          totalPages={totalPages}
+          total={matches.length}
+          pageSize={PAGE_SIZE}
+          shown={rows.length}
+          hrefFor={(n) => href({ page: n })}
+          label="Inventory pages"
+        />
       </div>
     </div>
   );
 }
 
-function PageLink({ to, label, children }: { to: string | null; label: string; children: React.ReactNode }) {
-  const cls =
-    "min-w-[2rem] h-8 px-2 inline-flex items-center justify-center rounded-lg border font-bold tabular-nums transition-colors";
-  if (!to) {
-    return (
-      <span aria-disabled="true" aria-label={label} className={`${cls} border-slate-100 dark:border-slate-800 text-slate-300 dark:text-slate-600`}>
-        {children}
-      </span>
-    );
-  }
-  return (
-    <Link
-      href={to as any}
-      aria-label={label}
-      className={`${cls} border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-400`}
-    >
-      {children}
-    </Link>
-  );
-}

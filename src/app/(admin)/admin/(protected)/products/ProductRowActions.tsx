@@ -52,25 +52,26 @@ const ProductRowActions: React.FC<{ id: string; slug: string; trashed: boolean }
 
   return (
     <div className="flex items-center justify-end gap-1.5">
+      {/* Icon-only below 2xl (label stays for screen readers + the title tooltip) so the table fits beside the sidebar. */}
       {!trashed && (
         <>
           <Link
             href={`/admin/products/${id}/edit` as any}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors"
+            className="inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors"
             title="Edit product"
           >
             <PencilSquareIcon className="w-3.5 h-3.5 text-slate-500" />
-            <span>Edit</span>
+            <span className="sr-only 2xl:not-sr-only">Edit</span>
           </Link>
 
           <button
             onClick={handleDuplicate}
             disabled={loading}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
             title="Duplicate product"
           >
             <DocumentDuplicateIcon className="w-3.5 h-3.5 text-slate-500" />
-            <span>Duplicate</span>
+            <span className="sr-only 2xl:not-sr-only">Duplicate</span>
           </button>
         </>
       )}
@@ -78,7 +79,7 @@ const ProductRowActions: React.FC<{ id: string; slug: string; trashed: boolean }
       <button
         onClick={handleClick}
         disabled={loading}
-        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 ${
+        className={`inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 ${
           trashed
             ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100"
             : "text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100"
@@ -88,12 +89,12 @@ const ProductRowActions: React.FC<{ id: string; slug: string; trashed: boolean }
         {trashed ? (
           <>
             <ArrowPathIcon className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Restore</span>
+            <span className="sr-only 2xl:not-sr-only">Restore</span>
           </>
         ) : (
           <>
             <TrashIcon className="w-3.5 h-3.5 text-rose-500" />
-            <span>Trash</span>
+            <span className="sr-only 2xl:not-sr-only">Trash</span>
           </>
         )}
       </button>
@@ -102,11 +103,11 @@ const ProductRowActions: React.FC<{ id: string; slug: string; trashed: boolean }
         <button
           onClick={handlePermanentDelete}
           disabled={loading}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-900/40 hover:bg-rose-200 transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-900/40 hover:bg-rose-200 transition-colors disabled:opacity-50"
           title="Delete permanently"
         >
           <TrashIcon className="w-3.5 h-3.5" />
-          <span>Delete</span>
+          <span className="sr-only 2xl:not-sr-only">Delete</span>
         </button>
       )}
     </div>

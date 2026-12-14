@@ -1,6 +1,10 @@
 import React from "react";
 import Link from "next/link";
-import { searchAdminOrders, type AdminOrdersCursor } from "@/lib/firebase/repositories/orders";
+import { searchAdminOrders } from "@/lib/firebase/repositories/orders";
+import AdminPagination from "@/components/admin/AdminPagination";
+import { parsePageCursor, serializePageCursor } from "@/lib/firebase/repositories/paged-query";
+
+const PAGE_SIZE = 20;
 import type { OrderStatus, PaymentStatus } from "@/types/order";
 import {
   MagnifyingGlassIcon,
@@ -25,23 +29,6 @@ const STATUSES: { value: OrderStatus | "all"; label: string; dot: string }[] = [
   { value: "cancelled", label: "Cancelled", dot: "bg-rose-500" },
   { value: "refunded", label: "Refunded", dot: "bg-pink-500" },
 ];
-
-function parseCursorStack(raw?: string): AdminOrdersCursor[] {
-  if (!raw) return [];
-  return raw
-    .split(",")
-    .map((entry) => {
-      const [tag, ...rest] = entry.split(":");
-      const [value, id] = rest.join(":").split("_");
-      if (!id) return null;
-      return { value: tag === "n" ? Number(value) : value, id };
-    })
-    .filter((c): c is AdminOrdersCursor => c !== null && (typeof c.value === "string" || Number.isFinite(c.value)));
-}
-
-function serializeCursorStack(stack: AdminOrdersCursor[]): string {
-  return stack.map((c) => `${typeof c.value === "number" ? "n" : "s"}:${c.value}_${c.id}`).join(",");
-}
 
 function renderStatusBadge(status: string) {
   switch (status) {
@@ -107,25 +94,25 @@ export default async function AdminOrdersPage({
     search?: string;
     dateFrom?: string;
     dateTo?: string;
-    cursor?: string;
+    page?: string;
+    after?: string;
+    before?: string;
   };
 }) {
-  const cursorStack = parseCursorStack(searchParams.cursor);
-  const startAfter = cursorStack.length ? cursorStack[cursorStack.length - 1] : undefined;
-
-  const { orders, total, hasMore } = await searchAdminOrders({
+  const requestedPage = Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1);
+  const { orders, total } = await searchAdminOrders({
     status: searchParams.status as OrderStatus | undefined,
     paymentStatus: searchParams.paymentStatus as PaymentStatus | undefined,
     search: searchParams.search,
     dateFrom: searchParams.dateFrom ? new Date(searchParams.dateFrom).getTime() : undefined,
     dateTo: searchParams.dateTo ? new Date(searchParams.dateTo).getTime() : undefined,
-    startAfter,
+    pageSize: PAGE_SIZE,
+    page: requestedPage,
+    startAfter: requestedPage > 1 ? parsePageCursor(searchParams.after) : undefined,
+    endBefore: requestedPage > 1 ? parsePageCursor(searchParams.before) : undefined,
   });
-
-  const lastOrder = orders.length ? orders[orders.length - 1] : undefined;
-  const lastCursorValue: string | number | undefined = searchParams.search
-    ? lastOrder?.orderNumber
-    : lastOrder?.createdAt;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(requestedPage, totalPages);
 
   const buildHref = (patch: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
@@ -142,16 +129,20 @@ export default async function AdminOrdersPage({
     return qs ? `/admin/orders?${qs}` : "/admin/orders";
   };
 
-  const nextHref =
-    hasMore && lastOrder && lastCursorValue != null
-      ? buildHref({ cursor: serializeCursorStack([...cursorStack, { value: lastCursorValue, id: lastOrder.id }]) })
-      : undefined;
-  const prevHref = cursorStack.length
-    ? buildHref({ cursor: cursorStack.length > 1 ? serializeCursorStack(cursorStack.slice(0, -1)) : undefined })
-    : undefined;
+  // Neighbour pages use a cursor (one page of reads); page 1 / last page are cheap too.
+  const cursorOf = (o?: (typeof orders)[number]) => {
+    const value = o ? (searchParams.search ? o.orderNumber : o.createdAt) : undefined;
+    return o && value != null ? serializePageCursor({ value: value as string | number, id: o.id }) : undefined;
+  };
+  const hrefForPage = (n: number) => {
+    if (n <= 1) return buildHref({});
+    if (n === page + 1) return buildHref({ page: String(n), after: cursorOf(orders[orders.length - 1]) });
+    if (n === page - 1) return buildHref({ page: String(n), before: cursorOf(orders[0]) });
+    return buildHref({ page: String(n) });
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div>
@@ -185,7 +176,7 @@ export default async function AdminOrdersPage({
               (st.value === "all" && !searchParams.status) || searchParams.status === st.value;
             const href = buildHref({
               status: st.value === "all" ? undefined : st.value,
-              cursor: undefined,
+              page: undefined, after: undefined, before: undefined,
             });
 
             return (
@@ -257,38 +248,17 @@ export default async function AdminOrdersPage({
       {/* Orders Table Client Component */}
       <OrdersTableClient orders={orders} />
 
-      {/* Pagination */}
-      {(nextHref || prevHref) && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-          <span className="text-xs font-medium text-slate-500">
-            Showing recent page entries
-          </span>
-          <div className="flex items-center gap-2 sm:pr-48">
-            <Link
-              href={(prevHref ?? "#") as any}
-              aria-disabled={!prevHref}
-              className={`px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold transition-all ${
-                !prevHref
-                  ? "pointer-events-none opacity-40 bg-slate-50 dark:bg-slate-900"
-                  : "bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
-              }`}
-            >
-              ← Previous Page
-            </Link>
-            <Link
-              href={(nextHref ?? "#") as any}
-              aria-disabled={!nextHref}
-              className={`px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold transition-all ${
-                !nextHref
-                  ? "pointer-events-none opacity-40 bg-slate-50 dark:bg-slate-900"
-                  : "bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
-              }`}
-            >
-              Next Page →
-            </Link>
-          </div>
-        </div>
-      )}
+      {/* Pagination - numbers on the left, clear of the floating Store Assistant button */}
+      <AdminPagination
+        bare
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        pageSize={PAGE_SIZE}
+        shown={orders.length}
+        hrefFor={hrefForPage}
+        label="Order pages"
+      />
     </div>
   );
 }

@@ -42,3 +42,25 @@ export async function markAllContactSubmissionsRead(db: Firestore, storeId: stri
   }
   return items.length;
 }
+
+/** Unread inbox count for the admin shell poll (sidebar badge + "new message" toast).
+ * A count() aggregation - about 1 billed read per poll however many messages are unread
+ * (reading the docs would cost one read per unread message every 20 s). Two equality
+ * filters - served by single-field indexes, no composite index needed. */
+export async function getUnreadContactCount(db: Firestore, storeId: string): Promise<number> {
+  if (!storeId) return 0;
+  const snap = await db.collection(COLLECTION).where("storeId", "==", storeId).where("read", "==", false).count().get();
+  return snap.data().count;
+}
+
+/** Deletes one message - only if it belongs to this store. */
+export async function deleteContactSubmission(db: Firestore, storeId: string, id: string): Promise<boolean> {
+  if (!storeId || !id || id.includes("/")) return false;
+  const ref = db.collection(COLLECTION).doc(id);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.data()?.storeId !== storeId) return false;
+    tx.delete(ref);
+    return true;
+  });
+}

@@ -1,4 +1,5 @@
 import "server-only";
+import { readNumberedPage } from "./paged-query";
 import { cookies, headers } from "next/headers";
 import { randomUUID } from "crypto";
 import { AggregateField, FieldPath, Timestamp } from "firebase-admin/firestore";
@@ -65,6 +66,10 @@ export interface AdminOrderSearchParams {
   search?: string;
   pageSize?: number;
   startAfter?: AdminOrdersCursor;
+  /** Previous page - see readNumberedPage(). */
+  endBefore?: AdminOrdersCursor;
+  /** 1-based page number (numbered pagination). */
+  page?: number;
 }
 
 export interface AdminOrderSearchResult {
@@ -125,21 +130,17 @@ export async function searchAdminOrders(
     const countSnap = await baseQuery.count().get();
     const total = countSnap.data().count;
 
-    let pageQuery = baseQuery;
-    if (params.startAfter) {
-      const cursorValue = isSearch
-        ? params.startAfter.value
-        : Timestamp.fromMillis(params.startAfter.value as number);
-      pageQuery = pageQuery.startAfter(cursorValue, params.startAfter.id);
-    }
+    const { docs, page, totalPages } = await readNumberedPage(baseQuery, {
+      total,
+      pageSize,
+      page: params.page,
+      startAfter: params.startAfter,
+      endBefore: params.endBefore,
+      toValue: (c) => (isSearch ? c.value : Timestamp.fromMillis(c.value as number)),
+    });
+    const orders = docs.map((doc) => docData<Order>(doc)).filter((o): o is Order => o !== null);
 
-    const snap = await pageQuery.limit(pageSize + 1).get();
-    const orders = snap.docs
-      .slice(0, pageSize)
-      .map((doc) => docData<Order>(doc))
-      .filter((o): o is Order => o !== null);
-
-    return { orders, total, hasMore: snap.docs.length > pageSize };
+    return { orders, total, hasMore: page < totalPages };
   });
 }
 

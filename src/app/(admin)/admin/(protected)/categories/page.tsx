@@ -2,22 +2,44 @@ import React from "react";
 import Link from "next/link";
 import { getAllCategoriesForAdmin } from "@/lib/firebase/repositories/categories";
 import CategoryRowActions from "./CategoryRowActions";
-import { PlusIcon, TagIcon } from "@heroicons/react/24/outline";
+import { PlusIcon, TagIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import AdminPagination from "@/components/admin/AdminPagination";
 
 export const dynamic = "force-dynamic";
+
+const PAGE_SIZE = 25;
 
 export default async function AdminCategoriesPage({
   searchParams,
 }: {
-  searchParams: { trashed?: string };
+  searchParams: { trashed?: string; q?: string; page?: string };
 }) {
   const trashed = searchParams.trashed === "true";
   const all = await getAllCategoriesForAdmin(true);
-  const categories = all.filter((c) => Boolean(c.isDeleted) === trashed);
+  const inView = all.filter((c) => Boolean(c.isDeleted) === trashed);
   const byId = new Map(all.map((c) => [c.id, c]));
 
+  // All categories are already loaded (one query), so search + paging are done here in
+  // memory - changing page costs no extra Firestore reads.
+  const q = (searchParams.q ?? "").trim();
+  const term = q.toLowerCase();
+  const categories = term
+    ? inView.filter((c) => c.name?.toLowerCase().includes(term) || c.slug?.toLowerCase().includes(term))
+    : inView;
+  const totalPages = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
+  const page = Math.min(Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1), totalPages);
+  const rows = categories.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const href = (n: number) => {
+    const sp = new URLSearchParams();
+    if (trashed) sp.set("trashed", "true");
+    if (q) sp.set("q", q);
+    if (n > 1) sp.set("page", String(n));
+    const qs = sp.toString();
+    return `/admin/categories${qs ? `?${qs}` : ""}`;
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       {/* Executive Top Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div>
@@ -29,7 +51,7 @@ export default async function AdminCategoriesPage({
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-3">
             <span>Categories</span>
             <span className="px-3 py-1 text-xs font-mono font-bold rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800">
-              {categories.length} Total
+              {inView.length} Total
             </span>
           </h1>
         </div>
@@ -58,6 +80,19 @@ export default async function AdminCategoriesPage({
 
       {/* Master Categories Table */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-xs overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800">
+          <form action="/admin/categories" className="relative w-full md:w-80">
+            {trashed && <input type="hidden" name="trashed" value="true" />}
+            <MagnifyingGlassIcon className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Search categories…"
+              className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            />
+          </form>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-mono uppercase text-slate-400">
@@ -70,33 +105,34 @@ export default async function AdminCategoriesPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-              {categories.map((c) => (
+              {rows.map((c) => (
                 <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors group">
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm shrink-0 border border-indigo-100 dark:border-indigo-900/60">
                         <TagIcon className="w-4 h-4" />
                       </div>
-                      <div>
+                      <div className="min-w-0 w-[12rem] sm:w-[16rem] xl:w-[22rem]">
                         <Link
                           href={`/admin/categories/${c.id}/edit` as any}
-                          className="font-bold text-sm text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors block"
+                          title={c.name}
+                          className="font-bold text-sm text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors block truncate"
                         >
                           {c.name}
                         </Link>
-                        <span className="text-[11px] text-slate-400 font-mono">
+                        <span className="block truncate text-[11px] text-slate-400 font-mono" title={`/${c.slug}`}>
                           /{c.slug}
                         </span>
                       </div>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 font-medium text-slate-600 dark:text-slate-400">
+                  <td className="py-3.5 px-4 font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">
                     {c.parentId ? byId.get(c.parentId)?.name ?? "—" : "—"}
                   </td>
                   <td className="py-3.5 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
                     {c.order}
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-3.5 px-4 whitespace-nowrap">
                     <span
                       className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                         c.isActive
@@ -107,7 +143,7 @@ export default async function AdminCategoriesPage({
                       {c.isActive ? "🟢 Active" : "⚪ Inactive"}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 text-right">
+                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
                     <CategoryRowActions id={c.id} slug={c.slug} trashed={trashed} />
                   </td>
                 </tr>
@@ -115,13 +151,23 @@ export default async function AdminCategoriesPage({
               {!categories.length && (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-slate-400 italic text-xs">
-                    No categories found.
+                    {q ? <>No categories match &ldquo;{q}&rdquo;.</> : "No categories found."}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
+
+        <AdminPagination
+          page={page}
+          totalPages={totalPages}
+          total={categories.length}
+          pageSize={PAGE_SIZE}
+          shown={rows.length}
+          hrefFor={href}
+          label="Category pages"
+        />
       </div>
     </div>
   );
