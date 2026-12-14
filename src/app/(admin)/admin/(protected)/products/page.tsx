@@ -86,6 +86,7 @@ export default async function AdminProductsPage({
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <Link
+            prefetch={false}
             href={"/admin/products/bulk" as any}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-2xs"
           >
@@ -94,6 +95,7 @@ export default async function AdminProductsPage({
           </Link>
 
           <Link
+            prefetch={false}
             href={"/admin/products/import-url" as any}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-2xs"
           >
@@ -102,6 +104,7 @@ export default async function AdminProductsPage({
           </Link>
 
           <Link
+            prefetch={false}
             href={"/admin/products/new" as any}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
@@ -136,6 +139,7 @@ export default async function AdminProductsPage({
             const isActive = (searchParams.status ?? "") === item.key;
             return (
               <Link
+                prefetch={false}
                 key={item.key}
                 href={buildHref({ status: item.key || undefined, page: undefined, after: undefined, before: undefined }) as any}
                 className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all ${
@@ -150,6 +154,7 @@ export default async function AdminProductsPage({
           })}
 
           <Link
+            prefetch={false}
             href={buildHref({ trashed: trashed ? undefined : "true", page: undefined, after: undefined, before: undefined }) as any}
             className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all ${
               trashed
@@ -205,6 +210,7 @@ export default async function AdminProductsPage({
                         </div>
                         <div className="min-w-0 w-[12rem] sm:w-[16rem] xl:w-[22rem] 2xl:w-[28rem]">
                           <Link
+                            prefetch={false}
                             href={`/admin/products/${p.id}/edit` as any}
                             title={p.name}
                             className="font-bold text-sm text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate block"

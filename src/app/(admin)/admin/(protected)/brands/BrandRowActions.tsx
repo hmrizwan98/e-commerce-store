@@ -30,6 +30,7 @@ const BrandRowActions: React.FC<{ id: string; slug?: string; trashed: boolean }>
     <div className="flex items-center justify-end gap-1.5">
       {!trashed && (
         <Link
+          prefetch={false}
           href={`/admin/brands/${id}/edit` as any}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors"
           title="Edit brand"

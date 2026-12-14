@@ -150,6 +150,7 @@ export default function MessagesClient({
         <div className="flex items-center gap-2">
           {tabs.map((t) => (
             <Link
+              prefetch={false}
               key={t.label}
               href={t.to as any}
               aria-current={t.active ? "page" : undefined}
@@ -197,7 +198,7 @@ export default function MessagesClient({
               : "When a shopper fills in your store's Contact page, the message lands here and the Messages menu shows a badge."}
           </p>
           {(query || unreadOnly) && (
-            <Link href={"/admin/messages" as any} className="inline-block mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+            <Link prefetch={false} href={"/admin/messages" as any} className="inline-block mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
               Show all messages
             </Link>
           )}

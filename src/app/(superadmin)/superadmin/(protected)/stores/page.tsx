@@ -92,6 +92,7 @@ export default async function SuperAdminStoresPage({
           <p className="text-xs text-neutral-500">Manage tenant storefronts, access levels, and domain settings</p>
         </div>
         <Link
+          prefetch={false}
           href={"/superadmin/new" as any}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary-6000 to-indigo-600 text-white font-bold text-sm shadow-md shadow-primary-6000/25 hover:shadow-lg hover:-translate-y-0.5 transition-all self-start sm:self-auto"
         >
@@ -160,6 +161,7 @@ export default async function SuperAdminStoresPage({
                 <tr key={store.id} className="hover:bg-neutral-50/60 dark:hover:bg-neutral-900/60 transition-colors">
                   <td className="p-4 pl-6">
                     <Link
+                      prefetch={false}
                       href={`/superadmin/${store.id}/edit` as any}
                       className="font-bold text-neutral-900 dark:text-white hover:text-primary-6000 dark:hover:text-primary-400 transition-colors"
                     >
@@ -246,6 +248,7 @@ export default async function SuperAdminStoresPage({
           </span>
           <div className="flex items-center gap-2">
             <Link
+              prefetch={false}
               href={(prevHref ?? "#") as any}
               aria-disabled={!prevHref}
               className={`px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 font-medium ${
@@ -255,6 +258,7 @@ export default async function SuperAdminStoresPage({
               Previous
             </Link>
             <Link
+              prefetch={false}
               href={(nextHref ?? "#") as any}
               aria-disabled={!nextHref}
               className={`px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 font-medium ${

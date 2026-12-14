@@ -86,6 +86,7 @@ export default async function AdminDashboardPage() {
           </span>
           {orderStats.pendingOrders > 0 && (
             <Link
+              prefetch={false}
               href="/admin/orders?status=pending"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800 hover:bg-amber-100 transition-all"
             >
@@ -159,6 +160,7 @@ export default async function AdminDashboardPage() {
       {/* 3. Action Shortcuts */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Link
+          prefetch={false}
           href="/admin/products/new"
           className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-2xs hover:shadow-md border border-slate-200/80 dark:border-slate-800 flex items-center gap-3.5 group transition-all"
         >
@@ -172,6 +174,7 @@ export default async function AdminDashboardPage() {
         </Link>
 
         <Link
+          prefetch={false}
           href="/admin/orders"
           className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-2xs hover:shadow-md border border-slate-200/80 dark:border-slate-800 flex items-center gap-3.5 group transition-all"
         >
@@ -185,6 +188,7 @@ export default async function AdminDashboardPage() {
         </Link>
 
         <Link
+          prefetch={false}
           href="/admin/categories"
           className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-2xs hover:shadow-md border border-slate-200/80 dark:border-slate-800 flex items-center gap-3.5 group transition-all"
         >
@@ -198,6 +202,7 @@ export default async function AdminDashboardPage() {
         </Link>
 
         <Link
+          prefetch={false}
           href="/admin/settings"
           className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-2xs hover:shadow-md border border-slate-200/80 dark:border-slate-800 flex items-center gap-3.5 group transition-all"
         >
@@ -221,6 +226,7 @@ export default async function AdminDashboardPage() {
               <p className="text-xs text-slate-400">Latest transactions from your storefront</p>
             </div>
             <Link
+              prefetch={false}
               href="/admin/orders"
               className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 transition-colors"
             >
@@ -271,6 +277,7 @@ export default async function AdminDashboardPage() {
                     </td>
                     <td className="py-3 px-3 text-right">
                       <Link
+                        prefetch={false}
                         href={`/admin/orders/${o.id}`}
                         className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
                       >
@@ -301,6 +308,7 @@ export default async function AdminDashboardPage() {
                 <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Inventory Health</h2>
               </div>
               <Link
+                prefetch={false}
                 href="/admin/inventory"
                 className="text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
               >
@@ -321,6 +329,7 @@ export default async function AdminDashboardPage() {
                     </p>
                   </div>
                   <Link
+                    prefetch={false}
                     href={`/admin/products/${p.id}` as any}
                     className="shrink-0 px-3 py-1 rounded-xl bg-white dark:bg-slate-900 text-amber-800 dark:text-amber-300 font-bold border border-amber-300 dark:border-amber-800 text-[11px] hover:bg-amber-100 transition-colors"
                   >

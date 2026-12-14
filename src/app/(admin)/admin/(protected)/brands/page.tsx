@@ -50,6 +50,7 @@ export default async function AdminBrandsPage({
 
         <div className="flex items-center gap-3 shrink-0">
           <Link
+            prefetch={false}
             href={trashed ? "/admin/brands" : "/admin/brands?trashed=true"}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all border ${
               trashed
@@ -61,6 +62,7 @@ export default async function AdminBrandsPage({
           </Link>
 
           <Link
+            prefetch={false}
             href={"/admin/brands/new" as any}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
@@ -102,6 +104,7 @@ export default async function AdminBrandsPage({
                       </div>
                       <div>
                         <Link
+                          prefetch={false}
                           href={`/admin/brands/${b.id}/edit` as any}
                           className="font-bold text-sm text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors block"
                         >

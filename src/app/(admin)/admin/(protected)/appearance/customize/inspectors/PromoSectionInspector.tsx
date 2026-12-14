@@ -229,6 +229,7 @@ export default function PromoSectionInspector({
               Manage Banners Catalog
             </span>
             <Link
+              prefetch={false}
               href={"/admin/promo-banners" as any}
               target="_blank"
               className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-600 dark:text-sky-400 hover:underline"

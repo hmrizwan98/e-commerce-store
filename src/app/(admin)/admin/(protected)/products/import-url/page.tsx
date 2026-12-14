@@ -14,6 +14,7 @@ export default async function ImportFromUrlPage() {
     <div className="space-y-6">
       <div className="flex items-start gap-3">
         <Link
+          prefetch={false}
           href="/admin/products"
           className="p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
           title="Back to products"

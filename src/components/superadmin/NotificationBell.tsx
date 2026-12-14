@@ -8,6 +8,7 @@ import { BellIcon } from "@heroicons/react/24/outline";
 export default function NotificationBell({ count }: { count: number }) {
   return (
     <Link
+      prefetch={false}
       href={"/notifications" as any}
       aria-label={count ? `${count} unread notifications` : "Notifications"}
       className="relative p-2 rounded-xl text-white hover:bg-white/[0.15] transition-colors"

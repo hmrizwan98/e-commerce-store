@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
+import { skeletonForHref } from "./RouteSkeleton";
 import { motion } from "framer-motion";
 import {
   HomeIcon,
@@ -141,9 +142,35 @@ export default function AdminShell({
   const [floatingAssistantVisible, setFloatingAssistantVisible] = useState(true);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
 
+  // The page a clicked admin link is going to. Admin links don't prefetch (Firestore quota), so
+  // without this the old page just sat there until the server answered. Now the target page's
+  // skeleton shows at once and the real page replaces it when it arrives.
+  const searchKey = searchParams?.toString() ?? "";
   useEffect(() => {
     setPendingHref(null);
-  }, [pathname]);
+  }, [pathname, searchKey]);
+  useEffect(() => {
+    if (!pendingHref) return;
+    // Safety net: a navigation that never completes must not hide the page forever.
+    const t = window.setTimeout(() => setPendingHref(null), 20000);
+    return () => window.clearTimeout(t);
+  }, [pendingHref]);
+
+  const onShellClickCapture = (e: React.MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+    if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+    let url: URL;
+    try {
+      url = new URL(a.href, window.location.href);
+    } catch {
+      return;
+    }
+    if (url.origin !== window.location.origin || !url.pathname.startsWith("/admin")) return;
+    const next = url.pathname + url.search;
+    if (next === window.location.pathname + window.location.search) return; // same page / hash link
+    setPendingHref(next);
+  };
 
   const preset = getAdminThemePreset(adminTheme);
   const colorScale = generateColorScale(preset.accentColor);
@@ -214,17 +241,34 @@ export default function AdminShell({
   // Unread contact-message count from the previous poll (null = first poll: never toast on load).
   const knownMessageCountRef = useRef<number | null>(null);
   const pollerRef = useRef<Poller | null>(null);
+  // Last answers of the poll - the server omits lists that haven't changed (see the API route).
+  const pendingSigRef = useRef("");
+  const knownPendingListRef = useRef<string[]>([]);
+  const knownNotesRef = useRef<{ count: number; items: { id: string; title: string }[] } | null>(null);
 
-  // One poll (/api/admin/pending-orders also returns unread store notifications) every 20 s,
+  // One poll (/api/admin/pending-orders also returns unread store notifications) every 30 s,
   // only while this admin tab is on screen - paused when hidden (another tab / minimised),
   // checked once on return, never two requests at once (poller.ts). No idle pause here: an
   // admin waiting for orders must still hear the new-order chime.
   useEffect(() => {
     const fetchPending = async () => {
-      const res = await fetch("/api/admin/pending-orders", { cache: "no-store" });
+      // Send back what we already know, so the server can skip re-reading unchanged lists
+      // (each Firestore document read counts against the free daily quota).
+      const qs = new URLSearchParams();
+      if (pendingSigRef.current) qs.set("os", pendingSigRef.current);
+      if (knownNotesRef.current) qs.set("nc", String(knownNotesRef.current.count));
+      const query = qs.toString();
+      const res = await fetch(`/api/admin/pending-orders${query ? `?${query}` : ""}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      const pendingIds: string[] = data.pendingIds || [];
+      if (Array.isArray(data.notifications?.items)) {
+        knownNotesRef.current = { count: data.notifications.count || 0, items: data.notifications.items };
+      } else if (knownNotesRef.current) {
+        knownNotesRef.current = { ...knownNotesRef.current, count: data.notifications?.count || 0 };
+      }
+      if (Array.isArray(data.pendingIds)) knownPendingListRef.current = data.pendingIds;
+      pendingSigRef.current = data.pendingSig || "";
+      const pendingIds: string[] = knownPendingListRef.current;
       const viewedIds = getViewedOrderIds();
       setUnreadCount(pendingIds.filter((id) => !viewedIds.includes(id)).length);
 
@@ -232,7 +276,7 @@ export default function AdminShell({
       const newOrders = newlyArrived(knownPendingIdsRef.current, pendingIds);
       knownPendingIdsRef.current = pendingIds;
 
-      const notes: { id: string; title: string }[] = data.notifications?.items || [];
+      const notes: { id: string; title: string }[] = knownNotesRef.current?.items || [];
       setUnreadNotifications(data.notifications?.count || 0);
       const newNotes = newlyArrived(
         knownNotificationIdsRef.current,
@@ -275,7 +319,7 @@ export default function AdminShell({
       }
     };
 
-    pollerRef.current = startPoller(fetchPending, 20000);
+    pollerRef.current = startPoller(fetchPending, 30000);
     return () => {
       pollerRef.current?.stop();
       pollerRef.current = null;
@@ -437,7 +481,12 @@ export default function AdminShell({
                   <Link
                     key={item.href}
                     href={item.href as any}
-                    prefetch={true}
+                    // NEVER prefetch={true} here: it server-renders ~25 whole admin pages (with all
+                    // their Firestore queries) on every admin page load - measured ~700 document
+                    // reads per page view, which emptied the free 50k/day Firestore quota
+                    // (RESOURCE_EXHAUSTED -> "Something went wrong" / 504 timeouts everywhere).
+                    // The page is fetched on click instead; its loading.tsx skeleton shows meanwhile.
+                    prefetch={false}
                     onClick={() => {
                       if (item.href !== pathname) {
                         setPendingHref(item.href);
@@ -501,7 +550,7 @@ export default function AdminShell({
   );
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden print:block print:h-auto print:w-auto print:overflow-visible print:bg-white bg-[#f0f4fa] dark:bg-slate-950 font-sans antialiased tracking-normal text-slate-900 dark:text-slate-100" style={styleVars as any}>
+    <div onClickCapture={onShellClickCapture} className="h-screen w-screen flex overflow-hidden print:block print:h-auto print:w-auto print:overflow-visible print:bg-white bg-[#f0f4fa] dark:bg-slate-950 font-sans antialiased tracking-normal text-slate-900 dark:text-slate-100" style={styleVars as any}>
       {/* Desktop sidebar - Collapsible w-16 (Closed/Patla) vs w-60 (Open) - Border removed for seamless cutout */}
       <aside
         className={`h-screen flex-shrink-0 hidden md:flex print:!hidden flex-col ${preset.sidebarBg} transition-all duration-200 ${collapsed ? "w-16" : "w-60"
@@ -603,6 +652,7 @@ export default function AdminShell({
             </button>
 
             <Link
+              prefetch={false}
               href={"/admin/notifications" as any}
               className="relative p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"
               title={unreadNotifications > 0 ? `${badgeLabel(unreadNotifications)} unread notifications` : "Notifications"}
@@ -617,6 +667,7 @@ export default function AdminShell({
             </Link>
 
             <Link
+              prefetch={false}
               href="/admin/orders"
               className="relative p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-white flex items-center justify-center"
               title={unreadCount > 0 ? `${unreadCount} Unread Orders` : "Orders"}
@@ -643,7 +694,16 @@ export default function AdminShell({
         </header>
 
         {/* Dashboard Main View Area */}
-        <main className="flex-1 p-4 md:p-6 pb-6 md:pb-8 overflow-y-auto overflow-x-hidden relative flex flex-col min-h-0 print:block print:p-0 print:overflow-visible">{children}</main>
+        <main className="flex-1 p-4 md:p-6 pb-6 md:pb-8 overflow-y-auto overflow-x-hidden relative flex flex-col min-h-0 print:block print:p-0 print:overflow-visible">
+          {pendingHref && (
+            <div aria-busy="true" aria-live="polite">
+              <span className="sr-only">Loading…</span>
+              {skeletonForHref(pendingHref)}
+            </div>
+          )}
+          {/* Kept mounted (only hidden) so a cancelled navigation doesn't lose form input. */}
+          <div className={pendingHref ? "hidden" : "contents"}>{children}</div>
+        </main>
       </div>
 
       {/* Floating Action Button (Fixed Bottom-Right Position across every page) */}

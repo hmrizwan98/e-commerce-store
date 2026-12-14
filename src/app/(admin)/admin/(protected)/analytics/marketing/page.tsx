@@ -59,7 +59,7 @@ async function MarketingContent({
       <div className={cardClass}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold">Integrations</h2>
-          <Link href={"/admin/analytics/settings" as any} className="text-sm text-primary-6000 font-medium">
+          <Link prefetch={false} href={"/admin/analytics/settings" as any} className="text-sm text-primary-6000 font-medium">
             Configure
           </Link>
         </div>

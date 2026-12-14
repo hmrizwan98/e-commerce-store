@@ -18,6 +18,7 @@ import { getCustomDomainRedirect } from "@/lib/domains/redirect";
 import { isPlatformDomainRequest } from "@/lib/tenant/platform-domain";
 import { FRONTSTORE_PREVIEW_HEADER, IS_ADMIN_HOST_HEADER, IS_SUPER_ADMIN_HOST_HEADER, ORIGINAL_PATH_HEADER } from "@/lib/tenant/constants";
 import { requestMemo } from "@/lib/request-cache";
+import { processCache, STOREFRONT_CACHE_TTL_MS } from "@/lib/process-cache";
 import { PLATFORM_SITE_URL } from "@/lib/marketing/site-url";
 import type { Theme, FontKey } from "@/types/theme";
 import type { GeneralSettings } from "@/types/site-settings";
@@ -89,13 +90,26 @@ async function computeThemeAndSettings(): Promise<{
   if (tenant.status !== "active") {
     return { tenantId: tenant.id, theme: DEFAULT_THEME, general: DEFAULT_GENERAL_SETTINGS, suspended: true, headerMenu: null, footerMenu: null };
   }
-  const [theme, general, headerMenu, footerMenu, aboutPage] = await Promise.all([
-    getActiveTheme(),
-    getGeneralSettings(),
-    getMenuOrNull("header"),
-    getMenuOrNull("footer"),
-    getPageBySlug("about").catch(() => null),
-  ]);
+  // Store Admin host: never shows the storefront header/footer, so don't read its menus or the
+  // About page, and always read theme/settings fresh (an admin must see their own save at once).
+  if (headers().get(IS_ADMIN_HOST_HEADER) === "1") {
+    const [theme, general] = await Promise.all([getActiveTheme(), getGeneralSettings()]);
+    return { tenantId: tenant.id, theme, general, suspended: false, headerMenu: null, footerMenu: null, hiddenNavHrefs: [] };
+  }
+  // Storefront: this runs for EVERY request incl. each link prefetch - share it across requests
+  // for a few seconds (process-cache.ts) instead of ~8 Firestore reads every time.
+  const [theme, general, headerMenu, footerMenu, aboutPage] = await processCache(
+    `layout:${tenant.id}`,
+    STOREFRONT_CACHE_TTL_MS,
+    () =>
+      Promise.all([
+        getActiveTheme(),
+        getGeneralSettings(),
+        getMenuOrNull("header"),
+        getMenuOrNull("footer"),
+        getPageBySlug("about").catch(() => null),
+      ])
+  );
   // No published About page (Store Admin → Pages, slug "about") -> no About links.
   const hiddenNavHrefs = aboutPage ? [] : ["/about"];
   return { tenantId: tenant.id, theme, general, suspended: false, headerMenu, footerMenu, hiddenNavHrefs };
@@ -109,6 +123,22 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
+  // Store Admin: metadata is resolved on EVERY navigation and link prefetch, and only needs the
+  // store name + favicon for the browser tab - keep those for a minute per admin host instead of
+  // re-reading tenant/theme/settings from Firestore each time. Admin pages are never indexed.
+  const hdrs = headers();
+  if (hdrs.get(IS_ADMIN_HOST_HEADER) === "1") {
+    const host = hdrs.get("x-forwarded-host") || hdrs.get("host") || "";
+    const meta = await processCache(`admin-meta:${host}`, 60_000, async () => {
+      const r = await resolveThemeAndSettings();
+      return { name: r.general.storeName || "Store", favicon: r.theme.logos.favicon || "", apple: r.theme.logos.appleTouchIcon || "" };
+    }).catch(() => ({ name: "Store", favicon: "", apple: "" }));
+    return {
+      title: { default: `${meta.name} - Store Admin`, template: `%s | ${meta.name} Admin` },
+      robots: { index: false, follow: false },
+      icons: meta.favicon ? { icon: meta.favicon, apple: meta.apple || meta.favicon } : undefined,
+    };
+  }
   const { tenantId, theme, general, suspended } = await resolveThemeAndSettings();
   if (!tenantId) {
     return {

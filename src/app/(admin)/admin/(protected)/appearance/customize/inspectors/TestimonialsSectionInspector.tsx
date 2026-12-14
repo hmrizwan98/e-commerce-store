@@ -191,6 +191,7 @@ export default function TestimonialsSectionInspector({
             </div>
           </div>
           <Link
+            prefetch={false}
             href={"/admin/testimonials" as any}
             target="_blank"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-100 hover:underline pt-1"

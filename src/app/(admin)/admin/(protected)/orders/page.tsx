@@ -160,6 +160,7 @@ export default async function AdminOrdersPage({
         </div>
 
         <Link
+          prefetch={false}
           href={"/admin/orders/export" as any}
           className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-extrabold rounded-xl bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 shadow-sm transition-all shrink-0"
         >
@@ -181,6 +182,7 @@ export default async function AdminOrdersPage({
 
             return (
               <Link
+                prefetch={false}
                 key={st.value}
                 href={href as any}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl transition-all ${

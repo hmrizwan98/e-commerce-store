@@ -20,6 +20,7 @@ export default async function AdminCollectionsPage({
         <h1 className="text-2xl font-semibold">Collections ({collections.length})</h1>
         <div className="flex gap-3">
           <Link
+            prefetch={false}
             href={trashed ? "/admin/collections" : "/admin/collections?trashed=true"}
             className={`px-4 py-2 rounded-full text-sm font-medium border ${
               trashed ? "bg-red-600 text-white border-red-600" : "border-neutral-300 dark:border-neutral-700"
@@ -28,6 +29,7 @@ export default async function AdminCollectionsPage({
             {trashed ? "Viewing Trash" : "Trash"}
           </Link>
           <Link
+            prefetch={false}
             href={"/admin/collections/new" as any}
             className="px-4 py-2 rounded-full bg-primary-6000 text-white text-sm font-medium"
           >
@@ -50,7 +52,7 @@ export default async function AdminCollectionsPage({
             {collections.map((c) => (
               <tr key={c.id} className="border-b border-neutral-100 dark:border-neutral-800/60">
                 <td className="p-4">
-                  <Link href={`/admin/collections/${c.id}/edit` as any} className="font-medium hover:underline">
+                  <Link prefetch={false} href={`/admin/collections/${c.id}/edit` as any} className="font-medium hover:underline">
                     {c.name}
                   </Link>
                 </td>

@@ -15,6 +15,7 @@ const BlogPostsList: React.FC<{ posts: BlogPost[] }> = ({ posts }) => {
           </p>
         </div>
         <Link
+          prefetch={false}
           href={"/admin/blog-posts/new" as any}
           className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-primary-6000 text-white text-sm font-semibold shadow-lg shadow-primary-500/20 hover:scale-105 transition-all"
         >
@@ -43,7 +44,7 @@ const BlogPostsList: React.FC<{ posts: BlogPost[] }> = ({ posts }) => {
           </div>
           <div className="flex-1 min-w-[240px]">
             <div className="flex items-center gap-2 flex-wrap mb-1">
-              <Link href={`/admin/blog-posts/${post.id}/edit` as any} className="font-bold text-base text-slate-900 dark:text-slate-100 hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
+              <Link prefetch={false} href={`/admin/blog-posts/${post.id}/edit` as any} className="font-bold text-base text-slate-900 dark:text-slate-100 hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
                 {post.title}
               </Link>
               <span
@@ -65,6 +66,7 @@ const BlogPostsList: React.FC<{ posts: BlogPost[] }> = ({ posts }) => {
           </div>
           <div className="flex items-center gap-3 flex-shrink-0">
             <Link
+              prefetch={false}
               href={`/admin/blog-posts/${post.id}/edit` as any}
               className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
             >

@@ -57,6 +57,7 @@ export default async function AdminBlogPostsPage({
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Posts shown in the homepage &quot;Latest blog&quot; section and the blog directory.</p>
         </div>
         <Link
+          prefetch={false}
           href={"/admin/blog-posts/new" as any}
           className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-primary-6000 hover:bg-primary-700 text-white text-sm font-semibold shadow-lg shadow-primary-500/20 transition-all hover:scale-[1.02]"
         >

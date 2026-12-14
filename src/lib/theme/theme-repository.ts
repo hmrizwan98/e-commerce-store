@@ -10,7 +10,10 @@ import type { ThemeLogos } from "@/types/theme";
 import type { SystemThemeConfig, ThemePresetId, PopupThemeConfig } from "./theme-types";
 import { applyPopupOperation, type PopupOperation } from "./theme-popup";
 import { adminDb } from "@/lib/firebase/admin";
-import { requireCurrentTenant } from "@/lib/tenant/current";
+import { requireCurrentTenant, getCurrentTenant } from "@/lib/tenant/current";
+import { headers } from "next/headers";
+import { IS_ADMIN_HOST_HEADER } from "@/lib/tenant/constants";
+import { processCache, STOREFRONT_CACHE_TTL_MS } from "@/lib/process-cache";
 
 const THEME_SETTINGS_COLLECTION = "themeSettings";
 const THEMES_COLLECTION = "themes";
@@ -63,7 +66,13 @@ async function applyLegacyBranding(config: SystemThemeConfig, raw: Partial<Syste
  * Fully memoized per-request via requestMemo to prevent duplicate Firestore queries.
  */
 export async function getActiveThemeConfig(): Promise<SystemThemeConfig> {
-  return requestMemo("active-theme-config", () => resolveActiveThemeConfig());
+  return requestMemo("active-theme-config", async () => {
+    // Store Admin (customizer, theme editor) always reads fresh; storefront requests share it
+    // for a few seconds across requests (process-cache.ts) - it was 2 reads on every request.
+    const tenant = headers().get(IS_ADMIN_HOST_HEADER) === "1" ? null : await getCurrentTenant();
+    if (!tenant || tenant.status !== "active") return resolveActiveThemeConfig();
+    return processCache(`theme-config:${tenant.id}`, STOREFRONT_CACHE_TTL_MS, () => resolveActiveThemeConfig());
+  });
 }
 
 async function resolveActiveThemeConfig(): Promise<SystemThemeConfig> {

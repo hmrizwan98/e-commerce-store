@@ -41,6 +41,7 @@ export default async function AdminPagesPage() {
         </div>
 
         <Link
+          prefetch={false}
           href={"/admin/pages/new" as any}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] shrink-0"
         >
@@ -65,6 +66,7 @@ export default async function AdminPagesPage() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <Link
+                      prefetch={false}
                       href={`/admin/pages/${p.id}/edit` as any}
                       className="font-bold text-base text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate"
                     >
@@ -87,6 +89,7 @@ export default async function AdminPagesPage() {
 
               <div className="flex items-center gap-2 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100 dark:border-slate-800">
                 <Link
+                  prefetch={false}
                   href={`/admin/pages/${p.id}/edit` as any}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors"
                 >

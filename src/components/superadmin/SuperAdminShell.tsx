@@ -95,7 +95,7 @@ export default function SuperAdminShell({
         <div className="p-6 space-y-8 overflow-y-auto flex-1">
           {/* Logo Brand Header */}
           <div className="flex items-center justify-between">
-            <Link href={"/superadmin" as any} className="flex items-center gap-3 group">
+            <Link prefetch={false} href={"/superadmin" as any} className="flex items-center gap-3 group">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary-6000 via-indigo-600 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-primary-6000/20 group-hover:scale-105 transition-transform">
                 <ShieldCheckIcon className="w-6 h-6" />
               </div>
@@ -128,6 +128,7 @@ export default function SuperAdminShell({
                     const Icon = item.icon;
                     return (
                       <Link
+                        prefetch={false}
                         key={item.href}
                         href={item.href as any}
                         onClick={() => setMobileOpen(false)}

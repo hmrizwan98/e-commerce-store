@@ -108,6 +108,7 @@ export default async function AdminCustomersPage({
           </h1>
         </div>
         <Link
+          prefetch={false}
           href={"/admin/customers/export" as any}
           className="inline-flex items-center justify-center px-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold shadow-sm transition-all"
         >
@@ -132,7 +133,7 @@ export default async function AdminCustomersPage({
               {rows.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
                   <td className="p-4 pl-6 font-medium text-slate-900 dark:text-slate-100">
-                    <Link href={`/admin/customers/${r.id}` as any} className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
+                    <Link prefetch={false} href={`/admin/customers/${r.id}` as any} className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
                       {r.displayName || "—"}
                     </Link>
                   </td>

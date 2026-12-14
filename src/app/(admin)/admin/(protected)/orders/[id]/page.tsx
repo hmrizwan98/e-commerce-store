@@ -66,6 +66,7 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
           <div>
             <div className="flex items-center gap-3">
               <Link
+                prefetch={false}
                 href="/admin/orders"
                 className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all group"
               >

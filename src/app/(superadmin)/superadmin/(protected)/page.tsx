@@ -55,6 +55,7 @@ export default async function SuperAdminDashboardPage() {
 
         <div className="relative flex items-center gap-3 shrink-0">
           <Link
+            prefetch={false}
             href={"/superadmin/new" as any}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary-6000 to-indigo-600 text-white font-bold text-sm shadow-lg shadow-primary-6000/25 hover:shadow-primary-6000/40 hover:-translate-y-0.5 transition-all"
           >
@@ -138,6 +139,7 @@ export default async function SuperAdminDashboardPage() {
               <div key={s.storeId} className="flex items-center justify-between py-3 gap-4">
                 <div className="min-w-0">
                   <Link
+                    prefetch={false}
                     href={`/superadmin/${s.storeId}/edit` as any}
                     className="font-semibold text-sm text-neutral-900 dark:text-white hover:text-primary-6000 dark:hover:text-primary-400 transition-colors truncate block"
                   >
@@ -170,6 +172,7 @@ export default async function SuperAdminDashboardPage() {
             <p className="text-xs text-neutral-500">Latest tenant deployments and active storefronts</p>
           </div>
           <Link
+            prefetch={false}
             href={"/superadmin/stores" as any}
             className="inline-flex items-center gap-1.5 text-xs font-bold font-mono uppercase text-primary-6000 dark:text-primary-400 hover:underline"
           >
@@ -183,6 +186,7 @@ export default async function SuperAdminDashboardPage() {
             <div key={store.id} className="flex items-center justify-between py-4 group">
               <div className="space-y-0.5">
                 <Link
+                  prefetch={false}
                   href={`/superadmin/${store.id}/edit` as any}
                   className="font-bold text-sm text-neutral-900 dark:text-white group-hover:text-primary-6000 dark:group-hover:text-primary-400 transition-colors"
                 >
@@ -199,6 +203,7 @@ export default async function SuperAdminDashboardPage() {
                   {store.status}
                 </span>
                 <Link
+                  prefetch={false}
                   href={`/superadmin/${store.id}/edit` as any}
                   className="hidden sm:inline-flex px-3 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
                 >

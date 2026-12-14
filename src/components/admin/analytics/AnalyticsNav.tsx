@@ -26,6 +26,7 @@ export default function AnalyticsNav() {
         const active = tab.href === "/admin/analytics" ? pathname === tab.href : pathname?.startsWith(tab.href);
         return (
           <Link
+            prefetch={false}
             key={tab.href}
             href={tab.href as any}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${

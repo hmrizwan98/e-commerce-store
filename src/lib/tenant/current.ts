@@ -3,10 +3,13 @@ import { cookies, headers } from "next/headers";
 import { adminDb } from "@/lib/firebase/admin";
 import { docData } from "@/lib/firebase/repositories/utils";
 import { requestMemo } from "@/lib/request-cache";
+import { processCache, STOREFRONT_CACHE_TTL_MS } from "@/lib/process-cache";
 import {
   TENANT_SLUG_HEADER,
   TENANT_CUSTOM_DOMAIN_HEADER,
   FRONTSTORE_COOKIE,
+  IS_ADMIN_HOST_HEADER,
+  IS_SUPER_ADMIN_HOST_HEADER,
 } from "./constants";
 import { normalizeHostname } from "./hostname";
 import type { Store } from "@/types/store";
@@ -44,25 +47,32 @@ async function resolveCurrentTenant(): Promise<Store | null> {
     }
   }
 
+  // Storefront requests (and their link prefetches) share the store lookup for a few seconds
+  // (process-cache.ts) - it ran on every request. Store Admin / Super Admin hosts always read
+  // fresh, so a status or settings change is visible to them immediately.
+  const isAdminHost = hdrs.get(IS_ADMIN_HOST_HEADER) === "1" || hdrs.get(IS_SUPER_ADMIN_HOST_HEADER) === "1";
+  const lookup = (key: string, compute: () => Promise<Store | null>) =>
+    isAdminHost ? compute() : processCache(`tenant:${key}`, STOREFRONT_CACHE_TTL_MS, compute);
+
   if (domainToQuery) {
     // www.<domain> normally redirects to <domain> at the hosting layer; if a request still
     // arrives on www (e.g. that redirect isn't set up), resolve it to the same store.
     const candidates = domainToQuery.startsWith("www.") ? [domainToQuery, domainToQuery.slice(4)] : [domainToQuery];
-    const byDomain = await adminDb().collection("stores").where("domains", "array-contains-any", candidates).limit(1).get();
-    if (!byDomain.empty) {
-      const store = docData<Store>(byDomain.docs[0]);
-      if (store && store.status !== "archived") return store;
-    }
+    const store = await lookup(`domain:${candidates.join(",")}`, async () => {
+      const byDomain = await adminDb().collection("stores").where("domains", "array-contains-any", candidates).limit(1).get();
+      return byDomain.empty ? null : docData<Store>(byDomain.docs[0]);
+    });
+    if (store && store.status !== "archived") return store;
   }
 
   // 2. Priority 2: Platform Tenant Subdomain (x-tenant-slug or preview cookie)
   const slugToResolve = headerSlug || cookieSlug;
   if (slugToResolve) {
-    const snap = await adminDb().collection("stores").where("slug", "==", slugToResolve).limit(1).get();
-    if (!snap.empty) {
-      const store = docData<Store>(snap.docs[0]);
-      if (store && store.status !== "archived") return store;
-    }
+    const store = await lookup(`slug:${slugToResolve}`, async () => {
+      const snap = await adminDb().collection("stores").where("slug", "==", slugToResolve).limit(1).get();
+      return snap.empty ? null : docData<Store>(snap.docs[0]);
+    });
+    if (store && store.status !== "archived") return store;
     return null;
   }
 

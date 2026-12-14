@@ -191,6 +191,7 @@ export default function BrandsSectionInspector({
             </div>
           </div>
           <Link
+            prefetch={false}
             href={"/admin/brands" as any}
             target="_blank"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-700 dark:text-cyan-300 hover:text-cyan-900 dark:hover:text-cyan-100 hover:underline pt-1"

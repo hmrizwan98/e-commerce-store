@@ -3599,3 +3599,56 @@ showed the loader and never left the page. It was worse on products with many im
 - `ImageUploader` keeps the callback in a ref and calls it only when "uploading" really changes. It
   also reports `false` on unmount, so a variant row removed mid-upload can't leave Save disabled.
   Any form can now pass an inline callback safely.
+
+## Firestore read budget (free plan): why admin pages failed, and what keeps reads low
+
+**Symptom (Dec 2026):** admin pages showed "Something went wrong", a blank white error page, or
+Vercel "504 FUNCTION_INVOCATION_TIMEOUT". The Vercel logs said
+`8 RESOURCE_EXHAUSTED: Quota exceeded`. The free Firestore plan allows **50,000 document
+reads/day for the whole project**, shared by all stores. When that runs out, every query fails
+until the daily reset (midnight US Pacific, about 13:00 PKT). The SDK keeps retrying, so Vercel
+cuts the request at 10 s.
+
+**Cause, measured** with a production build, a browser and a Firestore read counter (emulator only):
+
+| | Before | After |
+|---|---|---|
+| Open an admin page (e.g. /admin/products) | ~684 reads | ~29 |
+| Open /admin/inventory | ~879 | ~69 (one read per tracked product) |
+| Admin tab left open, per minute | ~680 | ~2-4 (poll) |
+| Storefront home / product page | 48 / 33 | 29 / 13 |
+
+1. **Sidebar `prefetch={true}`** server-rendered all ~25 admin pages, with all their queries, on
+   every admin page load.
+2. **Default prefetch** of in-page links (`?filter=`, pagination, edit links) also renders whole
+   pages when the link stays inside the same route.
+3. The **root layout** re-read the tenant, theme, settings, both menus and the About page on
+   every request, including each prefetch. On the admin host that data is never shown.
+4. The **admin poll** (every 20 s) read every pending order plus up to 20 notifications each time.
+
+**Rules now in place:**
+
+- Every `<Link>` in the Store Admin and Super Admin uses `prefetch={false}`. Never use
+  `prefetch={true}` there.
+- So a click still feels instant, `AdminShell` catches admin link clicks and shows the target
+  page's skeleton at once (`src/components/admin/RouteSkeleton.tsx`). The skeleton clears when
+  the URL changes, or after 20 s as a safety net.
+- `src/lib/process-cache.ts` is a per-instance cache for storefront requests only. Each key
+  includes the store id or slug, so stores never share entries. It holds the tenant lookup
+  (`current.ts`), the layout theme, settings and menus (`layout.tsx`) and
+  `getActiveThemeConfig()` for **30 s**. An admin change can therefore take up to 30 s to show
+  on the storefront. Admin and Super Admin hosts always read fresh.
+- On the admin host the root layout skips menus and the About page. Admin tab metadata (store
+  name and favicon) is cached for 60 s per host. Admin pages are now `noindex`.
+- `/api/admin/pending-orders` uses `count()` plus the newest pending id as a signature. The
+  client sends it back (`?os=`, `?nc=`), and the lists are re-read only when they change. The poll
+  runs every 30 s and still pauses while the tab is hidden.
+- Error pages: "Try again" now runs `router.refresh()` before `reset()`. Before, it never
+  re-fetched the server page. The global error page does a full reload.
+
+**Skeletons:** every admin route has a skeleton that matches its page.
+
+- Forms: `SkeletonFormPage`, used by every `[id]/edit` and `new`. Before, they inherited the
+  table skeleton.
+- Tables: `SkeletonTablePage`, with a search bar, thumbnail rows and pagination.
+- Inventory, Messages and Settings each have their own skeleton.

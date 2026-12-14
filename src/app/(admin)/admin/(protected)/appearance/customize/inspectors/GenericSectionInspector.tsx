@@ -105,6 +105,7 @@ export default function GenericSectionInspector({ section, onChange }: GenericSe
               Content for this section is managed in its dedicated admin manager.
             </p>
             <Link
+              prefetch={false}
               href={externalLink.href as any}
               target="_blank"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"

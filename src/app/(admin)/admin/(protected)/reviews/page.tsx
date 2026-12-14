@@ -44,6 +44,7 @@ export default async function AdminReviewsPage({
           const isActive = (searchParams.status ?? "") === s;
           return (
             <Link
+              prefetch={false}
               key={s}
               href={s ? `/admin/reviews?status=${s}` : "/admin/reviews"}
               className={`px-4 py-1.5 text-xs font-semibold rounded-full border transition-all ${

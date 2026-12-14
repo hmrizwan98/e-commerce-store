@@ -66,6 +66,7 @@ export default function NotificationsClient({
         <div className="flex flex-wrap gap-2">
           {filters.map((f) => (
             <Link
+              prefetch={false}
               key={f}
               href={(f === "all" ? "/notifications" : `/notifications?filter=${f}`) as any}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold capitalize border ${
@@ -135,11 +136,11 @@ export default function NotificationsClient({
                     </>
                   )}
                   {n.type === "commission_change_request" && (
-                    <Link href={`/${n.storeId}/edit?tab=Commission` as any} className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">
+                    <Link prefetch={false} href={`/${n.storeId}/edit?tab=Commission` as any} className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">
                       Review
                     </Link>
                   )}
-                  <Link href={`/${n.storeId}/edit` as any} className="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs font-bold text-neutral-700 dark:text-neutral-200">
+                  <Link prefetch={false} href={`/${n.storeId}/edit` as any} className="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs font-bold text-neutral-700 dark:text-neutral-200">
                     Open store
                   </Link>
                   <button

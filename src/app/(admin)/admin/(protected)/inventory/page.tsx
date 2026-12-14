@@ -90,6 +90,7 @@ export default async function AdminInventoryPage({ searchParams = {} }: { search
 
         {counts.low + counts.out > 0 && (
           <Link
+            prefetch={false}
             href={href({ filter: counts.out > 0 ? "out" : "low", page: 1 }) as any}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold shrink-0 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
           >
@@ -123,6 +124,7 @@ export default async function AdminInventoryPage({ searchParams = {} }: { search
               const active = filter === t.key;
               return (
                 <Link
+                  prefetch={false}
                   key={t.key}
                   href={href({ filter: t.key, page: 1 }) as any}
                   aria-current={active ? "page" : undefined}
@@ -170,6 +172,7 @@ export default async function AdminInventoryPage({ searchParams = {} }: { search
                         </div>
                         <div className="min-w-0">
                           <Link
+                            prefetch={false}
                             href={`/admin/products/${p.id}/edit` as any}
                             title={p.name}
                             className="font-bold text-sm text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors line-clamp-2"
@@ -221,7 +224,7 @@ export default async function AdminInventoryPage({ searchParams = {} }: { search
                     ) : (
                       <>
                         No products match{q ? <> &ldquo;{q}&rdquo;</> : " this filter"}.{" "}
-                        <Link href="/admin/inventory" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                        <Link prefetch={false} href="/admin/inventory" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
                           Clear filters
                         </Link>
                       </>

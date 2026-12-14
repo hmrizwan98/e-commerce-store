@@ -5,6 +5,8 @@ import React from "react";
 /**
  * Only fires when the root layout itself throws (e.g. tenant resolution or
  * theme/settings fetch failing) - Next.js requires this to render its own
+ * (the root layout is gone here, so "Try again" does a full reload - reset() alone would not
+ * re-run the failed server render)
  * <html>/<body> since it fully replaces the root layout in that case.
  */
 export default function GlobalError({
@@ -21,7 +23,7 @@ export default function GlobalError({
           <p className="text-neutral-500">Please try again, or come back later.</p>
           <button
             type="button"
-            onClick={reset}
+            onClick={() => window.location.reload()}
             className="px-4 py-2 rounded-full bg-black text-white text-sm font-medium"
           >
             Try again

@@ -63,7 +63,7 @@ export default function PreviewRuntime({ initialTheme, storeName, socialLinks, s
     root.classList.toggle("dark", isStoreDark(theme));
   }, [theme]);
 
-  // Links: capture phase, before Next's <Link> handler runs.
+  // Links: capture phase, before Next's <Link prefetch={false}> handler runs.
   useEffect(() => {
     const navigateParent = (surface: string, productSlug?: string) =>
       window.parent.postMessage({ type: "theme-preview-navigate", surface, productSlug }, window.location.origin);

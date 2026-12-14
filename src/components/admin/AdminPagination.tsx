@@ -103,6 +103,7 @@ function PageLink({ to, label, children }: { to: string | null; label: string; c
   }
   return (
     <Link
+      prefetch={false}
       href={to as any}
       aria-label={label}
       className={`${cls} border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-400`}

@@ -62,6 +62,7 @@ const TestimonialsList: React.FC<{ initialTestimonials: Testimonial[] }> = ({ in
       <div className="text-center py-12 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-2xl">
         <p className="text-sm text-neutral-500">No testimonials yet.</p>
         <Link
+          prefetch={false}
           href={"/admin/testimonials/new" as any}
           className="inline-block mt-3 px-4 py-2 text-sm rounded-full bg-primary-6000 text-white font-medium"
         >
@@ -101,7 +102,7 @@ const TestimonialsList: React.FC<{ initialTestimonials: Testimonial[] }> = ({ in
           </div>
           <div className="flex-1 min-w-[220px]">
             <div className="flex items-center gap-2 flex-wrap">
-              <Link href={`/admin/testimonials/${t.id}/edit` as any} className="font-semibold hover:underline">
+              <Link prefetch={false} href={`/admin/testimonials/${t.id}/edit` as any} className="font-semibold hover:underline">
                 {t.clientName}
               </Link>
               <span
@@ -138,7 +139,7 @@ const TestimonialsList: React.FC<{ initialTestimonials: Testimonial[] }> = ({ in
             Active
           </label>
           <div className="flex items-center gap-4 flex-shrink-0">
-            <Link href={`/admin/testimonials/${t.id}/edit` as any} className="text-sm font-medium hover:underline">
+            <Link prefetch={false} href={`/admin/testimonials/${t.id}/edit` as any} className="text-sm font-medium hover:underline">
               Edit
             </Link>
             <TestimonialRowActions id={t.id} />

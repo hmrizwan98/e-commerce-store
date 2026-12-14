@@ -16,6 +16,7 @@ export default async function AdminTestimonialsPage() {
           <p className="text-sm text-neutral-500 mt-1">Customer reviews shown in the Testimonials section.</p>
         </div>
         <Link
+          prefetch={false}
           href={"/admin/testimonials/new" as any}
           className="px-4 py-2 rounded-full bg-primary-6000 text-white text-sm font-medium"
         >

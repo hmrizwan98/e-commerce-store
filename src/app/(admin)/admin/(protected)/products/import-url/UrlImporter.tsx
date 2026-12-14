@@ -468,7 +468,7 @@ function ResultCard({
             <span className="inline-flex items-center gap-1 text-green-700">
               <CheckCircleIcon className="w-4 h-4" /> In your store
             </span>
-            <Link href={`/admin/products/${row.productId}/edit` as never} className="ml-auto underline">
+            <Link prefetch={false} href={`/admin/products/${row.productId}/edit` as never} className="ml-auto underline">
               Edit product
             </Link>
           </>

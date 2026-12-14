@@ -533,4 +533,37 @@ export const TROUBLESHOOTING_REGISTRY: TroubleshootingEntry[] = [
     actionLabel: "Open Products",
     exampleQuestions: ["Cart khali dikh raha hai", "Items keep disappearing from the cart"],
   },
+  {
+    id: "admin_page_wont_load",
+    title: "Admin Page Won't Load / \"This page couldn't load\"",
+    keywords: [
+      "page could not load",
+      "couldnt load",
+      "page not loading",
+      "not loading",
+      "something went wrong",
+      "page load nahi",
+      "page nahi khul",
+      "page open nahi",
+      "loading chalta",
+      "loader chalta",
+      "request timed out",
+      "timed out",
+      "504",
+    ],
+    symptomUrdu: "Admin ka koi page 'This page couldn't load' / 'Something went wrong' dikhata hai, ya loader chalta rehta hai.",
+    symptomEnglish: "An admin page shows 'This page couldn't load' / 'Something went wrong', or keeps loading.",
+    checklist: [
+      { urdu: "Kuch second ruk kar 'Try again' dabaya? Ye button ab page ka data dobara mangwata hai.", english: "Did you wait a few seconds and click 'Try again'? It now re-fetches the page's data." },
+      { urdu: "Kya ek se zyada admin tabs ya devices khule hain? Har khula admin tab database se thora thora parhta rehta hai.", english: "Are several admin tabs or devices open? Every open admin tab keeps reading a little from the database." },
+      { urdu: "Kya masla poore store (storefront bhi) par ek saath hai? To ye aksar database ki rozana limit hoti hai, aap ke data mein ghalti nahi.", english: "Does it happen across the whole store (storefront too) at once? Then it's usually the database's daily limit, not a problem with your data." },
+    ],
+    fixUrdu:
+      "Aap ka data mehfooz hai. Thori der baad 'Try again' ya 'Reload page' dabayein, aur zaroorat se zyada admin tabs band kar dein. Agar poora din masla rahe to Webriiz support ko error code (page par neeche likha) bhejein.",
+    fixEnglish:
+      "Your data is safe. Wait a little and click 'Try again' or 'Reload page', and close admin tabs you don't need. If it lasts all day, send Webriiz support the error code shown at the bottom of the page.",
+    route: "/admin",
+    actionLabel: "Open Dashboard",
+    exampleQuestions: ["Admin page load nahi ho raha, something went wrong aa raha hai", "Admin page is not loading, something went wrong"],
+  },
 ];

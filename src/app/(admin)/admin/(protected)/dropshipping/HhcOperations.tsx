@@ -39,7 +39,7 @@ function RcpRow({ item, onDone }: { item: Rcp; onDone: () => void }) {
         <p className="font-medium">
           {item.customerName} · {item.customerPhone}
           {item.orderId ? (
-            <Link href={`/admin/orders/${item.orderId}` as never} className="ml-2 text-primary-600 underline">
+            <Link prefetch={false} href={`/admin/orders/${item.orderId}` as never} className="ml-2 text-primary-600 underline">
               Order {item.orderNumber}
             </Link>
           ) : null}
@@ -135,7 +135,7 @@ export default function HhcOperations() {
             {changes.map((c) => (
               <li key={c.productId} className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 dark:border-neutral-800 pt-2">
                 <span>
-                  <Link href={`/admin/products/${c.productId}/edit` as never} className="font-medium underline">
+                  <Link prefetch={false} href={`/admin/products/${c.productId}/edit` as never} className="font-medium underline">
                     {c.name}
                   </Link>{" "}
                   - HHC cost {rs(c.from)} → <strong className={c.to > c.from ? "text-red-600" : "text-green-700"}>{rs(c.to)}</strong>, your price {rs(c.price)}

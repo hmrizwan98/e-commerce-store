@@ -13,6 +13,7 @@ export default async function AdminAnnouncementsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Announcement bars ({bars.length})</h1>
         <Link
+          prefetch={false}
           href={"/admin/announcements/new" as any}
           className="px-4 py-2 rounded-full bg-primary-6000 text-white text-sm font-medium"
         >
@@ -39,7 +40,7 @@ export default async function AdminAnnouncementsPage() {
             {bars.map((bar) => (
               <tr key={bar.id} className="border-b border-neutral-100 dark:border-neutral-800/60">
                 <td className="p-4">
-                  <Link href={`/admin/announcements/${bar.id}/edit` as any} className="font-medium hover:underline">
+                  <Link prefetch={false} href={`/admin/announcements/${bar.id}/edit` as any} className="font-medium hover:underline">
                     {bar.title}
                   </Link>
                 </td>

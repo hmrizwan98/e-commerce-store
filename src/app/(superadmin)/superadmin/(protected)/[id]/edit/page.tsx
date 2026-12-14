@@ -29,6 +29,7 @@ export default async function EditStorePage({ params, searchParams }: { params: 
         </p>
         <div className="pt-2">
           <Link
+            prefetch={false}
             href={"/stores" as any}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors"
           >
@@ -51,6 +52,7 @@ export default async function EditStorePage({ params, searchParams }: { params: 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm">
         <div className="space-y-1">
           <Link
+            prefetch={false}
             href={"/superadmin/stores" as any}
             className="inline-flex items-center gap-1.5 text-xs font-mono font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors mb-1"
           >

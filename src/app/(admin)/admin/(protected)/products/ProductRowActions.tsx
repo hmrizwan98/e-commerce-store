@@ -56,6 +56,7 @@ const ProductRowActions: React.FC<{ id: string; slug: string; trashed: boolean }
       {!trashed && (
         <>
           <Link
+            prefetch={false}
             href={`/admin/products/${id}/edit` as any}
             className="inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors"
             title="Edit product"

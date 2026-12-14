@@ -503,6 +503,7 @@ function ProductCard({
         <div className="mt-auto pt-3">
           {item.importedProductId ? (
             <Link
+              prefetch={false}
               href={`/admin/products/${item.importedProductId}/edit` as never}
               className="block text-center h-10 leading-10 rounded-xl border border-green-600 text-green-700 text-sm font-medium"
             >

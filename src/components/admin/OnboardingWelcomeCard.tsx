@@ -18,6 +18,7 @@ export default function OnboardingWelcomeCard({ progress }: { progress: Onboardi
         </p>
       </div>
       <Link
+        prefetch={false}
         href={"/admin/onboarding" as any}
         className="px-5 py-2.5 rounded-full bg-primary-6000 hover:bg-primary-700 text-white text-sm font-semibold whitespace-nowrap transition-all shadow-md hover:shadow-lg"
       >

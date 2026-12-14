@@ -138,6 +138,7 @@ const PayoutManagementPanel: React.FC<{
       {(nextHref || prevHref) && (
         <div className="flex items-center justify-end gap-2 pt-2">
           <Link
+            prefetch={false}
             href={(prevHref ?? "#") as any}
             aria-disabled={!prevHref}
             className={`px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-medium ${
@@ -147,6 +148,7 @@ const PayoutManagementPanel: React.FC<{
             Previous
           </Link>
           <Link
+            prefetch={false}
             href={(nextHref ?? "#") as any}
             aria-disabled={!nextHref}
             className={`px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-medium ${

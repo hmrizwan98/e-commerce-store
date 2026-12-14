@@ -175,6 +175,8 @@ const CASES: [string, Expect][] = [
   ["WhatsApp button storefront par kyun nahi aa raha?", { t: "whatsapp_button_missing" }],
   ["Customer ko WhatsApp message kyun nahi gaya?", { t: "whatsapp_order_message_not_sent" }],
   ["Product storefront par nahi dikh raha", { t: "product_not_appearing" }],
+  ["Admin page load nahi ho raha, something went wrong aa raha hai", { t: "admin_page_wont_load" }],
+  ["Admin page par request timed out error aa raha hai", { t: "admin_page_wont_load" }],
   ["Why isn't my new product showing up?", { t: "product_not_appearing" }],
   ["Product save nahi ho raha", { t: "product_save_error" }],
   ["Image upload nahi ho rahi", { t: "image_not_showing" }],

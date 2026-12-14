@@ -48,6 +48,7 @@ export default function StoreNotificationsClient({ notifications, unreadOnly }: 
             ["Unread", "/admin/notifications?filter=unread", unreadOnly],
           ].map(([label, href, active]) => (
             <Link
+              prefetch={false}
               key={String(label)}
               href={href as any}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold border ${
@@ -97,7 +98,7 @@ export default function StoreNotificationsClient({ notifications, unreadOnly }: 
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link href={n.href as any} className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">
+                  <Link prefetch={false} href={n.href as any} className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">
                     View
                   </Link>
                   <button

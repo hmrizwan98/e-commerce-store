@@ -214,6 +214,7 @@ export default function ThemesSelectorClient({ activePresetId, presets }: Themes
         </div>
 
         <Link
+          prefetch={false}
           href="/admin/appearance/customize"
           className="px-5 py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs shadow-lg shadow-indigo-500/30 flex items-center gap-2 active:scale-95 transition-all"
         >
@@ -271,6 +272,7 @@ export default function ThemesSelectorClient({ activePresetId, presets }: Themes
 
               <div className="space-y-2.5">
                 <Link
+                  prefetch={false}
                   href="/admin/appearance/customize"
                   className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 transition-all"
                 >
@@ -279,6 +281,7 @@ export default function ThemesSelectorClient({ activePresetId, presets }: Themes
                 </Link>
                 <div className="grid grid-cols-2 gap-2">
                   <Link
+                    prefetch={false}
                     href={`/admin/theme-customizer-preview?page=home&presetId=${activePreset.presetId}` as any}
                     target="_blank"
                     rel="noreferrer"
@@ -359,6 +362,7 @@ export default function ThemesSelectorClient({ activePresetId, presets }: Themes
 
                 <div className="p-5 pt-0 grid grid-cols-2 gap-2">
                   <Link
+                    prefetch={false}
                     href={`/admin/theme-customizer-preview?page=home&presetId=${p.presetId}` as any}
                     target="_blank"
                     rel="noreferrer"
@@ -372,6 +376,7 @@ export default function ThemesSelectorClient({ activePresetId, presets }: Themes
                     // Opens the customizer on the current design (it no longer overwrites the
                     // customizer draft with the preset's defaults).
                     <Link
+                      prefetch={false}
                       href="/admin/appearance/customize"
                       className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all"
                     >

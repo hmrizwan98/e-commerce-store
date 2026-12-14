@@ -84,6 +84,7 @@ export default async function AdminFinancePage({
           </h1>
         </div>
         <Link
+          prefetch={false}
           href={"/admin/settings" as any}
           className="inline-flex items-center justify-center px-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-sm transition-all"
         >
@@ -125,7 +126,7 @@ export default async function AdminFinancePage({
               {ledger.map((t) => (
                 <tr key={t.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
                   <td className="p-3 pl-4 font-mono text-xs">
-                    <Link href={`/admin/orders/${t.orderId}` as any} className="font-semibold text-primary-600 dark:text-primary-400 hover:underline">
+                    <Link prefetch={false} href={`/admin/orders/${t.orderId}` as any} className="font-semibold text-primary-600 dark:text-primary-400 hover:underline">
                       {t.orderId.slice(0, 8)}…
                     </Link>
                   </td>
@@ -157,6 +158,7 @@ export default async function AdminFinancePage({
         {(nextHref || prevHref) && (
           <div className="flex items-center justify-end gap-2 pt-4 sm:pr-48 border-t border-slate-200/60 dark:border-slate-800/60">
             <Link
+              prefetch={false}
               href={prevHref ?? "#"}
               aria-disabled={!prevHref}
               className={`px-3.5 py-1.5 rounded-full border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold transition-all ${
@@ -166,6 +168,7 @@ export default async function AdminFinancePage({
               ← Previous
             </Link>
             <Link
+              prefetch={false}
               href={nextHref ?? "#"}
               aria-disabled={!nextHref}
               className={`px-3.5 py-1.5 rounded-full border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold transition-all ${

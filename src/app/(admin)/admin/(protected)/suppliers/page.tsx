@@ -20,6 +20,7 @@ export default async function AdminSuppliersPage({
         <h1 className="text-2xl font-semibold">Suppliers ({suppliers.length})</h1>
         <div className="flex gap-3">
           <Link
+            prefetch={false}
             href={trashed ? "/admin/suppliers" : "/admin/suppliers?trashed=true"}
             className={`px-4 py-2 rounded-full text-sm font-medium border ${
               trashed ? "bg-red-600 text-white border-red-600" : "border-neutral-300 dark:border-neutral-700"
@@ -28,6 +29,7 @@ export default async function AdminSuppliersPage({
             {trashed ? "Viewing Trash" : "Trash"}
           </Link>
           <Link
+            prefetch={false}
             href={"/admin/suppliers/new" as any}
             className="px-4 py-2 rounded-full bg-primary-6000 text-white text-sm font-medium"
           >
@@ -51,7 +53,7 @@ export default async function AdminSuppliersPage({
             {suppliers.map((s) => (
               <tr key={s.id} className="border-b border-neutral-100 dark:border-neutral-800/60">
                 <td className="p-4">
-                  <Link href={`/admin/suppliers/${s.id}/edit` as any} className="font-medium hover:underline">
+                  <Link prefetch={false} href={`/admin/suppliers/${s.id}/edit` as any} className="font-medium hover:underline">
                     {s.name}
                   </Link>
                 </td>

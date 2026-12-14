@@ -52,6 +52,7 @@ const HeroSlidesList: React.FC<{ initialSlides: Banner[] }> = ({ initialSlides }
       <div className="text-center py-12 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-2xl">
         <p className="text-sm text-neutral-500">No hero slides yet.</p>
         <Link
+          prefetch={false}
           href={"/admin/hero-slides/new" as any}
           className="inline-block mt-3 px-4 py-2 text-sm rounded-full bg-primary-6000 text-white font-medium"
         >
@@ -85,7 +86,7 @@ const HeroSlidesList: React.FC<{ initialSlides: Banner[] }> = ({ initialSlides }
           </div>
           <div className="flex-1 min-w-[200px]">
             <div className="flex items-center gap-2">
-              <Link href={`/admin/hero-slides/${slide.id}/edit` as any} className="font-semibold hover:underline">
+              <Link prefetch={false} href={`/admin/hero-slides/${slide.id}/edit` as any} className="font-semibold hover:underline">
                 {slide.title}
               </Link>
               <span
@@ -118,7 +119,7 @@ const HeroSlidesList: React.FC<{ initialSlides: Banner[] }> = ({ initialSlides }
             Active
           </label>
           <div className="flex items-center gap-4 flex-shrink-0">
-            <Link href={`/admin/hero-slides/${slide.id}/edit` as any} className="text-sm font-medium hover:underline">
+            <Link prefetch={false} href={`/admin/hero-slides/${slide.id}/edit` as any} className="text-sm font-medium hover:underline">
               Edit
             </Link>
             <HeroSlideRowActions id={slide.id} />

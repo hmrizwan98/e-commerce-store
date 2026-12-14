@@ -21,6 +21,7 @@ export default async function AdminFaqsPage() {
           </h1>
         </div>
         <Link
+          prefetch={false}
           href={"/admin/faqs/new" as any}
           className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-primary-6000 hover:bg-primary-700 text-white text-sm font-semibold shadow-lg shadow-primary-500/20 transition-all hover:scale-[1.02]"
         >
@@ -43,7 +44,7 @@ export default async function AdminFaqsPage() {
               {faqs.map((f) => (
                 <tr key={f.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
                   <td className="p-4 pl-6 font-medium text-slate-900 dark:text-slate-100">
-                    <Link href={`/admin/faqs/${f.id}/edit` as any} className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
+                    <Link prefetch={false} href={`/admin/faqs/${f.id}/edit` as any} className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
                       {f.question}
                     </Link>
                     {isSeedFaq(f) && (

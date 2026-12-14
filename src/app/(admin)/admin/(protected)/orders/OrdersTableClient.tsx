@@ -135,6 +135,7 @@ export default function OrdersTableClient({ orders }: OrdersTableClientProps) {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <Link
+                        prefetch={false}
                         href={`/admin/orders/${o.id}` as any}
                         onClick={() => handleMarkViewed(o.id)}
                         className="font-mono font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1.5"
@@ -212,6 +213,7 @@ export default function OrdersTableClient({ orders }: OrdersTableClientProps) {
 
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <Link
+                      prefetch={false}
                       href={`/admin/orders/${o.id}` as any}
                       onClick={() => handleMarkViewed(o.id)}
                       className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold rounded-xl transition-all cursor-pointer ${

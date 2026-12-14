@@ -1,5 +1,5 @@
 import { SkeletonTablePage } from "@/components/admin/Skeleton";
 
 export default function Loading() {
-  return <SkeletonTablePage />;
+  return <SkeletonTablePage thumbs={false} />;
 }

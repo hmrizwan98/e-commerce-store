@@ -12,7 +12,7 @@ export default async function ProductBulkPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Bulk Import / Export</h1>
-        <Link href={"/admin/products" as any} className="text-sm font-medium hover:underline">
+        <Link prefetch={false} href={"/admin/products" as any} className="text-sm font-medium hover:underline">
           Back to products
         </Link>
       </div>

@@ -16,6 +16,7 @@ export default async function AdminHeroSlidesPage() {
           <p className="text-sm text-neutral-500 mt-1">The rotating banners at the top of the homepage.</p>
         </div>
         <Link
+          prefetch={false}
           href={"/admin/hero-slides/new" as any}
           className="px-4 py-2 rounded-full bg-primary-6000 text-white text-sm font-medium"
         >

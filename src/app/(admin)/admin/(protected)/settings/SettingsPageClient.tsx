@@ -562,7 +562,7 @@ export default function SettingsPageClient({
             <div className="sm:col-span-2 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">Logo, favicon &amp; loading logo</p>
-                <Link href={"/admin/appearance/customize" as any} className="text-xs font-bold text-primary-6000 hover:underline">
+                <Link prefetch={false} href={"/admin/appearance/customize" as any} className="text-xs font-bold text-primary-6000 hover:underline">
                   Edit in Customize Storefront → Header &amp; Navigation →
                 </Link>
               </div>
@@ -1101,7 +1101,7 @@ export default function SettingsPageClient({
                 )}
               </div>
             </div>
-            <Link href={"/admin/analytics/settings" as any} className="text-xs font-bold text-primary-6000 hover:underline inline-block">
+            <Link prefetch={false} href={"/admin/analytics/settings" as any} className="text-xs font-bold text-primary-6000 hover:underline inline-block">
               Manage GA4 / Meta Pixel Settings →
             </Link>
           </section>

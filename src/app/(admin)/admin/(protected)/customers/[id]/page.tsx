@@ -116,7 +116,7 @@ export default async function AdminCustomerDetailPage({ params }: { params: { id
           <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
             {orders.map((o) => (
               <div key={o.id} className="flex justify-between py-3 text-sm">
-                <Link href={`/admin/orders/${o.id}` as any} className="font-medium hover:underline">
+                <Link prefetch={false} href={`/admin/orders/${o.id}` as any} className="font-medium hover:underline">
                   {o.orderNumber}
                 </Link>
                 <span className="capitalize text-neutral-500">{o.orderStatus}</span>
