@@ -232,6 +232,44 @@ test("poller: Refresh (trigger) works even when idle", async () => {
   p.stop();
 });
 
+test("poller: with idleIntervalMs an idle tab slows down instead of stopping (Store Admin)", async () => {
+  const env = fakeEnv();
+  let clock = 0;
+  let activity: (() => void) | null = null;
+  env.now = () => clock;
+  env.onActivity = (fn) => {
+    activity = fn;
+    return () => {
+      activity = null;
+    };
+  };
+  let runs = 0;
+  const p = startPoller(async () => {
+    runs++;
+  }, 30000, env, { idleMs: 600000, idleIntervalMs: 120000 });
+  await flush();
+  assert.equal(runs, 1); // t=0
+  // Idle from t=600000. Ticks every 30 s; while idle only one run per 2 minutes.
+  let idleRuns = 0;
+  for (clock = 630000; clock <= 1230000; clock += 30000) {
+    const before = runs;
+    env.tick();
+    await flush();
+    idleRuns += runs - before;
+  }
+  assert.equal(p.isIdle(), true);
+  // 21 ticks over 10.5 idle minutes -> a run at 630k, 750k, 870k, 990k, 1110k, 1230k only.
+  assert.equal(idleRuns, 6, "idle: one run per 2 min (6), not one per tick (21)");
+  activity!();
+  await flush();
+  const afterActivity = runs;
+  clock += 30000;
+  env.tick();
+  await flush();
+  assert.equal(runs, afterActivity + 1, "back to every 30 s once active");
+  p.stop();
+});
+
 // ---------------------------------------------------------------- saved checkout details
 
 const addr = (over: Partial<AddressInput> = {}): AddressInput => ({

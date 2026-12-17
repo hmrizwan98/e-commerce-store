@@ -147,6 +147,30 @@ export const SECTION_META: Record<HomepageSectionType, SectionMeta> = {
     accent: "bg-rose-100 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
     border: "border-l-rose-400",
   },
+  imageBanner: {
+    icon: "🌅",
+    label: "Image Banner (Big Picture)",
+    description: "A large picture with heading and button. Layouts: full width, picture + text side by side, or boxed.",
+    contains: ["Desktop & phone image", "Heading", "Button", "Layout", "Height"],
+    accent: "bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    border: "border-l-amber-400",
+  },
+  imageTiles: {
+    icon: "🖼",
+    label: "Image Tiles (Collections / Lookbook)",
+    description: "Big picture tiles that link to collections. Layouts: grid, mosaic (one big tile) or swipe row.",
+    contains: ["Tiles (image, title, link)", "Layout", "Columns", "Picture shape"],
+    accent: "bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    border: "border-l-amber-400",
+  },
+  productGrid: {
+    icon: "👗",
+    label: "Product Grid (Large Pictures)",
+    description: "A grid (not a slider) of products with tall model pictures; the second photo shows on hover.",
+    contains: ["Heading", "Product source / Manual", "Columns", "Picture shape", "Item limit"],
+    accent: "bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    border: "border-l-amber-400",
+  },
 };
 
 export const SECTION_TYPES = Object.keys(SECTION_META) as HomepageSectionType[];

@@ -15,7 +15,20 @@ export type HomepageSectionType =
   | "testimonials"
   | "newsletter"
   | "brands"
-  | "socialGallery";
+  | "socialGallery"
+  // Image-led "editorial" sections (fashion / lookbook stores). Each one has a `layout`
+  // option so a merchant can switch between looks without losing content.
+  | "imageBanner"
+  | "imageTiles"
+  | "productGrid";
+
+/** Layout keys of the image-led sections. Unknown values fall back to the first one. */
+export const IMAGE_BANNER_LAYOUTS = ["full", "split-left", "split-right", "boxed"] as const;
+export type ImageBannerLayout = (typeof IMAGE_BANNER_LAYOUTS)[number];
+export const IMAGE_TILES_LAYOUTS = ["grid", "mosaic", "carousel"] as const;
+export type ImageTilesLayout = (typeof IMAGE_TILES_LAYOUTS)[number];
+export const PRODUCT_GRID_SOURCES = ["all", "newArrivals", "featured", "bestSellers", "onSale"] as const;
+export type ProductGridSource = (typeof PRODUCT_GRID_SOURCES)[number];
 
 /** Generic content tile used by tile-list sections (discoverMore, howItWork, socialGallery). */
 export interface HomepageTile {
@@ -65,8 +78,24 @@ export interface HomepageSectionConfig {
   variant?: 1 | 2 | 3;
   /** Per-section Product Card Style override ("default" | "minimal" | "bold-grid" | "editorial" | "deal-card" | "trend-glass" | "sleek-pill"). */
   cardVariant?: string;
-  /** Tile content for discoverMore, howItWork, socialGallery. */
+  /** Tile content for discoverMore, howItWork, socialGallery, imageTiles. */
   items?: HomepageTile[];
+  /** imageBanner: ImageBannerLayout; imageTiles: ImageTilesLayout. */
+  layout?: string;
+  /** imageBanner: optional separate portrait image for phones. */
+  imageMobileUrl?: string;
+  /** imageBanner height: "medium" (~60vh), "large" (~80vh, default), "screen" (full viewport). */
+  height?: "medium" | "large" | "screen";
+  /** imageBanner text placement over/next to the image. */
+  textPosition?: "center" | "bottom-left" | "bottom-center";
+  /** imageTiles / productGrid image shape. */
+  aspect?: "portrait" | "square" | "landscape";
+  /** imageTiles: title under the picture or on top of it. */
+  labelStyle?: "below" | "overlay";
+  /** productGrid: which products the automatic mode shows. */
+  productSource?: ProductGridSource;
+  /** imageBanner / imageTiles: stretch edge to edge instead of the page container. */
+  fullWidth?: boolean;
 }
 
 export interface HomepageSection {

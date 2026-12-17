@@ -8,17 +8,30 @@ import { getProducts, searchAdminProducts } from "@/lib/firebase/repositories/pr
 import { getMenu } from "@/lib/firebase/repositories/menus";
 import { getBlogPostsPageForAdmin } from "@/lib/firebase/repositories/blog-posts";
 import { getAllTestimonialsForAdmin } from "@/lib/firebase/repositories/testimonials";
+import { adminCached } from "@/lib/cache/admin-cache";
 import CustomizeShell from "./CustomizeShell";
 import { baselineFromLive, planSectionPublish, type SectionConflict } from "@/lib/theme/homepage-sections-sync";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * Picker lists for the editor (only id / name / slug are used). Cached in the Store Admin
+ * cache - any product or category write clears it - so re-opening the Customizer doesn't
+ * re-read 100 products and every category each time.
+ */
+const getProductPickerOptions = adminCached("customizerProductOptions", async () =>
+  (await searchAdminProducts({ pageSize: 100 })).products.map((p) => ({ id: p.id, name: p.name }))
+);
+const getCategoryPickerOptions = adminCached("customizerCategoryOptions", async () =>
+  (await getAllCategoriesForAdmin()).map((c) => ({ id: c.id, name: c.name, slug: c.slug, isDeleted: c.isDeleted === true }))
+);
 
 export default async function AdminCustomizePage() {
   const [
     draftTheme,
     homepageSections,
     categories,
-    { products: featuredProductOptions },
+    featuredProductOptions,
     headerMenuItems,
     footerMenuItems,
     pages,
@@ -29,8 +42,8 @@ export default async function AdminCustomizePage() {
   ] = await Promise.all([
     getDraftThemeConfig(),
     getAllHomepageSectionsForAdmin(),
-    getAllCategoriesForAdmin(),
-    searchAdminProducts({ pageSize: 100 }),
+    getCategoryPickerOptions(),
+    getProductPickerOptions(),
     getMenu("header"),
     getMenu("footer"),
     getAllPagesForAdmin(),

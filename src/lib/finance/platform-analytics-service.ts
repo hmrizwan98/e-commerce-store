@@ -1,4 +1,5 @@
 import "server-only";
+import { superAdminCached } from "@/lib/cache/superadmin-cache";
 import { Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import { docData } from "@/lib/firebase/repositories/utils";
@@ -272,7 +273,7 @@ export interface StoreReturnRateRow {
  * Risk thresholds: warning > 20%, critical > 35%.
  * Super Admin only — called server-side in the dashboard.
  */
-export async function getStoreReturnRates(): Promise<StoreReturnRateRow[]> {
+async function getStoreReturnRatesUncached(): Promise<StoreReturnRateRow[]> {
   const storesSnap = await adminDb().collection("stores").select("name").get();
   const rows = await Promise.all(
     storesSnap.docs.map(async (storeDoc) => {
@@ -296,3 +297,10 @@ export async function getStoreReturnRates(): Promise<StoreReturnRateRow[]> {
   );
   return rows.sort((a, b) => b.returnRate - a.returnRate);
 }
+
+/**
+ * 1 read per store + 4 count() reads per store on every Super Admin dashboard / stores view -
+ * kept 10 minutes (analytics, not live state). Clear all stores cache refreshes it at once.
+ */
+export const STORE_RETURN_RATES_TTL_SECONDS = 10 * 60;
+export const getStoreReturnRates = superAdminCached("getStoreReturnRates", getStoreReturnRatesUncached, STORE_RETURN_RATES_TTL_SECONDS);

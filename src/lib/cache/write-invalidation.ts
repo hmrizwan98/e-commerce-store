@@ -1,6 +1,6 @@
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
-import { invalidateStoreCache } from "./cache-tags";
+import { invalidateAdminCache, invalidateStoreCache, invalidateSuperAdminCache } from "./cache-tags";
 
 /**
  * Safety net for the storefront data cache: after ANY successful Firestore commit that
@@ -46,6 +46,23 @@ export function storeIdForWritePath(docPath: string): string | null {
   return seg[1];
 }
 
+/**
+ * Extra collections whose writes make the Store Admin cache (admin-cache.ts) stale: on top of
+ * all storefront content (incl. the theme draft), orders, customers and store notifications -
+ * admin pages show order totals, top sellers, guest buyers, stock and the bell/new-order
+ * badges. Visitor/analytics/session writes never clear it (they happen on every page view).
+ */
+const ADMIN_EXTRA_COLLECTIONS = new Set(["orders", "customers", "notifications"]);
+
+/** The store whose Store Admin cache a write to `docPath` makes stale, or null. Pure; exported for tests. */
+export function adminStoreIdForWritePath(docPath: string): string | null {
+  const seg = docPath.split("/");
+  if (seg[0] !== "stores" || !seg[1]) return null;
+  if (seg.length === 2) return seg[1];
+  const collection = seg[2];
+  return STOREFRONT_CONTENT_COLLECTIONS.has(collection) || ADMIN_EXTRA_COLLECTIONS.has(collection) ? seg[1] : null;
+}
+
 const HOOK_KEY = Symbol.for("webriiz.storefrontCacheWriteHook");
 
 type BatchLike = { _ops?: { docPath?: unknown }[]; _commit: (...args: unknown[]) => Promise<unknown> };
@@ -56,16 +73,28 @@ export function installStorefrontInvalidationHook(db: Firestore): void {
   const originalCommit = proto._commit;
   proto._commit = async function (this: BatchLike, ...args: unknown[]) {
     const storeIds = new Set<string>();
+    const adminIds = new Set<string>();
+    let storeDocWritten = false;
     try {
       for (const op of this._ops ?? []) {
-        const id = typeof op.docPath === "string" ? storeIdForWritePath(op.docPath) : null;
+        if (typeof op.docPath !== "string") continue;
+        if (/^stores\/[^/]+$/.test(op.docPath)) storeDocWritten = true; // name/status/plan changed
+        const id = storeIdForWritePath(op.docPath);
         if (id) storeIds.add(id);
+        const adminId = adminStoreIdForWritePath(op.docPath);
+        if (adminId) adminIds.add(adminId);
       }
     } catch {
       // Never let the hook interfere with a write.
     }
     const result = await originalCommit.apply(this, args);
+    // invalidateStoreCache() clears that store's admin tag too; only the rest (orders, customers,
+    // theme draft) need the admin tag on its own.
     storeIds.forEach((id) => invalidateStoreCache(id));
+    adminIds.forEach((id) => {
+      if (!storeIds.has(id)) invalidateAdminCache(id);
+    });
+    if (storeDocWritten) invalidateSuperAdminCache();
     return result;
   };
   proto[HOOK_KEY] = true;

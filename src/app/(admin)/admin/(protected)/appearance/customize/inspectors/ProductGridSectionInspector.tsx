@@ -353,12 +353,13 @@ export default function ProductGridSectionInspector({
           <NativeSelect size="sm"
             className={inputClass}
             value={card.aspectRatio ?? "1:1"}
-            onChange={(e) => updateCard({ aspectRatio: e.target.value as "1:1" | "3:4" | "4:5" | "4:3" })}
+            onChange={(e) => updateCard({ aspectRatio: e.target.value as "1:1" | "3:4" | "4:5" | "4:3" | "2:3" })}
           >
             <option value="1:1">1:1 Square (Compact)</option>
             <option value="4:3">4:3 Landscape (Wide)</option>
             <option value="3:4">3:4 Portrait (Fashion)</option>
             <option value="4:5">4:5 Tall Portrait</option>
+            <option value="2:3">2:3 Tall Fashion (model shots)</option>
           </NativeSelect>
         </div>
 

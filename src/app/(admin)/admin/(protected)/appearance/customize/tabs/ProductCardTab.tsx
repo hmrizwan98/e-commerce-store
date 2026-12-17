@@ -101,6 +101,7 @@ export default function ProductCardTab({ draft, onChange }: TabProps) {
           >
             <option value="1:1">Square (1:1)</option>
             <option value="4:3">Landscape (4:3)</option>
+            <option value="2:3">Tall Fashion (2:3)</option>
             <option value="3:4">Portrait (3:4)</option>
             <option value="4:5">Portrait (4:5)</option>
           </NativeSelect>

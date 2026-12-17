@@ -41,7 +41,7 @@ export interface FooterThemeConfig extends ThemeFooter {
 
 export interface ProductCardThemeConfig extends ThemeProductCard {
   variant?: "minimal" | "bold-grid" | "editorial" | "deal-card" | "trend-glass" | "sleek-pill" | "sleek";
-  aspectRatio?: "1:1" | "3:4" | "4:5" | "4:3";
+  aspectRatio?: "1:1" | "3:4" | "4:5" | "4:3" | "2:3";
   imageFit?: "contain" | "cover";
   showSecondaryImageOnHover?: boolean;
   showQuickAdd?: boolean;

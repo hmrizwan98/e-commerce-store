@@ -1,5 +1,6 @@
 import "server-only";
 import { storefrontCached } from "@/lib/cache/storefront-cache";
+import { adminCached } from "@/lib/cache/admin-cache";
 import { adminDb } from "../admin";
 import { docData } from "./utils";
 import { safeQuery } from "./safe-query";
@@ -87,6 +88,9 @@ function kWayMergeReviews(chunkResults: Review[][], limit = 100): Review[] {
   return result;
 }
 
+/** Every product id of the current store (Reviews admin scoping) - cached, cleared by any product write. */
+const cachedProductIdsForStore = adminCached("productIdsForStore", (storeId: string) => getProductIdsForStore(storeId));
+
 /**
  * `reviews` is root-level with no `storeId` field, so the only way to scope it to the
  * current tenant is the same indirect productId join `deleteReviewsForProducts()`
@@ -102,7 +106,7 @@ export async function getAllReviewsForAdmin(status?: ReviewStatus): Promise<Revi
     const tenant = await getCurrentTenant();
     if (!tenant) return [];
 
-    const productIds = await getProductIdsForStore(tenant.id);
+    const productIds = await cachedProductIdsForStore(tenant.id);
     if (!productIds.length) return [];
 
     const chunks: string[][] = [];

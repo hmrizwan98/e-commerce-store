@@ -1,8 +1,9 @@
 import React from "react";
 import Link from "next/link";
-import { adminDb } from "@/lib/firebase/admin";
-import { getInventoryProducts } from "@/lib/firebase/repositories/products";
-import { getOrderStats, getTopSellingProducts, getRevenueTrend, searchAdminOrders } from "@/lib/firebase/repositories/orders";
+import { tenantCollection } from "@/lib/firebase/tenant-scope";
+import { adminCached } from "@/lib/cache/admin-cache";
+import { getLowStockPreview } from "@/lib/firebase/repositories/products";
+import { getOrderStats, getTopSellingProducts, getRevenueTrend, searchAdminOrders, TOP_SELLING_SCAN_ORDERS } from "@/lib/firebase/repositories/orders";
 import { getCustomerCount } from "@/lib/firebase/repositories/customers";
 import { getGeneralSettings } from "@/lib/firebase/repositories/site-settings";
 import { formatMoney } from "@/lib/currency/format";
@@ -24,12 +25,15 @@ import {
 
 export const dynamic = "force-dynamic";
 
-async function countCollection(name: string, filter?: [string, FirebaseFirestore.WhereFilterOp, unknown]) {
-  let query: FirebaseFirestore.Query = adminDb().collection(name);
-  if (filter) query = query.where(...filter);
-  const snap = await query.count().get();
+/**
+ * Count of THIS store's live docs (1 read per 1000 via count(), cached until the store's next write).
+ * It used to count the platform's root-level collection instead of stores/{id}/<name>.
+ */
+const countCollection = adminCached("dashboardCount", async (name: string) => {
+  const col = await tenantCollection(name);
+  const snap = await col.where("isDeleted", "==", false).count().get();
   return snap.data().count;
-}
+});
 
 export default async function AdminDashboardPage() {
   const [
@@ -45,12 +49,12 @@ export default async function AdminDashboardPage() {
     general,
     tenant,
   ] = await Promise.all([
-    countCollection("products", ["isDeleted", "==", false]),
-    countCollection("categories", ["isDeleted", "==", false]),
-    countCollection("brands", ["isDeleted", "==", false]),
+    countCollection("products"),
+    countCollection("categories"),
+    countCollection("brands"),
     getOrderStats(),
     getCustomerCount(),
-    getInventoryProducts(),
+    getLowStockPreview(4),
     getTopSellingProducts(5),
     getRevenueTrend(14),
     searchAdminOrders({ pageSize: 5 }),
@@ -58,7 +62,7 @@ export default async function AdminDashboardPage() {
     getCurrentTenant(),
   ]);
 
-  const lowStockProducts = inventory.filter((p) => p.stock <= (p.lowStockThreshold ?? 5));
+  const lowStockProducts = inventory; // already only low-stock, lowest first
   const maxRevenue = Math.max(1, ...revenueTrend.map((p) => p.revenue));
 
   const storeName = general.storeName || tenant?.brandName || tenant?.name || "Store Owner";
@@ -402,7 +406,8 @@ export default async function AdminDashboardPage() {
 
         {/* Top Selling Products Card */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs">
-          <h2 className="font-extrabold text-base mb-4 text-slate-900 dark:text-white">Top Selling Products</h2>
+          <h2 className="font-extrabold text-base text-slate-900 dark:text-white">Top Selling Products</h2>
+          <p className="text-[11px] text-slate-400 mb-4">From your latest {TOP_SELLING_SCAN_ORDERS} orders</p>
           {topSelling.length ? (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {topSelling.map((p) => (

@@ -3,6 +3,7 @@ import { readNumberedPage } from "./paged-query";
 import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import type { DocumentSnapshot, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
+import { adminCached } from "@/lib/cache/admin-cache";
 import { docData, stripUndefined } from "./utils";
 import { safeQuery } from "./safe-query";
 import { searchAdminOrders, getOrdersByGuestEmail } from "./orders";
@@ -114,7 +115,7 @@ export async function getCustomerAddresses(uid: string) {
   return snap.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
 }
 
-export async function getCustomerCount(): Promise<number> {
+async function getCustomerCountUncached(): Promise<number> {
   const col = await tenantCollection(COLLECTION);
   const snap = await col
     .where("role", "==", "customer")
@@ -158,7 +159,7 @@ export interface GuestCustomer {
  * tallied from this same scan (no extra per-guest query). A guest only gets a
  * real Firestore doc the first time an admin acts on them (see getOrCreateCustomerDoc).
  */
-export async function getGuestCustomers(scanLimit = 200): Promise<GuestCustomer[]> {
+async function getGuestCustomersUncached(scanLimit = 200): Promise<GuestCustomer[]> {
   const { orders } = await searchAdminOrders({ pageSize: scanLimit });
   const byEmail = new Map<string, GuestCustomer>();
   for (const order of orders) {
@@ -253,3 +254,7 @@ export async function resolveCustomerForDisplay(routeId: string): Promise<Resolv
   };
   return { customer: virtual, materialized: false };
 }
+
+// Customers page / dashboard: cached per store on admin pages, cleared by any order or customer write.
+export const getCustomerCount = adminCached("getCustomerCount", getCustomerCountUncached);
+export const getGuestCustomers = adminCached("getGuestCustomers", getGuestCustomersUncached);

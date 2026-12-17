@@ -1,5 +1,6 @@
 import "server-only";
 import { storefrontCached } from "@/lib/cache/storefront-cache";
+import { adminCached } from "@/lib/cache/admin-cache";
 import { readNumberedPage } from "./paged-query";
 import { buildFilterFacets, type FacetProduct, type FilterFacets } from "@/lib/filters/facets";
 import { FieldPath, Timestamp } from "firebase-admin/firestore";
@@ -525,7 +526,7 @@ export async function searchAdminProducts(
   });
 }
 
-export async function getInventoryProducts(): Promise<Product[]> {
+async function getInventoryProductsUncached(): Promise<Product[]> {
   return safeQuery("getInventoryProducts", [], async () => {
     const col = await tenantCollection(COLLECTION);
     const snap = await col
@@ -540,6 +541,35 @@ export async function getInventoryProducts(): Promise<Product[]> {
       .sort((a, b) => a.stock - b.stock);
   });
 }
+
+/** Admin Inventory / analytics alerts: cached per store, cleared by any product write. */
+export const getInventoryProducts = adminCached("getInventoryProducts", getInventoryProductsUncached);
+
+/**
+ * Dashboard "Low stock" card: only the lowest-stock tracked products, not the whole catalogue.
+ * A single-field range on `stock` (no composite index), lowest first; deleted / untracked /
+ * above-threshold products are dropped here.
+ */
+async function getLowStockPreviewUncached(limit = 8): Promise<Product[]> {
+  return safeQuery("getLowStockPreview", [], async () => {
+    const col = await tenantCollection(COLLECTION);
+    const snap = await col
+      .where("stock", "<=", LOW_STOCK_SCAN_MAX)
+      .orderBy("stock", "asc")
+      .limit(LOW_STOCK_SCAN_LIMIT)
+      .select("name", "sku", "stock", "lowStockThreshold", "images", "isDeleted", "trackInventory")
+      .get();
+    return snap.docs
+      .map((doc) => docData<Product>(doc))
+      .filter((p): p is Product => p !== null && p.isDeleted !== true && p.trackInventory === true)
+      .filter((p) => p.stock <= (p.lowStockThreshold ?? 5))
+      .slice(0, limit);
+  });
+}
+/** Highest "low stock" threshold the dashboard looks for, and how many low-stock docs it scans. */
+const LOW_STOCK_SCAN_MAX = 100;
+const LOW_STOCK_SCAN_LIMIT = 40;
+export const getLowStockPreview = adminCached("getLowStockPreview", getLowStockPreviewUncached);
 
 export async function isSkuTaken(sku: string, excludeProductId?: string): Promise<boolean> {
   const col = await tenantCollection(COLLECTION);

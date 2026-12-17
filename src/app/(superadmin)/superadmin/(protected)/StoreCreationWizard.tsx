@@ -59,6 +59,7 @@ const StoreCreationWizard: React.FC<{ platformBaseUrl: string }> = ({ platformBa
   const [timezone, setTimezone] = useState("Asia/Karachi");
   const [status, setStatus] = useState<StoreStatus>("active");
   const [adminTheme, setAdminTheme] = useState("indigo");
+  const [storefrontLayout, setStorefrontLayout] = useState<"standard" | "fashion">("standard");
 
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
@@ -113,6 +114,7 @@ const StoreCreationWizard: React.FC<{ platformBaseUrl: string }> = ({ platformBa
       timezone: timezone.trim() || undefined,
       status,
       adminTheme,
+      storefrontLayout,
     };
     setSubmitting(true);
     setError(null);
@@ -263,6 +265,35 @@ const StoreCreationWizard: React.FC<{ platformBaseUrl: string }> = ({ platformBa
           <div>
             <label className={labelClass}>Status</label>
             <CustomSelect value={status} onChange={(val) => setStatus(val as StoreStatus)} options={STATUS_SELECT_OPTIONS} />
+          </div>
+
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <label className={labelClass}>Storefront homepage</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+              {(
+                [
+                  { key: "standard", title: "Standard", desc: "Sliders for sale, best sellers, new arrivals, blog and more. Good for any shop." },
+                  { key: "fashion", title: "Fashion / Editorial", desc: "Big pictures: collection tiles, large banners and tall model-photo product grid. For clothing and fabric brands." },
+                ] as const
+              ).map((o) => (
+                <button
+                  key={o.key}
+                  type="button"
+                  onClick={() => setStorefrontLayout(o.key)}
+                  className={`text-left p-3 rounded-xl border transition-all ${
+                    storefrontLayout === o.key
+                      ? "border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/60 dark:bg-indigo-950/30"
+                      : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
+                  }`}
+                >
+                  <span className="block text-sm font-semibold">{o.title}</span>
+                  <span className="block text-xs text-neutral-500 mt-1">{o.desc}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-neutral-500 mt-1.5">
+              Header, footer and colours are the same in both. The merchant can change any section later in Appearance → Customize.
+            </p>
           </div>
 
           <div className="pt-2 border-t border-slate-200 dark:border-slate-800">

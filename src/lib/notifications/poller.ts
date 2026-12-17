@@ -9,6 +9,8 @@
  * - optional `idleMs`: if nobody has moved the mouse / typed / scrolled / touched the page for
  *   that long, automatic runs stop; the first activity afterwards triggers one run and resumes
  *   the schedule (keeps a dashboard left open on a screen all day from using Firestore reads);
+ * - optional `idleIntervalMs` (with `idleMs`): while idle, keep running but only this often
+ *   instead of stopping (Store Admin: a tab left open still hears new orders, just later);
  * - `trigger()` asks for an extra run now (e.g. after navigation, or a Refresh button) -
  *   coalesced if one is in flight, and it also counts as activity;
  * - `stop()` removes every timer and listener (call it from the effect cleanup).
@@ -26,6 +28,8 @@ export interface PollerEnv {
 export interface PollerOptions {
   /** Pause automatic runs after this long without user activity. */
   idleMs?: number;
+  /** While idle, still run every this-many ms (instead of pausing). Needs `idleMs`. */
+  idleIntervalMs?: number;
 }
 
 export interface Poller {
@@ -74,6 +78,7 @@ export function startPoller(
   let queued = false;
   let lastActivity = now();
   let idle = false;
+  let lastRunAt = -Infinity;
 
   const isIdleNow = () => Boolean(options.idleMs) && now() - lastActivity >= (options.idleMs as number);
 
@@ -84,6 +89,7 @@ export function startPoller(
       return;
     }
     inFlight = true;
+    lastRunAt = now();
     try {
       await task();
     } catch {
@@ -101,6 +107,7 @@ export function startPoller(
   const scheduled = () => {
     if (isIdleNow()) {
       idle = true;
+      if (options.idleIntervalMs && now() - lastRunAt >= options.idleIntervalMs) void run();
       return;
     }
     void run();

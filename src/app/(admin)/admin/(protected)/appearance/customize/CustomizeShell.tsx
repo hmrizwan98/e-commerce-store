@@ -67,6 +67,7 @@ import FooterInspector from "./inspectors/FooterInspector";
 import BlogSectionInspector from "./inspectors/BlogSectionInspector";
 import HowItWorkSectionInspector from "./inspectors/HowItWorkSectionInspector";
 import DiscoverMoreSectionInspector from "./inspectors/DiscoverMoreSectionInspector";
+import EditorialSectionInspector from "./inspectors/EditorialSectionInspector";
 import SocialGallerySectionInspector from "./inspectors/SocialGallerySectionInspector";
 import BrandsSectionInspector from "./inspectors/BrandsSectionInspector";
 import NewsletterSectionInspector from "./inspectors/NewsletterSectionInspector";
@@ -759,6 +760,15 @@ export default function CustomizeShell({ initialDraft, homepage, navigation, sec
       }
       if (type === "discoverMore") {
         return <DiscoverMoreSectionInspector section={selectedHomepageSection} onChange={updateSelectedSection} />;
+      }
+      if (type === "imageBanner" || type === "imageTiles" || type === "productGrid") {
+        return (
+          <EditorialSectionInspector
+            section={selectedHomepageSection}
+            onChange={updateSelectedSection}
+            productOptions={homepage.productOptions}
+          />
+        );
       }
       if (type === "socialGallery") {
         return <SocialGallerySectionInspector section={selectedHomepageSection} onChange={updateSelectedSection} />;

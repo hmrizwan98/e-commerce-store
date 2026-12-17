@@ -23,8 +23,8 @@ const originalLoad = (Module as unknown as { _load: (...a: unknown[]) => unknown
   return originalLoad.call(this, request, ...rest);
 };
 
-const { storeIdForWritePath, installStorefrontInvalidationHook } = require("../src/lib/cache/write-invalidation");
-const { storeCacheTag, STOREFRONT_CACHE_TAG, invalidateStoreCache, invalidateAllStoreCaches } = require("../src/lib/cache/cache-tags");
+const { storeIdForWritePath, adminStoreIdForWritePath, installStorefrontInvalidationHook } = require("../src/lib/cache/write-invalidation");
+const { storeCacheTag, adminCacheTag, STOREFRONT_CACHE_TAG, ADMIN_CACHE_TAG, SUPERADMIN_CACHE_TAG, invalidateStoreCache, invalidateAllStoreCaches } = require("../src/lib/cache/cache-tags");
 const { getCacheScope, runInCacheScope, markCacheDegraded } = require("../src/lib/cache/cache-scope");
 
 test("content writes map to their store; orders/visitors/analytics/drafts never clear the cache", () => {
@@ -79,7 +79,11 @@ test("write hook clears each touched store once, only after the commit succeeds"
     { docPath: "stores/C/orders/o1" },
   ];
   assert.equal(await batch._commit(), "ok");
-  assert.deepEqual(revalidated.sort(), [storeCacheTag("A"), storeCacheTag("B")]);
+  // Storefront: content stores only. Admin cache: also the store whose ORDERS changed.
+  assert.deepEqual(
+    revalidated.sort(),
+    [adminCacheTag("A"), adminCacheTag("B"), adminCacheTag("C"), storeCacheTag("A"), storeCacheTag("B")].sort()
+  );
 
   revalidated.length = 0;
   const failing = new FakeBatch(true);
@@ -93,7 +97,26 @@ test("tags: per store + one global tag for 'clear all stores'", () => {
   assert.equal(invalidateStoreCache("A"), true);
   assert.equal(invalidateStoreCache(null), false);
   assert.equal(invalidateAllStoreCaches(), true);
-  assert.deepEqual(revalidated, ["store:A", STOREFRONT_CACHE_TAG]);
+  // A storefront clear also clears that store's admin cache (content changed for admins too).
+  assert.deepEqual(revalidated, ["store:A", "admin:A", STOREFRONT_CACHE_TAG, ADMIN_CACHE_TAG, SUPERADMIN_CACHE_TAG]);
+});
+
+test("admin cache: cleared by catalogue, content, settings, theme draft, orders and customers - not by visits", () => {
+  const yes: Record<string, string> = {
+    "stores/s1": "s1",
+    "stores/s1/products/p1": "s1",
+    "stores/s1/products/p1/variants/v1": "s1",
+    "stores/s1/orders/o1": "s1",
+    "stores/s1/customers/c1": "s1",
+    "stores/s1/categories/c1": "s1",
+    "stores/s1/siteSettings/general": "s1",
+    "stores/s1/themeSettings/draft": "s1",
+  };
+  for (const [path, id] of Object.entries(yes)) assert.equal(adminStoreIdForWritePath(path), id, path);
+  assert.equal(adminStoreIdForWritePath("stores/s1/notifications/n1"), "s1", "bell / new-order poll");
+  for (const path of ["stores/s1/visitors/v1", "stores/s1/analyticsEvents/e1", "stores/s1/activeSessions/a1", "reviews/r1", "contactSubmissions/m1", "stores"]) {
+    assert.equal(adminStoreIdForWritePath(path), null, path);
+  }
 });
 
 test("cache scope carries the tenant and the degraded flag, and is isolated per run", async () => {
@@ -139,4 +162,24 @@ test("cart, checkout, account, order tracking, login, API and admin paths always
   for (const p of ["/", "/product/blue-shirt", "/collection", "/category/men", "/search", "/pages/about", "/faq", "/brand/x"]) {
     assert.equal(isUncachedStorefrontPath(p), false, p);
   }
+});
+
+test("Super Admin cache: cleared when a store document itself is written, not by store content", async () => {
+  class FakeBatch {
+    _ops: { docPath: string }[] = [];
+    async _commit() {
+      return "ok";
+    }
+  }
+  installStorefrontInvalidationHook({ batch: () => new FakeBatch() } as never);
+  revalidated.length = 0;
+  const content = new FakeBatch();
+  content._ops = [{ docPath: "stores/A/orders/o1" }, { docPath: "stores/A/products/p1" }];
+  await content._commit();
+  assert.ok(!revalidated.includes(SUPERADMIN_CACHE_TAG), "content/order writes leave the Super Admin cache alone");
+  revalidated.length = 0;
+  const storeDoc = new FakeBatch();
+  storeDoc._ops = [{ docPath: "stores/A" }];
+  await storeDoc._commit();
+  assert.ok(revalidated.includes(SUPERADMIN_CACHE_TAG), "store doc write (name/status) clears it");
 });

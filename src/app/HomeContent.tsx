@@ -18,6 +18,11 @@ import SectionBrands from '@/components/SectionBrands';
 import SectionSocialGallery from '@/components/SectionSocialGallery';
 import JsonLd from '@/components/seo/JsonLd';
 import { realImage } from '@/lib/images/real-image';
+import SectionImageBanner from '@/components/editorial/SectionImageBanner';
+import SectionImageTiles from '@/components/editorial/SectionImageTiles';
+import SectionProductGrid from '@/components/editorial/SectionProductGrid';
+import { pickLayout } from '@/components/editorial/editorial-utils';
+import { IMAGE_BANNER_LAYOUTS, IMAGE_TILES_LAYOUTS } from '@/types/homepage-section';
 
 import {
   getFeaturedProducts,
@@ -93,6 +98,28 @@ function tilesToHowItWork(items: HomepageTile[] | undefined) {
     badge: t.badge,
   }));
 }
+
+/** Image tiles: only tiles that really have a picture (the picture IS the content here). */
+function tilesToEditorial(items: HomepageTile[] | undefined) {
+  return (items ?? [])
+    .filter((t) => t.isActive !== false && realImage(t.image))
+    .map((t) => ({
+      id: t.id,
+      image: realImage(t.image)!,
+      title: t.title,
+      subtitle: t.subtitle,
+      href: t.href,
+      buttonText: t.showButton === false ? undefined : t.buttonText,
+    }));
+}
+
+const PRODUCT_GRID_FETCHERS = {
+  newArrivals: getNewArrivalProducts,
+  featured: getFeaturedProducts,
+  bestSellers: getBestSellerProducts,
+  onSale: getOnSaleProducts,
+  all: getProducts,
+} as const;
 
 function tilesToGallery(items: HomepageTile[] | undefined) {
   const withImages = (items ?? []).filter((t) => t.image && t.isActive !== false);
@@ -394,6 +421,66 @@ async function renderSectionInner(
           heading={headingText}
           subHeading={subHeading}
           data={gallery}
+        />
+      );
+    }
+
+    case 'imageBanner': {
+      const c = section.config;
+      return (
+        <SectionImageBanner
+          key={section.id}
+          image={realImage(c.imageUrl)}
+          mobileImage={realImage(c.imageMobileUrl)}
+          heading={heading}
+          subHeading={subHeading}
+          badge={c.badgeText}
+          buttonText={c.buttonText}
+          buttonHref={c.buttonHref}
+          secondaryButtonText={c.secondaryButtonText}
+          secondaryButtonHref={c.secondaryButtonHref}
+          layout={pickLayout(c.layout, IMAGE_BANNER_LAYOUTS)}
+          height={c.height}
+          textPosition={c.textPosition}
+          fullWidth={c.fullWidth !== false}
+        />
+      );
+    }
+
+    case 'imageTiles': {
+      const tiles = tilesToEditorial(section.config.items);
+      if (!tiles.length) return null;
+      return (
+        <SectionImageTiles
+          key={section.id}
+          heading={heading}
+          subHeading={subHeading}
+          tiles={tiles}
+          layout={pickLayout(section.config.layout, IMAGE_TILES_LAYOUTS)}
+          columns={columns}
+          aspect={section.config.aspect}
+          labelStyle={section.config.labelStyle}
+          fullWidth={section.config.fullWidth === true}
+        />
+      );
+    }
+
+    case 'productGrid': {
+      const source = section.config.productSource ?? 'all';
+      const fetcher = PRODUCT_GRID_FETCHERS[source] ?? getProducts;
+      const products = await resolveProducts(section.config, fetcher, 8);
+      if (!products.length) return null;
+      return (
+        <SectionProductGrid
+          key={section.id}
+          heading={heading ?? section.title}
+          subHeading={subHeading}
+          products={products}
+          columns={columns}
+          aspect={section.config.aspect}
+          productCardSettings={productCardSettings}
+          viewAllText={viewAllText}
+          viewAllHref={viewAllHref}
         />
       );
     }

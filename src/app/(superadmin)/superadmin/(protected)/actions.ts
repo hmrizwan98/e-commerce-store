@@ -14,6 +14,7 @@ import { DEFAULT_THEME } from "@/lib/firebase/repositories/themes";
 import { getWelcomeEmailService } from "@/lib/email";
 import { logStoreActivity } from "@/lib/firebase/repositories/store-activity-logs";
 import { installDefaultTheme } from "@/lib/firebase/services/theme-installer";
+import { isStorefrontLayoutKey } from "@/lib/themes/fashion-homepage";
 import { themeConfigForClone } from "@/lib/theme/theme-safety";
 import { provisionCloudinaryMetadata } from "@/lib/firebase/services/cloudinary-provisioner";
 import { provisionDeploymentMetadata } from "@/lib/firebase/services/deployment-provisioner";
@@ -89,6 +90,8 @@ export interface StoreFormInput {
   status?: StoreStatus;
   themeId?: string;
   adminTheme?: string;
+  /** Starting homepage: "standard" (default) or "fashion" (image-led). Header/footer are the same. */
+  storefrontLayout?: string;
 }
 
 export type CreateStoreResult =
@@ -385,7 +388,11 @@ export async function createStore(input: StoreFormInput): Promise<CreateStoreRes
       stage("OWNER_ASSIGNED", { storeId });
 
       // Synchronously install default theme & seed data so storefront is 100% populated on day one
-      await installDefaultTheme(storeDocRef, {}, stage);
+      await installDefaultTheme(
+        storeDocRef,
+        { homepageLayout: isStorefrontLayoutKey(input.storefrontLayout) ? input.storefrontLayout : "standard" },
+        stage
+      );
       stage("THEME_INSTALL_FINISHED", { storeId });
     } catch (err) {
       logActionError(traceId, "OWNER_ASSIGNED", err);

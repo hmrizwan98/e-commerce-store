@@ -3742,3 +3742,87 @@ clears its store), and blog reads are not cached.
   - An admin price change shows immediately.
   - Clearing one store leaves the other cached.
   - "Clear all" clears both.
+
+### Image-led homepage sections & "Fashion / Editorial" starting layout
+
+For clothing, fabric and lookbook stores the homepage middle can be built from big pictures.
+The header, footer, hero slides and theme colours are unchanged: these are ordinary homepage
+sections, added in **Appearance → Customize Storefront → Add Section**.
+
+| Section (`type`) | What it shows | Layout options |
+|---|---|---|
+| **Image Banner** (`imageBanner`) | One large picture with heading, small top text and up to 2 buttons. Optional separate portrait picture for phones. | `full` (edge to edge, text on picture), `split-left` / `split-right` (picture + text side by side), `boxed`. Height medium / large / full screen; text bottom-left / bottom-center / center. |
+| **Image Tiles** (`imageTiles`) | Big picture tiles (collections, categories, edits), each with a link. | `grid` (auto or 2-6 columns), `mosaic` (first tile large; best with 3 or 5), `carousel` (swipe row). Picture shape tall 2:3 / square / wide; title under or on the picture; optional edge to edge. |
+| **Product Grid (Large Pictures)** (`productGrid`) | Products in a grid (not a slider) with tall 2:3 pictures; second photo on hover; optional "View all" button. | Products: all / new arrivals / featured / best sellers / on sale / picked by hand. 2-4 columns. Fewer products than columns are centred at the same card size. |
+
+- Switching **Layout** keeps the section's content, so a merchant can try each look.
+- Sections hide themselves when empty: a banner with no picture and no heading, tiles with no
+  pictures, a grid with no products.
+- Merchant links go through `safeHref()` (`src/components/editorial/editorial-utils.ts`): only
+  `/path`, `#anchor` and `http(s)://` become links. `javascript:`, `data:` and `//host` are dropped.
+- Product cards gained a **2:3 "Tall Fashion"** picture ratio (Global Settings → Product Cards
+  and the product-section inspector), for model photos.
+- Code: `src/components/editorial/*`, renderer cases in `src/app/HomeContent.tsx`, editor
+  `customize/inspectors/EditorialSectionInspector.tsx`, labels in `homepage/section-meta.ts`.
+
+**Starting layout at store creation.** Super Admin → Create Store → step 1 has a
+**Storefront homepage** choice:
+
+- **Standard** (default): the same homepage as before, unchanged.
+- **Fashion / Editorial**: hero slides, *Shop by Collection* tiles (the demo categories),
+  *New In* product grid, a picture-left banner, *Featured* grid, a full-width banner and the
+  newsletter. Product cards start at 2:3 with the hover photo on.
+
+The section list is `fashionHomepageSections()` in `src/lib/themes/fashion-homepage.ts`;
+`installDefaultTheme(ref, { homepageLayout })` writes it. The server only accepts
+`"standard"` or `"fashion"`; anything else installs Standard. The banners start with stock
+pictures, which the merchant replaces in the Customizer. Existing stores are not changed.
+They can add the same sections themselves.
+
+Tests: `npx tsx --require ./scripts/stub-server-only.cjs --test scripts/test-editorial-sections.ts`
+(6/6). Checked on the emulator: a Fashion store and a Standard store were created with the real
+installer. Desktop and phone had no horizontal scroll and no page errors. The Standard
+homepage rendered the same sections as before. Switching a banner's layout in the Customizer
+updated the preview at once.
+
+### Store Admin & Super Admin read cache (fewer Firestore reads)
+Admin pages now reuse cached results for data that does not need to be live. Files:
+`src/lib/cache/admin-cache.ts`, `src/lib/cache/superadmin-cache.ts` and `src/lib/cache/cache-values.ts`.
+
+- **What is cached (up to 10 min, tag `admin:{storeId}`):**
+  - dashboard counts (`tenantCollection` + `isDeleted == false`; this also fixes a bug where
+    the dashboard counted root collections);
+  - order stats, revenue trend and top-selling products (from the latest 300 orders);
+  - customer count and guests;
+  - inventory list and the low-stock preview;
+  - reviews product list and Customizer product/category pickers;
+  - storefront helpers used inside admin pages.
+- **Cleared automatically:** the Firestore write hook (`write-invalidation.ts`) clears
+  `admin:{storeId}` after any write to store content, orders, customers or notifications.
+  A write to the store document itself clears `superadmin-data`. The Super Admin
+  "Clear cache" buttons clear storefront, admin and super admin caches.
+- **Always live:** server actions (saves), unread-messages count and the order/notification
+  write paths.
+- **Pending-orders poll:** the result is cached and its state is kept in localStorage. Polling
+  runs every 30 s while active and every 2 min after 10 min idle (`poller.ts` `idleIntervalMs`).
+  Each poll costs about 3 reads.
+- **Super Admin:** store return rates are cached for 10 min.
+- **Kill switch:** `ADMIN_DATA_CACHE=off`.
+- **Caveat:** a direct database edit (Firebase console) is not seen until the cache expires
+  or "Clear cache" is used.
+
+Reads measured on the emulator per page load (before → after):
+
+| Page | Before | After |
+|---|---|---|
+| Dashboard | 281 | 21 |
+| Inventory | 187 | 14 |
+| Reviews | 192 | 19 |
+| Analytics | 195 | 21 |
+| Customize | 363 | 41 |
+| Customers | 150 | 39 |
+| Super Admin home | 262 | 19 |
+| Super Admin stores | 276 | 33 |
+| Admin tab open 3 min | 54 | 24 |
+
+Tests: `scripts/test-storefront-cache.ts` (7/7) and `scripts/test-notifications-checkout.ts` (18/18).

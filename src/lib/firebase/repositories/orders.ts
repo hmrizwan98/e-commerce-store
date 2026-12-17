@@ -5,6 +5,7 @@ import { randomUUID } from "crypto";
 import { AggregateField, FieldPath, Timestamp } from "firebase-admin/firestore";
 import { adminDb, adminAuth, serverTimestamp } from "../admin";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
+import { adminCached } from "@/lib/cache/admin-cache";
 import { docData, stripUndefined } from "./utils";
 import { safeQuery } from "./safe-query";
 import { computeOrderTotals } from "@/lib/checkout/totals";
@@ -470,7 +471,7 @@ export async function createGuestOrder(input: CreateGuestOrderInput): Promise<Cr
  * paymentStatus=="paid", pendingOrders = count where orderStatus=="pending"), just
  * computed server-side instead of document-by-document in memory.
  */
-export async function getOrderStats(): Promise<{
+async function getOrderStatsUncached(): Promise<{
   totalOrders: number;
   totalRevenue: number;
   pendingOrders: number;
@@ -508,9 +509,13 @@ export interface TopSellingProduct {
  * orders are read or how they're reduced - a genuine per-product rollup would need a
  * denormalized aggregate doc, which is a schema change out of this phase's scope.
  */
-export async function getTopSellingProducts(limit = 5): Promise<TopSellingProduct[]> {
+/** How many of the newest orders "Top Selling Products" looks at (it used to read every order ever). */
+export const TOP_SELLING_SCAN_ORDERS = 300;
+
+async function getTopSellingProductsUncached(limit = 5): Promise<TopSellingProduct[]> {
   const col = await tenantCollection(COLLECTION);
-  const snap = await col.select("orderStatus", "items").get();
+  // Single-field order on createdAt - no composite index needed.
+  const snap = await col.orderBy("createdAt", "desc").limit(TOP_SELLING_SCAN_ORDERS).select("orderStatus", "items").get();
   const byProduct = new Map<string, TopSellingProduct>();
 
   snap.docs.forEach((doc) => {
@@ -542,7 +547,7 @@ export interface RevenueTrendPoint {
   revenue: number;
 }
 
-export async function getRevenueTrend(days = 14): Promise<RevenueTrendPoint[]> {
+async function getRevenueTrendUncached(days = 14): Promise<RevenueTrendPoint[]> {
   const since = Date.now() - days * 24 * 60 * 60 * 1000;
   const col = await tenantCollection(COLLECTION);
   const snap = await col
@@ -569,3 +574,8 @@ export async function getRevenueTrend(days = 14): Promise<RevenueTrendPoint[]> {
 
   return Array.from(byDay.entries()).map(([date, revenue]) => ({ date, revenue }));
 }
+
+// Dashboard / analytics reads: cached per store on admin pages, cleared by any order write.
+export const getOrderStats = adminCached("getOrderStats", getOrderStatsUncached);
+export const getTopSellingProducts = adminCached("getTopSellingProducts", getTopSellingProductsUncached);
+export const getRevenueTrend = adminCached("getRevenueTrend", getRevenueTrendUncached);

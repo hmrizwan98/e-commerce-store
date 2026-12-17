@@ -4,8 +4,13 @@ import { requireAdmin } from "@/lib/firebase/require-admin";
 import { getUnreadStoreNotificationSummary } from "@/lib/firebase/repositories/store-notifications";
 import { getUnreadContactCount } from "@/lib/firebase/repositories/contact-submissions";
 import { adminDb } from "@/lib/firebase/admin";
+import { adminCached } from "@/lib/cache/admin-cache";
 
 export const dynamic = "force-dynamic";
+
+/** Newest pending orders whose ids the badge/chime track (a backlog of 500 pending orders no
+ * longer costs 500 reads per change). pendingCount stays the exact total. */
+const PENDING_IDS_CAP = 100;
 
 const EMPTY = {
   pendingCount: 0,
@@ -29,6 +34,50 @@ const EMPTY = {
  * - messages: count() only.
  * An omitted `pendingIds` / `notifications.items` means "unchanged - keep what you have".
  */
+/**
+ * Order + notification facts, kept in the Store Admin cache (admin-cache.ts): the Firestore
+ * write hook clears it the moment any order or store notification is written, so a new order
+ * still chimes on the next poll - but polls in between (every open admin tab, every 30 s)
+ * cost no reads. Unread messages stay a live count() (they live in a root collection).
+ */
+const getPendingFacts = adminCached("pollPendingFacts", async () => {
+  const pending = (await tenantCollection("orders")).where("orderStatus", "==", "pending");
+  const unreadNotes = (await tenantCollection("notifications")).where("read", "==", false);
+  const [pendingCount, newestId, noteCount] = await Promise.all([
+    pending.count().get().then((s) => s.data().count),
+    pending
+      .orderBy("createdAt", "desc")
+      .limit(1)
+      .select()
+      .get()
+      .then((s) => s.docs[0]?.id ?? "")
+      // Composite index (orderStatus + createdAt desc) missing -> treat as "changed" every time.
+      .catch(() => null),
+    unreadNotes
+      .count()
+      .get()
+      .then((s) => s.data().count)
+      .catch(() => 0),
+  ]);
+  return { pendingCount, newestId, noteCount };
+});
+
+const getPendingIds = adminCached("pollPendingIds", async () => {
+  const pending = (await tenantCollection("orders")).where("orderStatus", "==", "pending");
+  const snap = await pending
+    .orderBy("createdAt", "desc")
+    .limit(PENDING_IDS_CAP)
+    .select()
+    .get()
+    // Index (orderStatus + createdAt desc) missing -> still capped, any order.
+    .catch(() => pending.limit(PENDING_IDS_CAP).select().get());
+  return snap.docs.map((d) => d.id);
+});
+
+const getUnreadNotes = adminCached("pollUnreadNotes", (storeId: string) =>
+  getUnreadStoreNotificationSummary(storeId).catch(() => ({ count: 0, items: [] as { id: string; title: string }[] }))
+);
+
 export async function GET(req: NextRequest) {
   try {
     // Admin-only: without this anyone could list a store's pending order IDs. A missing/
@@ -36,50 +85,23 @@ export async function GET(req: NextRequest) {
     const decoded = await requireAdmin();
     const knownOrderSig = req.nextUrl.searchParams.get("os");
     const knownNoteCount = req.nextUrl.searchParams.get("nc");
-    const ordersCol = await tenantCollection("orders");
-    const pending = ordersCol.where("orderStatus", "==", "pending");
-    // The session's own tenant - requireAdmin() already checked it matches this host's store.
-    const unreadNotes = adminDb()
-      .collection("stores")
-      .doc(decoded.tenantId)
-      .collection("notifications")
-      .where("read", "==", false);
 
-    const [pendingCount, newestId, noteCount, messages] = await Promise.all([
-      pending.count().get().then((s) => s.data().count),
-      pending
-        .orderBy("createdAt", "desc")
-        .limit(1)
-        .select()
-        .get()
-        .then((s) => s.docs[0]?.id ?? "")
-        // Composite index (orderStatus + createdAt desc) missing -> treat as "changed" every time.
-        .catch(() => null),
-      unreadNotes
-        .count()
-        .get()
-        .then((s) => s.data().count)
-        .catch(() => 0),
+    // requireAdmin() already checked the session's store is this host's store.
+    const [{ pendingCount, newestId, noteCount }, messages] = await Promise.all([
+      getPendingFacts(),
       getUnreadContactCount(adminDb(), decoded.tenantId).catch(() => 0),
     ]);
 
     const pendingSig = newestId === null ? "" : `${pendingCount}:${newestId}`;
     const pendingIds =
-      pendingSig && knownOrderSig === pendingSig
-        ? undefined
-        : pendingCount === 0
-        ? []
-        : (await pending.select().get()).docs.map((d) => d.id);
+      pendingSig && knownOrderSig === pendingSig ? undefined : pendingCount === 0 ? [] : await getPendingIds();
 
     const notifications =
       knownNoteCount !== null && Number(knownNoteCount) === noteCount
         ? { count: noteCount }
         : noteCount === 0
         ? { count: 0, items: [] }
-        : {
-            count: noteCount,
-            items: (await getUnreadStoreNotificationSummary(decoded.tenantId).catch(() => ({ items: [] }))).items,
-          };
+        : { count: noteCount, items: (await getUnreadNotes(decoded.tenantId)).items };
 
     return NextResponse.json({
       pendingCount,

@@ -10,6 +10,8 @@ import {
 } from "@/lib/tenant/constants";
 import { getCacheScope, runInCacheScope } from "./cache-scope";
 import { STOREFRONT_CACHE_TAG, storeCacheTag, invalidateStoreCache } from "./cache-tags";
+import { DegradedResult, toPlain } from "./cache-values";
+import { isAdminCacheRequest, readThroughAdminCache } from "./admin-cache";
 import type { Store } from "@/types/store";
 
 /**
@@ -25,7 +27,8 @@ import type { Store } from "@/types/store";
  * (cache-invalidation.ts), so the next page view reads fresh data. The TTL is only a backstop.
  *
  * NEVER CACHED (the wrapper just calls the real function):
- *  - Store Admin / Super Admin hosts, Server Actions, API routes
+ *  - Super Admin hosts, Server Actions, storefront API routes
+ *  - (Store Admin hosts use the separate admin cache instead - admin-cache.ts)
  *  - cart, checkout, order tracking, account, login/signup pages
  *  - requests without a resolved, active store
  *  - time-based reads (announcement bars, blog posts, scheduled banners) - not wrapped at all
@@ -75,26 +78,6 @@ async function cacheableTenant(): Promise<Store | null> {
   return tenant;
 }
 
-class DegradedResult {
-  constructor(readonly value: unknown) {}
-}
-
-/**
- * Firestore Timestamps -> millis (as docData() already does for createdAt/updatedAt), then a
- * JSON round trip - a cache hit is always JSON, so a miss returns exactly the same shape.
- */
-function toPlain<T>(value: T): T {
-  if (value === undefined) return value;
-  const json = JSON.stringify(value, function (this: Record<string, unknown>, key, val) {
-    const original = key === "" ? value : this[key];
-    if (original && typeof original === "object" && typeof (original as { toMillis?: unknown }).toMillis === "function") {
-      return (original as { toMillis: () => number }).toMillis();
-    }
-    return val;
-  });
-  return JSON.parse(json) as T;
-}
-
 /**
  * Wraps a storefront read so it is served from the per-store data cache when allowed (see the
  * rules above). Arguments must be JSON-serializable - they become part of the cache key,
@@ -105,6 +88,12 @@ export function storefrontCached<A extends unknown[], R>(
   fn: (...args: A) => Promise<R>
 ): (...args: A) => Promise<R> {
   return async (...args: A): Promise<R> => {
+    // Store Admin pages read the same catalogue/settings (dropdowns, layout, settings forms):
+    // serve them from the admin cache, which every write to the store clears.
+    if (isAdminCacheRequest()) {
+      const adminTenant = await getCurrentTenant();
+      return adminTenant ? readThroughAdminCache(adminTenant, `sf:${name}`, args, () => fn(...args)) : fn(...args);
+    }
     const tenant = await cacheableTenant();
     if (!tenant) return fn(...args);
 

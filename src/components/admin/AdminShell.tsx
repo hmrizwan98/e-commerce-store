@@ -248,9 +248,21 @@ export default function AdminShell({
 
   // One poll (/api/admin/pending-orders also returns unread store notifications) every 30 s,
   // only while this admin tab is on screen - paused when hidden (another tab / minimised),
-  // checked once on return, never two requests at once (poller.ts). No idle pause here: an
-  // admin waiting for orders must still hear the new-order chime.
+  // checked once on return, never two requests at once (poller.ts). Idle tabs slow down to
+  // every 2 min instead of stopping: an admin waiting for orders still hears the chime.
   useEffect(() => {
+    // Remember the last pending-orders answer across reloads / new tabs (localStorage is per
+    // admin host = per store), so a fresh page load doesn't re-read every pending order.
+    const POLL_STORE_KEY = "webriiz:admin-pending-orders";
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(POLL_STORE_KEY) || "null");
+      if (saved && typeof saved.sig === "string" && Array.isArray(saved.ids)) {
+        pendingSigRef.current = saved.sig;
+        knownPendingListRef.current = saved.ids.filter((x: unknown) => typeof x === "string");
+      }
+    } catch {
+      // ignore unreadable storage
+    }
     const fetchPending = async () => {
       // Send back what we already know, so the server can skip re-reading unchanged lists
       // (each Firestore document read counts against the free daily quota).
@@ -268,6 +280,14 @@ export default function AdminShell({
       }
       if (Array.isArray(data.pendingIds)) knownPendingListRef.current = data.pendingIds;
       pendingSigRef.current = data.pendingSig || "";
+      try {
+        window.localStorage.setItem(
+          POLL_STORE_KEY,
+          JSON.stringify({ sig: pendingSigRef.current, ids: knownPendingListRef.current })
+        );
+      } catch {
+        // storage full / disabled - just re-read next time
+      }
       const pendingIds: string[] = knownPendingListRef.current;
       const viewedIds = getViewedOrderIds();
       setUnreadCount(pendingIds.filter((id) => !viewedIds.includes(id)).length);
@@ -319,7 +339,13 @@ export default function AdminShell({
       }
     };
 
-    pollerRef.current = startPoller(fetchPending, 30000);
+    // Every 30 s while someone is using the admin; after 10 min without mouse/keyboard/touch,
+    // every 2 min (a tab left open all day used ~600 Firestore reads an hour). Coming back to
+    // the page or any activity polls immediately.
+    pollerRef.current = startPoller(fetchPending, 30000, undefined, {
+      idleMs: 10 * 60 * 1000,
+      idleIntervalMs: 2 * 60 * 1000,
+    });
     return () => {
       pollerRef.current?.stop();
       pollerRef.current = null;

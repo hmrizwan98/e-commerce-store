@@ -3,6 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { getThemePreset } from "@/lib/themes/theme-presets";
 import { PRESET_PREMIUM_LUXURY } from "@/lib/theme/theme-presets";
 import { stripUndefined } from "@/lib/firebase/repositories/utils";
+import { fashionHomepageSections, type StorefrontLayoutKey } from "@/lib/themes/fashion-homepage";
 import type { CmsPageStatus } from "@/types/page";
 import type { PageSectionType } from "@/types/page-section";
 import type { HomepageSectionType, HomepageSectionConfig } from "@/types/homepage-section";
@@ -40,7 +41,7 @@ import type { HomepageSectionType, HomepageSectionConfig } from "@/types/homepag
  */
 export async function installDefaultTheme(
   storeDocRef: FirebaseFirestore.DocumentReference,
-  _opts: Record<string, never> = {},
+  opts: { homepageLayout?: StorefrontLayoutKey } = {},
   stage: (name: string) => void = () => {}
 ): Promise<void> {
   const storeSnap = await storeDocRef.get();
@@ -143,6 +144,17 @@ export async function installDefaultTheme(
     { name: "Home & Living", slug: "home-living", description: "Thoughtfully designed for everyday life.", image: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=600&q=80" },
   ];
   const categoryRefs = categoryDefs.map(() => categoriesCol.doc());
+
+  // "fashion" = same header/footer/theme colours, image-led homepage middle + tall 2:3 product
+  // pictures. Anything else keeps the standard homepage exactly as before.
+  const isFashion = opts.homepageLayout === "fashion";
+  const sectionsToWrite = isFashion ? fashionHomepageSections(categoryDefs) : homepageSections;
+  const themeToWrite = isFashion
+    ? {
+        ...PRESET_PREMIUM_LUXURY,
+        productCard: { ...PRESET_PREMIUM_LUXURY.productCard, aspectRatio: "2:3" as const, showSecondaryImageOnHover: true },
+      }
+    : PRESET_PREMIUM_LUXURY;
 
   // ~3 demo brands so the `brands` homepage section has real content.
   const brandsCol = storeDocRef.collection("brands");
@@ -282,12 +294,12 @@ export async function installDefaultTheme(
     // conversion (a real Timestamp instance here would leak into Client Component
     // props the same way the onboarding progress bug did).
     Promise.all([
-      storeDocRef.collection("themeSettings").doc("active").set({ ...PRESET_PREMIUM_LUXURY, isPublished: true, updatedAt: themeSettingsUpdatedAt }),
-      storeDocRef.collection("themeSettings").doc("draft").set({ ...PRESET_PREMIUM_LUXURY, isPublished: false, updatedAt: themeSettingsUpdatedAt }),
+      storeDocRef.collection("themeSettings").doc("active").set({ ...themeToWrite, isPublished: true, updatedAt: themeSettingsUpdatedAt }),
+      storeDocRef.collection("themeSettings").doc("draft").set({ ...themeToWrite, isPublished: false, updatedAt: themeSettingsUpdatedAt }),
     ]).then(() => stage("THEME_SETTINGS_WRITTEN")),
 
     Promise.all(
-      homepageSections.map((section) =>
+      sectionsToWrite.map((section) =>
         storeDocRef.collection("homepageSections").doc().set({ ...section, isActive: true, createdAt: now, updatedAt: now })
       )
     ).then(() => stage("HOMEPAGE_SECTIONS_WRITTEN")),
