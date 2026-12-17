@@ -25,15 +25,22 @@ async function updateReviewAndRecomputeRating(
   const productRef = productsCol.doc(productId);
 
   await adminDb().runTransaction(async (tx) => {
+    // `reviews` is a root collection shared by all stores, and both ids come from the browser.
+    // Only act when the review belongs to the given product AND that product is in THIS store,
+    // so one store's admin can never approve/reject/delete another store's review.
+    const [reviewDoc, productDoc] = await Promise.all([tx.get(reviewRef), tx.get(productRef)]);
+    const reviewData = reviewDoc.data() as Review | undefined;
+    if (!reviewData || !productDoc.exists || reviewData.productId !== productId) {
+      throw new Error("Review not found.");
+    }
+
     const approvedSnap = await tx.get(
       reviewsCol.where("productId", "==", productId).where("status", "==", "approved")
     );
     let reviews = approvedSnap.docs.filter((d) => d.id !== reviewId).map((d) => d.data() as Review);
 
     if ("status" in patch && patch.status === "approved") {
-      const reviewDoc = await tx.get(reviewRef);
-      const reviewData = reviewDoc.data() as Review | undefined;
-      if (reviewData) reviews = [...reviews, reviewData];
+      reviews = [...reviews, reviewData];
     }
 
     const numberOfReviews = reviews.length;

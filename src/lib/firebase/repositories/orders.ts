@@ -208,6 +208,27 @@ export interface CreateGuestOrderResult {
 import { checkRateLimit } from "@/lib/firebase/rate-limit";
 import { getCurrentTenant } from "@/lib/tenant/current";
 
+const MAX_ORDER_LINES = 100;
+
+/** Merges cart lines for the same product + option (quantities added); rejects malformed ids. */
+export function mergeOrderLines(lines: CreateGuestOrderInput["items"]): CreateGuestOrderInput["items"] {
+  const merged = new Map<string, CreateGuestOrderInput["items"][number]>();
+  for (const line of lines) {
+    const productId = typeof line?.productId === "string" ? line.productId : "";
+    const variantId = typeof line?.variantId === "string" && line.variantId ? line.variantId : undefined;
+    if (!productId || productId.includes("/") || variantId?.includes("/")) {
+      throw new Error("One of the items in your cart is no longer available.");
+    }
+    if (!Number.isInteger(line.quantity) || line.quantity < 1) {
+      throw new Error("Item quantity must be a positive whole number.");
+    }
+    const key = `${productId}::${variantId ?? ""}`;
+    const prev = merged.get(key);
+    merged.set(key, prev ? { ...prev, quantity: prev.quantity + line.quantity } : { productId, variantId, quantity: line.quantity });
+  }
+  return Array.from(merged.values());
+}
+
 /**
  * Re-validates price/stock server-side from Firestore (never trusts the
  * client-submitted cart) and atomically decrements stock alongside creating
@@ -221,7 +242,11 @@ import { getCurrentTenant } from "@/lib/tenant/current";
  * associated with the created order document (userId).
  */
 export async function createGuestOrder(input: CreateGuestOrderInput): Promise<CreateGuestOrderResult> {
-  if (!input.items.length) throw new Error("Your cart is empty.");
+  if (!Array.isArray(input.items) || !input.items.length) throw new Error("Your cart is empty.");
+  // The same product/option sent as two lines would pass the stock check twice but only be
+  // deducted once (the second stock write overwrites the first) - merge lines first.
+  const items = mergeOrderLines(input.items);
+  if (items.length > MAX_ORDER_LINES) throw new Error(`An order can have at most ${MAX_ORDER_LINES} different items.`);
 
   const verifiedUserId = await getAuthenticatedUserId();
   const reqHeaders = headers();
@@ -248,7 +273,9 @@ export async function createGuestOrder(input: CreateGuestOrderInput): Promise<Cr
   const ordersCol = await tenantCollection(COLLECTION);
   const productsCol = await tenantCollection("products");
 
-  const idempotencyKey = input.idempotencyKey?.trim();
+  const rawKey = typeof input.idempotencyKey === "string" ? input.idempotencyKey.trim() : "";
+  // Used as a document id: only accept the random-token shape the checkout page sends.
+  const idempotencyKey = /^[A-Za-z0-9_-]{8,128}$/.test(rawKey) ? rawKey : undefined;
   const idempotencyCol = await tenantCollection("idempotencyKeys");
   const idempotencyRef = idempotencyKey ? idempotencyCol.doc(idempotencyKey) : null;
 
@@ -263,8 +290,8 @@ export async function createGuestOrder(input: CreateGuestOrderInput): Promise<Cr
       }
     }
 
-    const productRefs = input.items.map((i) => productsCol.doc(i.productId));
-    const variantRefs = input.items.map((item, idx) =>
+    const productRefs = items.map((i) => productsCol.doc(i.productId));
+    const variantRefs = items.map((item, idx) =>
       item.variantId ? productRefs[idx].collection("variants").doc(item.variantId) : null
     );
 
@@ -277,8 +304,8 @@ export async function createGuestOrder(input: CreateGuestOrderInput): Promise<Cr
     const stockUpdates: { ref: FirebaseFirestore.DocumentReference; newStock: number }[] = [];
     let subtotal = 0;
 
-    for (let idx = 0; idx < input.items.length; idx++) {
-      const reqItem = input.items[idx];
+    for (let idx = 0; idx < items.length; idx++) {
+      const reqItem = items[idx];
       if (!Number.isInteger(reqItem.quantity) || reqItem.quantity < 1) {
         throw new Error("Item quantity must be a positive whole number.");
       }

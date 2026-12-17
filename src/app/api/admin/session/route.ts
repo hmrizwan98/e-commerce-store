@@ -11,11 +11,13 @@ const MAX_AGE_SECONDS = 5 * 24 * 60 * 60; // 5 days
  * whose Origin doesn't match the host this request actually arrived on. Same-origin
  * requests (the only kind LoginForm ever makes) always carry a matching Origin header. */
 function isSameOrigin(req: NextRequest): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return true; // same-origin requests from some browsers/tools omit Origin
+  // Browsers send Origin on every POST from a page; fall back to Referer, and refuse a
+  // request that has neither (it can't be the login page) - stops forged cross-site logins.
+  const source = req.headers.get("origin") || req.headers.get("referer");
+  if (!source) return false;
   const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
   try {
-    return new URL(origin).host === host;
+    return new URL(source).host === host;
   } catch {
     return false;
   }

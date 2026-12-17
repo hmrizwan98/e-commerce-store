@@ -72,10 +72,13 @@ test("store admins cannot write or delete privateSettings from a browser (server
   }
 });
 
-test("existing behaviour unchanged: public settings readable, own admin writes them, others can't", async () => {
-  assert.equal(await allowed(setDoc(doc(adminA, `stores/${A}/siteSettings/shipping`), { flatRate: 100 })), true);
+test("public settings readable; browser writes are Super Admin only (saves go through the server)", async () => {
+  const superAdmin = client("super", { role: "superadmin" });
+  assert.equal(await allowed(setDoc(doc(superAdmin, `stores/${A}/siteSettings/shipping`), { flatRate: 100 })), true);
   assert.equal(await allowed(getDoc(doc(anon, `stores/${A}/siteSettings/shipping`))), true, "storefront still reads settings");
+  assert.equal(await denied(setDoc(doc(adminA, `stores/${A}/siteSettings/shipping`), { flatRate: 1 })), true, "own admin via browser");
   assert.equal(await denied(setDoc(doc(adminB, `stores/${A}/siteSettings/shipping`), { flatRate: 1 })), true);
-  assert.equal(await denied(setDoc(doc(adminA, `stores/${A}/siteSettings/commission`), { rate: 0 })), true, "commission still server-only");
-  assert.equal(await allowed(setDoc(doc(adminA, `stores/${A}/products/p1`), { name: "Shirt", price: 10 })), true);
+  assert.equal(await denied(setDoc(doc(adminA, `stores/${A}/siteSettings/commission`), { rate: 0 })), true, "commission server-only");
+  assert.equal(await denied(setDoc(doc(adminA, `stores/${A}/products/p1`), { name: "Shirt", price: 10 })), true);
+  assert.equal(await allowed(getDoc(doc(anon, `stores/${A}/products/p1`))), true, "products still public");
 });

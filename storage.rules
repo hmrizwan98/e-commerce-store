@@ -7,40 +7,48 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    function isAdmin() {
-      return isSignedIn() && request.auth.token.role == 'admin';
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.role == 'superadmin';
+    }
+
+    // Images are uploaded to Cloudinary through the server (/api/admin/upload, per-store
+    // folder). Nothing writes to Firebase Storage, and these paths are not store-scoped, so
+    // a store admin's token must not be able to overwrite or delete files here (it could
+    // reach every store's files). Reads stay public for any legacy file URLs.
+    function canWrite() {
+      return isSuperAdmin();
     }
 
     match /products/{allPaths=**} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if canWrite();
     }
 
     match /categories/{allPaths=**} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if canWrite();
     }
 
     match /brands/{allPaths=**} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if canWrite();
     }
 
     match /banners/{allPaths=**} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if canWrite();
     }
 
     match /site/{allPaths=**} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if canWrite();
     }
 
     // Reserved for later phases (payment proofs, user avatars) - locked to
     // owner/admin only once those flows are implemented.
     match /{allPaths=**} {
       allow read: if false;
-      allow write: if isAdmin();
+      allow write: if canWrite();
     }
   }
 }

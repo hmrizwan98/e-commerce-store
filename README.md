@@ -3826,3 +3826,47 @@ Reads measured on the emulator per page load (before → after):
 | Admin tab open 3 min | 54 | 24 |
 
 Tests: `scripts/test-storefront-cache.ts` (7/7) and `scripts/test-notifications-checkout.ts` (18/18).
+
+### Security audit (Dec 2026): tenant isolation fixes
+Fixed and proven on the emulator (each test fails on the old code and passes on the new code):
+
+- **Review moderation across stores (High).** `reviews` is one root collection shared by all
+  stores. Approve, reject and delete took a review id from the browser without checking its store,
+  so a Store A admin could change or delete Store B's reviews. `reviews/actions.ts` now requires
+  the review to belong to the given product, and that product to be in the admin's own store.
+- **Firestore rules (High).** Any store admin's browser token could write every root `reviews`
+  doc and read/write root `users` (legacy, unused). Both are now Super Admin only.
+  **These rules must be deployed to take effect** (`firebase deploy --only firestore:rules,storage`).
+- **Storage rules (Medium).** Any store admin could write or delete any Firebase Storage file in
+  any store. Images go to Cloudinary through the server, so Storage writes are now Super Admin only.
+  Reads are unchanged.
+- **Checkout oversell (Medium).** The same product sent as two cart lines passed the stock check
+  twice but was deducted once. Lines are now merged (`mergeOrderLines`). The same change caps an
+  order at 100 lines, rejects ids containing `/`, and only accepts a well-formed idempotency key.
+
+Also fixed in the same pass:
+- **Browser writes locked (High, rules).** No browser code writes Firestore; every save goes
+  through the server. Yet a store admin's token could write their own store's orders,
+  `transactions`, `financeReports`, payment settings, backup approvals and COD verifications
+  straight from the SDK (e.g. to change commission figures). All browser writes are now
+  Super Admin only. Reads are unchanged.
+- **Delivery confirmation link (Medium).** WhatsApp and email scanners open links to build
+  previews, and that was enough to confirm or dispute a delivery. Opening the link now only shows a
+  page; the customer's button (POST) records the answer. The store now comes from the link's
+  host. Orders have no `storeId` field, so the old `store=` value was empty and every link
+  said "Invalid Link".
+- **Admin login origin (Low).** `/api/admin/session` refused nothing when the Origin header was
+  missing. It now falls back to Referer and refuses requests with neither.
+
+Checked and found safe:
+- `requireAdmin` ties the session's store to the host; middleware strips forged tenant headers.
+- Every admin action uses `tenantCollection`. Blog posts check `storeId`.
+- Uploads and image deletes stay inside the store's Cloudinary folder.
+- Checkout prices come from the database.
+- Custom domains can't be claimed if another store has them and need ownership proof.
+- Clone copies no products.
+- Admin cache keys include the store id.
+
+Test: `FIRESTORE_EMULATOR_HOST=127.0.0.1:8086 GCLOUD_PROJECT=demo-p0 FIREBASE_PROJECT_ID=demo-p0 npx tsx --require ./scripts/stub-server-only.cjs --test scripts/test-tenant-isolation-emulator.ts` (7/7).
+The emulator must load `firestore.rules` (`"firestore": { "rules": "firestore.rules" }` in its
+firebase.json). Without it, `test-private-settings-rules-emulator.ts` fails 0/3; with it, 3/3.

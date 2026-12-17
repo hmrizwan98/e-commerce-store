@@ -26,6 +26,12 @@ service cloud.firestore {
     // rule) - so this is admin-only, not public, to avoid exposing the
     // store's email/phone/notes/storageLimit/firebaseProject fields to an
     // anonymous client reading/listing the stores collection directly.
+    // WRITES: every write in this app goes through the server (Admin SDK, which ignores these
+    // rules) after requireAdmin()/requireSuperAdmin() and tenantCollection(). No browser code
+    // writes Firestore, so a browser token - even a store admin's - may not write anywhere:
+    // otherwise a store admin could forge their own orders, transactions/finance records,
+    // commission settings, backup approvals or COD verifications directly with the SDK.
+    // Reads below are unchanged.
     match /stores/{storeId} {
       allow read: if isAdminOf(storeId) || isSuperAdmin();
       allow write: if isSuperAdmin();
@@ -35,43 +41,43 @@ service cloud.firestore {
       // now instead of flat top-level collections.
       match /products/{productId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
 
         match /variants/{variantId} {
           allow read: if true;
-          allow write: if isAdminOf(storeId) || isSuperAdmin();
+          allow write: if isSuperAdmin();
         }
       }
 
       match /categories/{categoryId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       match /brands/{brandId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       match /collections/{collectionId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Procurement metadata - never customer-facing, unlike brands/collections above.
       match /suppliers/{supplierId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       match /themes/{themeId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       match /homepageSections/{sectionId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // General/shipping/payment/email/whatsapp/analytics settings - all
@@ -81,7 +87,7 @@ service cloud.firestore {
         allow read: if true;
         // "commission" is the legacy commission setting - store admins may no longer write it
         // (rates are set by Super Admin on the store doc; see src/lib/finance/commission-service.ts).
-        allow write: if (isAdminOf(storeId) && settingId != "commission") || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Orders/customers: admin-only for now - there's no customer-facing
@@ -92,16 +98,16 @@ service cloud.firestore {
       // security).
       match /orders/{orderId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       match /customers/{customerId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
 
         match /addresses/{addressId} {
           allow read: if isAdminOf(storeId) || isSuperAdmin();
-          allow write: if isAdminOf(storeId) || isSuperAdmin();
+          allow write: if isSuperAdmin();
         }
       }
 
@@ -109,105 +115,105 @@ service cloud.firestore {
       // admin-only, never customer-facing.
       match /customerActivityLogs/{logId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Customer CSV/Excel export queue (architecture only, src/lib/firebase/services/customer-export-service.ts) -
       // admin-only.
       match /customerExportOperations/{operationId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // GDPR Foundation request log (src/lib/firebase/services/gdpr-service.ts) -
       // admin-only.
       match /gdprRequests/{requestId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       match /menus/{menuId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       match /banners/{bannerId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       match /pages/{pageId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
 
         match /sections/{sectionId} {
           allow read: if true;
-          allow write: if isAdminOf(storeId) || isSuperAdmin();
+          allow write: if isSuperAdmin();
         }
       }
 
       match /testimonials/{testimonialId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       match /faqs/{faqId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       match /announcementBars/{announcementBarId} {
         allow read: if true;
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Per-store product audit trail (src/lib/firebase/repositories/product-activity-logs.ts) -
       // admin-only, never customer-facing.
       match /productActivityLogs/{logId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Bulk import/export queue (architecture only, src/lib/firebase/services/product-bulk-service.ts) -
       // admin-only, never customer-facing.
       match /productBulkOperations/{operationId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Per-store order audit trail (src/lib/firebase/repositories/order-activity-logs.ts) -
       // admin-only, never customer-facing.
       match /orderActivityLogs/{logId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Invoice/packing-slip/shipping-label queue (architecture only,
       // src/lib/firebase/services/order-document-service.ts) - admin-only.
       match /orderDocuments/{documentId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Order export queue (architecture only, src/lib/firebase/services/order-bulk-service.ts) -
       // admin-only.
       match /orderBulkOperations/{operationId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Per-store financial ledger (src/lib/firebase/repositories/transactions.ts) -
       // admin-only, never customer-facing.
       match /transactions/{transactionId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Finance report queue (architecture only, src/lib/firebase/services/finance-report-service.ts) -
       // admin-only.
       match /financeReports/{reportId} {
         allow read: if isAdminOf(storeId) || isSuperAdmin();
-        allow write: if isAdminOf(storeId) || isSuperAdmin();
+        allow write: if isSuperAdmin();
       }
 
       // Platform decisions sent to this store (src/lib/firebase/repositories/store-notifications.ts).
@@ -221,30 +227,9 @@ service cloud.firestore {
       // Paths under a store that only the server / Super Admin may write. Rules are OR'ed,
       // so the catch-all below must exclude them explicitly - otherwise its admin write
       // grant would override the stricter rule (e.g. siteSettings/commission above).
-      function isServerOnlyTenantPath(path) {
-        return path[0] == 'notifications'
-          || (path[0] == 'siteSettings' && path[1] == 'commission')
-          // Encrypted third-party credentials (courier keys, Meta CAPI token): written only by
-          // server actions; never readable from a browser (the catch-all below denies reads).
-          || path[0] == 'privateSettings'
-          // Supplier (HHC) links: wholesale prices + variation ids per imported product.
-          || path[0] == 'supplierLinks'
-          // Product cost prices (private business data; product docs themselves are public).
-          || path[0] == 'productPrivate'
-          // Orders sent to HHC (HHC order number, the store's HHC cost/profit, RCP decisions).
-          || path[0] == 'hhcOrders'
-          // Import from URL: server-saved page previews, import claims and source links.
-          || path[0] == 'urlImports';
-      }
-
-      // Everything else under a store is schema reserved for a later phase
-      // (reviews/blog/analytics still live in flat top-level collections for
-      // now - see match /{document=**} below) - locked to admin-only by
-      // default so no future subcollection is ever accidentally publicly
-      // writable.
       match /{document=**} {
         allow read: if false;
-        allow write: if isSuperAdmin() || (isAdminOf(storeId) && !isServerOnlyTenantPath(document));
+        allow write: if isSuperAdmin();
       }
     }
 
@@ -253,13 +238,13 @@ service cloud.firestore {
     // README's Store Isolation section) and the legacy users collection
     // remain flat. Everything else now lives under stores/{storeId}/... above.
 
-    function isAdmin() {
-      return isSignedIn() && request.auth.token.role == 'admin';
-    }
-
+    // Root collection shared by ALL stores (no storeId field). Moderation runs only through
+    // the server (reviews/actions.ts checks the review's product is in the admin's store), so
+    // no browser token - not even a store admin's - may write here: any store admin could
+    // otherwise edit or delete every other store's reviews.
     match /reviews/{reviewId} {
       allow read: if resource.data.status == 'approved';
-      allow write: if isAdmin() || isSuperAdmin();
+      allow write: if isSuperAdmin();
     }
 
     // Abuse-guard counters for the app-layer rate limiter (src/lib/firebase/rate-limit.ts) -
@@ -305,13 +290,13 @@ service cloud.firestore {
     // Legacy pre-migration collections (kept locked down, not publicly
     // reachable - the app no longer reads/writes these paths, retained only
     // so nothing 404s if a stale reference somehow still points here).
+    // Legacy root collection (no code uses it). It is not store-scoped, so a store admin must
+    // not read or write it - that would expose every store's people to any store admin.
     match /users/{userId} {
-      allow read: if isAdmin() || isSuperAdmin();
-      allow write: if isAdmin() || isSuperAdmin();
+      allow read, write: if isSuperAdmin();
 
       match /addresses/{addressId} {
-        allow read: if isAdmin() || isSuperAdmin();
-        allow write: if isAdmin() || isSuperAdmin();
+        allow read, write: if isSuperAdmin();
       }
     }
 
