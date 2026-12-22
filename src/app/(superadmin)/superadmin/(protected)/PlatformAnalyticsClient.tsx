@@ -206,12 +206,12 @@ export default function PlatformAnalyticsClient({ initial }: { initial: Platform
                   ["Outstanding commission", m(t.outstandingCommission), "Estimated: unpaid open/delivered orders × current rate"],
                 ].map(([label, value, help]) => (
                   <div key={label} className="p-4 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80" title={help}>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                    <p className="text-xs font-semibold leading-tight text-neutral-500 dark:text-neutral-400">
                       {label}
                       {data.totals.length > 1 ? ` · ${t.currencyKey}` : ""}
                     </p>
-                    <p className="mt-1 text-lg font-extrabold text-neutral-900 dark:text-white font-mono">{value}</p>
-                    <p className="text-[10px] text-neutral-400 mt-0.5">{help}</p>
+                    <p className="mt-1.5 text-xl font-extrabold tracking-tight text-neutral-900 dark:text-white tabular-nums">{value}</p>
+                    <p className="mt-1 text-[11px] leading-snug text-neutral-400 line-clamp-2">{help}</p>
                   </div>
                 ))}
               </div>

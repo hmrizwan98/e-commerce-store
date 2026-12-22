@@ -108,7 +108,7 @@ const StoreRowActions: React.FC<{ id: string; status: StoreStatus }> = ({ id, st
   }
 
   return (
-    <div className="flex items-center justify-end gap-2">
+    <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
       <button
         type="button"
         disabled={isPending}
@@ -136,19 +136,20 @@ const StoreRowActions: React.FC<{ id: string; status: StoreStatus }> = ({ id, st
         type="button"
         disabled={isPending}
         onClick={() => setResetConfirmOpen(true)}
-        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 transition-colors"
-        title="Reset Admin Password"
+        className="p-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 transition-colors"
+        title="Reset admin password"
+        aria-label="Reset admin password"
       >
-        <KeyIcon className="w-3.5 h-3.5 text-neutral-400" />
-        <span className="hidden xl:inline">Reset Pass</span>
+        <KeyIcon className="w-4 h-4" />
       </button>
 
       <button
         type="button"
         disabled={isPending}
         onClick={() => setArchiveConfirmOpen(true)}
-        className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 hover:bg-red-500/10 disabled:opacity-50 transition-colors"
-        title="Archive Store"
+        className="p-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-500 hover:text-red-600 hover:border-red-300 hover:bg-red-500/10 disabled:opacity-50 transition-colors"
+        title="Archive store"
+        aria-label="Archive store"
       >
         <ArchiveBoxIcon className="w-4 h-4" />
       </button>

@@ -3921,3 +3921,16 @@ The "Fashion / Editorial" layout (Super Admin → Create Store) now starts as a 
 - **Search** on the board filters the loaded cards by order number, name, phone or city. **Refresh** reloads the board.
 - Files: `src/app/(admin)/admin/(protected)/orders/OrdersKanbanClient.tsx`, `orders/page.tsx`, and `getOrdersBoard` in `src/lib/firebase/repositories/orders.ts`. It uses the existing `orders (orderStatus, createdAt)` index.
 - No new environment variables.
+
+### Super Admin UI tidy-up (Dec 2026)
+Layout and typography only; no behaviour changes.
+- **Store Directory** (`/superadmin/stores`):
+  - Each store shows its initials, name, slug, and Storefront ↗ / Admin ↗ links on their own line, in one column.
+  - Status and return-rate pills have a coloured dot; the return-rate pill shows the order count ("12% of 40"). Stores with no orders show "No orders".
+  - Created and last-updated dates share one column (e.g. "17 Dec 2026").
+  - The theme column only shows on very wide screens (2xl).
+  - Row actions are compact: Suspend/Activate, plus key (reset password) and archive icon buttons with tooltips.
+  - The whole table fits a ~1250px-wide browser without sideways scrolling.
+- **Dashboard:** stat cards use the normal font instead of monospace; revenue card labels and help text are tidier.
+- **Store page:** the "Clear storefront cache" button stays on one line.
+- No new environment variables.

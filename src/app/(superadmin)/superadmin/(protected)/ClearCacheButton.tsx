@@ -37,7 +37,7 @@ export default function ClearCacheButton({ storeId, storeName }: { storeId?: str
         type="button"
         onClick={() => setOpen(true)}
         disabled={isPending}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-bold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-60 transition-colors"
+        className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 px-4 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-bold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-60 transition-colors"
       >
         <ArrowPathIcon className={`w-4 h-4 ${isPending ? "animate-spin" : ""}`} />
         {allStores ? "Clear cache for all stores" : "Clear storefront cache"}

@@ -70,7 +70,7 @@ export default async function SuperAdminDashboardPage() {
         {/* Total Stores Card */}
         <div className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider font-mono text-neutral-500">Total Stores</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Total Stores</span>
             <div className="w-9 h-9 rounded-xl bg-primary-500/10 text-primary-6000 dark:text-primary-400 flex items-center justify-center">
               <BuildingStorefrontIcon className="w-5 h-5" />
             </div>
@@ -79,14 +79,14 @@ export default async function SuperAdminDashboardPage() {
             <span className="text-3xl font-extrabold text-neutral-900 dark:text-white tracking-tight">
               {totalLiveStores}
             </span>
-            <span className="text-xs font-mono text-neutral-400">stores provisioned</span>
+            <span className="text-sm text-neutral-400">stores provisioned</span>
           </div>
         </div>
 
         {/* Active Stores Card */}
         <div className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider font-mono text-emerald-600 dark:text-emerald-400">
+            <span className="text-xs font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
               Active Tenants
             </span>
             <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -97,14 +97,14 @@ export default async function SuperAdminDashboardPage() {
             <span className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">
               {activeCount}
             </span>
-            <span className="text-xs font-mono text-emerald-600/80 dark:text-emerald-400/80">({activePct}% operational)</span>
+            <span className="text-sm text-emerald-600/80 dark:text-emerald-400/80">({activePct}% operational)</span>
           </div>
         </div>
 
         {/* Disabled/Suspended Stores Card */}
         <div className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800/80 shadow-sm hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider font-mono text-red-600 dark:text-red-400">
+            <span className="text-xs font-semibold uppercase tracking-wide text-red-600 dark:text-red-400">
               Suspended Stores
             </span>
             <div className="w-9 h-9 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center">
@@ -115,7 +115,7 @@ export default async function SuperAdminDashboardPage() {
             <span className="text-3xl font-extrabold text-red-600 dark:text-red-400 tracking-tight">
               {disabledCount}
             </span>
-            <span className="text-xs font-mono text-neutral-400">requires review</span>
+            <span className="text-sm text-neutral-400">requires review</span>
           </div>
         </div>
       </div>
