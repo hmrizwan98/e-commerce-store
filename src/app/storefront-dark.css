@@ -111,7 +111,7 @@ html.dark .border-indigo-300:not([class*="dark:border-"]):not(.keep-light *){bor
 html.dark .text-indigo-400:not([class*="dark:text-"]):not(.keep-light *),html.dark .dark\:text-indigo-400{color:rgb(var(--c-primary-200));}
 html.dark .border-indigo-400:not([class*="dark:border-"]):not(.keep-light *){border-color:rgb(var(--c-primary-700) / 0.7);}
 html.dark .hover\:bg-indigo-400:hover{background-color:rgb(var(--c-primary-700));}
-html.dark .focus\:ring-indigo-400:focus{--tw-ring-color:rgb(var(--c-primary-500) / 0.5);}
+html.dark .ring-indigo-400,html.dark .focus\:ring-indigo-400:focus{--tw-ring-color:rgb(var(--c-primary-500) / 0.5);}
 html.dark .bg-indigo-500:not([class*="dark:bg-"]):not(.keep-light *){background-color:rgb(var(--c-primary-600));}
 html.dark .bg-indigo-500\/10:not([class*="dark:bg-"]):not(.keep-light *),html.dark .dark\:bg-indigo-500\/10{background-color:rgb(var(--c-primary-600) / 0.1);}
 html.dark .bg-indigo-500\/20:not([class*="dark:bg-"]):not(.keep-light *),html.dark .dark\:bg-indigo-500\/20{background-color:rgb(var(--c-primary-600) / 0.2);}
@@ -155,6 +155,7 @@ html.dark .via-indigo-950{--tw-gradient-stops:var(--tw-gradient-from),rgb(var(--
 html.dark .to-indigo-950{--tw-gradient-to:rgb(var(--c-primary-900) / 1) var(--tw-gradient-to-position);}
 html.dark .via-indigo-950\/80{--tw-gradient-stops:var(--tw-gradient-from),rgb(var(--c-primary-900) / 0.8) var(--tw-gradient-via-position),var(--tw-gradient-to);}
 html.dark .bg-violet-50:not([class*="dark:bg-"]):not(.keep-light *){background-color:rgb(var(--c-primary-900) / 0.35);}
+html.dark .bg-violet-500:not([class*="dark:bg-"]):not(.keep-light *){background-color:rgb(var(--c-primary-600));}
 html.dark .bg-purple-50:not([class*="dark:bg-"]):not(.keep-light *){background-color:rgb(var(--c-primary-900) / 0.35);}
 html.dark .bg-purple-50\/50:not([class*="dark:bg-"]):not(.keep-light *){background-color:rgb(var(--c-primary-900) / 0.5);}
 html.dark .bg-purple-50\/70:not([class*="dark:bg-"]):not(.keep-light *){background-color:rgb(var(--c-primary-900) / 0.7);}

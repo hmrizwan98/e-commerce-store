@@ -3870,3 +3870,54 @@ Checked and found safe:
 Test: `FIRESTORE_EMULATOR_HOST=127.0.0.1:8086 GCLOUD_PROJECT=demo-p0 FIREBASE_PROJECT_ID=demo-p0 npx tsx --require ./scripts/stub-server-only.cjs --test scripts/test-tenant-isolation-emulator.ts` (7/7).
 The emulator must load `firestore.rules` (`"firestore": { "rules": "firestore.rules" }` in its
 firebase.json). Without it, `test-private-settings-rules-emulator.ts` fails 0/3; with it, 3/3.
+
+### Fashion theme polish: full-width lookbook look + model photos (Dec 2026)
+The "Fashion / Editorial" layout (Super Admin → Create Store) now starts as a clothing store:
+- **Demo content:**
+  - 4 categories: Lawn Collection, Embroidered, Formals, Printed Essentials.
+  - 10 women's suits, most with 2 photos so the second one shows on hover. Prices are in PKR and
+    roughly converted when the store sells in another currency.
+  - 3 hero slides.
+  - All pictures are free Pexels photos of models in Pakistani clothes (Pexels License: free
+    for commercial use, no attribution). The standard layout is unchanged.
+- **Theme:**
+  - **Lookbook** product card: full model photo with no frame, serif name with the price on the
+    right, a small round bag button (opens a size row when the product has sizes), and only a
+    "% off" tag.
+  - Playfair Display headings.
+  - Full-width photo hero.
+  - Shop and category pages full width, 4 per row, filters on top.
+  - Header and footer unchanged.
+- **Section options** (also available to every store in the Customizer):
+  - Product Grid: **Swipe row** layout with arrow buttons; 5 columns.
+  - Image Tiles and Product Grid: **Stretch edge to edge** and **Title style → Left, small
+    capitals**.
+  - Image Tiles: **Small tag on the picture** (white pill label); the swipe row has arrows.
+  - Product Cards: **Lookbook (fashion)**.
+  - Shop page: **Stretch edge to edge** (`collection.fullWidth`).
+- **Files:**
+  - `src/components/theme/variants/product-cards/LookbookCard.tsx`
+  - `src/components/editorial/EditorialCarousel.tsx`
+  - `src/components/editorial/EditorialHeading.tsx`
+  - `src/lib/themes/fashion-homepage.ts`
+- **Tests:**
+  - `test-editorial-sections.ts`: 8/8.
+  - Store Assistant: 213/213.
+  - Emulator check, desktop and phone: no page errors and no horizontal scroll on the
+    homepage, collection or category pages, for both the Fashion and the Standard store.
+- Existing stores are not changed. A merchant can switch any of these in Appearance →
+  Customize.
+
+### Orders Kanban board (Dec 2026)
+**Sales → Orders** now has a **List | Kanban** switch at the top right (`/admin/orders?view=kanban`).
+- **Columns:** one per status: Pending, Confirmed, Processing, Packed, Shipped, Delivered, Cancelled. Each shows its order count.
+- **Cards:** order number, payment badge (Unpaid / Proof sent / Paid), method (COD / Bank / JazzCash), customer, items, total, time, city and phone.
+- **Moving an order:** press the card's button (Confirm ›, Processing ›, Packed ›, Shipped ›, Delivered ›), or drag the card onto the next column on a computer.
+  - It runs the same `updateOrderStatus` action as the order page, so the same rules and side effects apply: one step at a time, COD verification, WhatsApp updates, courier booking on Shipped, COD marked paid on Delivered.
+  - Columns an order can't go to fade out while dragging; dropping there changes nothing.
+  - **Cancel** asks for a reason.
+  - If the server refuses (for example an unverified COD order), the card goes back and an error with an "Open order" link appears.
+- **Reads:** the board loads the newest 20 orders per column (10 for Delivered and Cancelled) plus a count per column. It goes through the admin cache (`ordersBoard`), which clears on every order write. "+ N more in list view" opens the filtered list.
+- **Search** on the board filters the loaded cards by order number, name, phone or city. **Refresh** reloads the board.
+- Files: `src/app/(admin)/admin/(protected)/orders/OrdersKanbanClient.tsx`, `orders/page.tsx`, and `getOrdersBoard` in `src/lib/firebase/repositories/orders.ts`. It uses the existing `orders (orderStatus, createdAt)` index.
+- No new environment variables.

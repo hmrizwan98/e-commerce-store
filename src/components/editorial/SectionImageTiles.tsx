@@ -1,7 +1,9 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FULL_BLEED_CLASS, aspectClass, safeHref, type EditorialAspect } from "./editorial-utils";
+import EditorialCarousel from "./EditorialCarousel";
+import EditorialHeading from "./EditorialHeading";
+import { FULL_BLEED_CLASS, aspectClass, safeHref, type EditorialAspect, type HeadingAlign } from "./editorial-utils";
 import type { ImageTilesLayout } from "@/types/homepage-section";
 
 export interface EditorialTile {
@@ -20,9 +22,21 @@ export interface SectionImageTilesProps {
   layout: ImageTilesLayout;
   columns?: number;
   aspect?: EditorialAspect;
-  labelStyle?: "below" | "overlay";
+  labelStyle?: TileLabelStyle;
   fullWidth?: boolean;
+  headingAlign?: HeadingAlign;
 }
+
+/** below = title under the picture; overlay = on a dark fade; pill = small white tag on the picture. */
+export type TileLabelStyle = "below" | "overlay" | "pill";
+
+/** Carousel tile widths: slightly under 1/N so the next tile peeks in. */
+const SLIDE_W: Record<number, string> = {
+  2: "w-[80%] sm:w-[48%] lg:w-[calc((100%-12px)/2.1)]",
+  3: "w-[80%] sm:w-[46%] lg:w-[calc((100%-24px)/3.1)]",
+  4: "w-[72%] sm:w-[42%] lg:w-[calc((100%-36px)/4.2)]",
+  5: "w-[64%] sm:w-[36%] lg:w-[calc((100%-48px)/5.2)]",
+};
 
 const GRID_COLS: Record<number, string> = {
   1: "grid-cols-1",
@@ -40,7 +54,7 @@ function Tile({
   sizes,
 }: {
   tile: EditorialTile;
-  labelStyle: "below" | "overlay";
+  labelStyle: TileLabelStyle;
   frameClass: string;
   sizes: string;
 }) {
@@ -69,6 +83,11 @@ function Tile({
               )}
             </div>
           </>
+        )}
+        {labelStyle === "pill" && tile.title && (
+          <span className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[1] max-w-[85%] truncate rounded-full bg-white/90 backdrop-blur-sm px-4 py-1.5 text-xs sm:text-sm text-slate-900 shadow-sm">
+            {tile.title}
+          </span>
         )}
       </div>
       {labelStyle === "below" && hasLabel && (
@@ -111,6 +130,7 @@ export default function SectionImageTiles({
   aspect = "portrait",
   labelStyle = "below",
   fullWidth = false,
+  headingAlign = "center",
 }: SectionImageTilesProps) {
   if (!tiles.length) return null;
   const frame = aspectClass(aspect);
@@ -132,19 +152,20 @@ export default function SectionImageTiles({
       </div>
     );
   } else if (layout === "carousel") {
+    const perView = SLIDE_W[columns ?? 3] ? (columns ?? 3) : 3;
     body = (
-      <div className="flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
+      <EditorialCarousel label={heading || "Collections"} className={`gap-2 sm:gap-3 ${fullWidth ? "" : "-mx-4 px-4 sm:mx-0 sm:px-0"}`}>
         {tiles.map((t) => (
-          <div key={t.id} className="snap-start shrink-0 w-[72%] sm:w-[42%] lg:w-[calc(25%-12px)]">
-            <Tile tile={t} labelStyle={labelStyle} frameClass={frame} sizes="(max-width: 640px) 72vw, (max-width: 1024px) 42vw, 25vw" />
+          <div key={t.id} className={`snap-start shrink-0 ${SLIDE_W[perView]}`}>
+            <Tile tile={t} labelStyle={labelStyle} frameClass={frame} sizes={`(max-width: 640px) 80vw, (max-width: 1024px) 46vw, ${Math.round(100 / perView)}vw`} />
           </div>
         ))}
-      </div>
+      </EditorialCarousel>
     );
   } else {
     const cols = Math.min(6, Math.max(1, columns ?? Math.min(tiles.length, 4)));
     body = (
-      <div className={`grid gap-3 sm:gap-4 ${GRID_COLS[cols]}`}>
+      <div className={`grid ${fullWidth ? "gap-2 sm:gap-3" : "gap-3 sm:gap-4"} ${GRID_COLS[cols]}`}>
         {tiles.map((t) => (
           <Tile key={t.id} tile={t} labelStyle={labelStyle} frameClass={frame} sizes={`(max-width: 768px) 50vw, ${Math.round(100 / cols)}vw`} />
         ))}
@@ -153,13 +174,8 @@ export default function SectionImageTiles({
   }
 
   return (
-    <section className={`nc-SectionImageTiles ${fullWidth ? `${FULL_BLEED_CLASS} px-3 sm:px-4` : ""}`}>
-      {(heading || subHeading) && (
-        <div className="mb-8 lg:mb-10 text-center">
-          {heading && <h2 className="text-2xl sm:text-3xl lg:text-4xl text-[var(--heading,#111827)]">{heading}</h2>}
-          {subHeading && <p className="mt-2 text-sm sm:text-base text-[var(--muted,#64748b)]">{subHeading}</p>}
-        </div>
-      )}
+    <section className={`nc-SectionImageTiles ${fullWidth ? FULL_BLEED_CLASS : ""}`}>
+      <EditorialHeading heading={heading} subHeading={subHeading} align={headingAlign} inset={fullWidth} />
       {body}
     </section>
   );

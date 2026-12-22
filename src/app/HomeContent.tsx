@@ -22,7 +22,7 @@ import SectionImageBanner from '@/components/editorial/SectionImageBanner';
 import SectionImageTiles from '@/components/editorial/SectionImageTiles';
 import SectionProductGrid from '@/components/editorial/SectionProductGrid';
 import { pickLayout } from '@/components/editorial/editorial-utils';
-import { IMAGE_BANNER_LAYOUTS, IMAGE_TILES_LAYOUTS } from '@/types/homepage-section';
+import { IMAGE_BANNER_LAYOUTS, IMAGE_TILES_LAYOUTS, PRODUCT_GRID_LAYOUTS } from '@/types/homepage-section';
 
 import {
   getFeaturedProducts,
@@ -461,6 +461,7 @@ async function renderSectionInner(
           aspect={section.config.aspect}
           labelStyle={section.config.labelStyle}
           fullWidth={section.config.fullWidth === true}
+          headingAlign={section.config.headingAlign === 'left' ? 'left' : 'center'}
         />
       );
     }
@@ -481,6 +482,9 @@ async function renderSectionInner(
           productCardSettings={productCardSettings}
           viewAllText={viewAllText}
           viewAllHref={viewAllHref}
+          layout={pickLayout(section.config.layout, PRODUCT_GRID_LAYOUTS)}
+          fullWidth={section.config.fullWidth === true}
+          headingAlign={section.config.headingAlign === 'left' ? 'left' : 'center'}
         />
       );
     }

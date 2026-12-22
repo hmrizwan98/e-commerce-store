@@ -606,3 +606,72 @@ async function getRevenueTrendUncached(days = 14): Promise<RevenueTrendPoint[]> 
 export const getOrderStats = adminCached("getOrderStats", getOrderStatsUncached);
 export const getTopSellingProducts = adminCached("getTopSellingProducts", getTopSellingProductsUncached);
 export const getRevenueTrend = adminCached("getRevenueTrend", getRevenueTrendUncached);
+
+/* ── Orders board (Kanban) ─────────────────────────────────────────────────────────── */
+
+/** Columns of the Orders board, left to right (the normal fulfilment path + cancelled). */
+export const ORDER_BOARD_STATUSES = ["pending", "confirmed", "processing", "packed", "shipped", "delivered", "cancelled"] as const satisfies readonly OrderStatus[];
+
+/** Finished columns only show their most recent orders; open work shows more. */
+const BOARD_LIMIT: Partial<Record<OrderStatus, number>> = { delivered: 10, cancelled: 10 };
+const BOARD_DEFAULT_LIMIT = 20;
+
+export interface OrderBoardCard {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  phone?: string;
+  city?: string;
+  total: number;
+  itemCount: number;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  orderStatus: OrderStatus;
+  createdAt?: number;
+}
+
+export interface OrderBoardColumn {
+  status: OrderStatus;
+  /** All orders in this status (the column shows only the latest `cards`). */
+  total: number;
+  cards: OrderBoardCard[];
+}
+
+function toBoardCard(o: Order): OrderBoardCard {
+  return {
+    id: o.id,
+    orderNumber: o.orderNumber,
+    customerName: o.guestName || o.shippingAddress?.fullName || "Customer",
+    phone: o.shippingAddress?.phone || undefined,
+    city: o.shippingAddress?.city || undefined,
+    total: Number(o.total) || 0,
+    itemCount: (o.items ?? []).reduce((n, i) => n + (Number(i.quantity) || 0), 0),
+    paymentMethod: o.paymentMethod,
+    paymentStatus: o.paymentStatus,
+    orderStatus: o.orderStatus,
+    createdAt: typeof o.createdAt === "number" ? o.createdAt : undefined,
+  };
+}
+
+/**
+ * The Orders board: the latest orders of each status (orderStatus + createdAt index) plus a
+ * count per status (1 read per 1000 orders). Cached for the Store Admin like the other admin
+ * reads and cleared by any order write, so moving a card or a new checkout shows fresh data.
+ */
+export const getOrdersBoard = adminCached("ordersBoard", async (): Promise<OrderBoardColumn[]> => {
+  const col = await tenantCollection(COLLECTION);
+  return Promise.all(
+    ORDER_BOARD_STATUSES.map(async (status) => {
+      const limit = BOARD_LIMIT[status] ?? BOARD_DEFAULT_LIMIT;
+      const [snap, count] = await Promise.all([
+        col.where("orderStatus", "==", status).orderBy("createdAt", "desc").limit(limit).get(),
+        col.where("orderStatus", "==", status).count().get(),
+      ]);
+      const cards = snap.docs
+        .map((d) => docData<Order>(d))
+        .filter((o): o is Order => o !== null)
+        .map(toBoardCard);
+      return { status, total: count.data().count, cards };
+    })
+  );
+});

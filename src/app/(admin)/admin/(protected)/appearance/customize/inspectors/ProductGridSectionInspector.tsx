@@ -122,6 +122,7 @@ export default function ProductGridSectionInspector({
               className={inputClass}
             >
               <option value="default">✨ Use Global Settings Default ({draft.productCard?.variant ?? "minimal"})</option>
+              <option value="lookbook">👗 Lookbook (Full Model Photo, Serif Name - Fashion)</option>
               <option value="deal-card">🏷️ Deal Card (SS3 Style - Top Original Price, Red Badge)</option>
               <option value="trend-glass">✨ Trend Glass (2026 Modern - Gradient &amp; Savings Pill)</option>
               <option value="minimal">⚪ Minimal (Clean Rounded, Soft Hover)</option>
@@ -337,6 +338,7 @@ export default function ProductGridSectionInspector({
             value={card.variant ?? "minimal"}
             onChange={(e) => updateCard({ variant: e.target.value as any })}
           >
+            <option value="lookbook">Lookbook Card (Full Model Photo - Fashion)</option>
             <option value="sleek-pill">Sleek Pill Card (New Variant - Soft Container &amp; Swatches)</option>
             <option value="trend-glass">Trend Glass Card (2026 Modern Gradient &amp; Frosted Quick Bar)</option>
             <option value="deal-card">Deal Card (Modern Pill &amp; Buy Now - Screenshot 3 Style)</option>

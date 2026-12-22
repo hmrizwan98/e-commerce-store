@@ -167,12 +167,12 @@ export default function EditorialSectionInspector({ section, onChange, productOp
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          {layout === "grid" && (
+          {layout !== "mosaic" && (
             <div>
-              <label className={labelClass}>Columns (desktop)</label>
+              <label className={labelClass}>{layout === "carousel" ? "Tiles visible (desktop)" : "Columns (desktop)"}</label>
               <NativeSelect size="sm" className={inputClass} value={String(config.columns ?? "")} onChange={(e) => setConfig({ columns: e.target.value ? Number(e.target.value) : undefined })}>
                 <option value="">Auto</option>
-                {[2, 3, 4, 5, 6].map((n) => (
+                {(layout === "carousel" ? [2, 3, 4, 5] : [2, 3, 4, 5, 6]).map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
               </NativeSelect>
@@ -192,6 +192,7 @@ export default function EditorialSectionInspector({ section, onChange, productOp
               <NativeSelect size="sm" className={inputClass} value={config.labelStyle ?? "below"} onChange={(e) => setConfig({ labelStyle: e.target.value as HomepageSectionConfig["labelStyle"] })}>
                 <option value="below">Under the picture</option>
                 <option value="overlay">On the picture</option>
+                <option value="pill">Small tag on the picture</option>
               </NativeSelect>
             </div>
           )}
@@ -200,6 +201,13 @@ export default function EditorialSectionInspector({ section, onChange, productOp
           <input type="checkbox" checked={config.fullWidth === true} onChange={(e) => setConfig({ fullWidth: e.target.checked })} className="w-4 h-4 rounded" />
           Stretch edge to edge
         </label>
+        <div>
+          <label className={labelClass}>Title style</label>
+          <NativeSelect size="sm" className={inputClass} value={config.headingAlign ?? "center"} onChange={(e) => setConfig({ headingAlign: e.target.value as HomepageSectionConfig["headingAlign"] })}>
+            <option value="center">Centred, large</option>
+            <option value="left">Left, small capitals (fashion)</option>
+          </NativeSelect>
+        </div>
         {headingFields}
         <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
           <label className={labelClass}>Tiles</label>
@@ -223,14 +231,37 @@ export default function EditorialSectionInspector({ section, onChange, productOp
   return (
     <div className="space-y-5">
       <Header title="Product Grid (Large Pictures)" hint="Products in a grid with tall pictures. Uses your product card style; the second photo shows on hover." />
+      <div>
+        <label className={labelClass}>Layout</label>
+        <LayoutPicker
+          value={config.layout === "carousel" ? "carousel" : "grid"}
+          onPick={(v) => setConfig({ layout: v })}
+          options={[
+            { value: "grid", label: "Grid", hint: "Rows of products" },
+            { value: "carousel", label: "Swipe row", hint: "One row with arrows" },
+          ]}
+        />
+      </div>
+      <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+        <input type="checkbox" checked={config.fullWidth === true} onChange={(e) => setConfig({ fullWidth: e.target.checked })} className="w-4 h-4 rounded" />
+        Stretch edge to edge
+      </label>
+        <div>
+          <label className={labelClass}>Title style</label>
+          <NativeSelect size="sm" className={inputClass} value={config.headingAlign ?? "center"} onChange={(e) => setConfig({ headingAlign: e.target.value as HomepageSectionConfig["headingAlign"] })}>
+            <option value="center">Centred, large</option>
+            <option value="left">Left, small capitals (fashion)</option>
+          </NativeSelect>
+        </div>
       {headingFields}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelClass}>Columns (desktop)</label>
+          <label className={labelClass}>{config.layout === "carousel" ? "Products visible (desktop)" : "Columns (desktop)"}</label>
           <NativeSelect size="sm" className={inputClass} value={String(config.columns ?? 4)} onChange={(e) => setConfig({ columns: Number(e.target.value) })}>
             <option value="2">2 (biggest pictures)</option>
             <option value="3">3</option>
             <option value="4">4</option>
+            <option value="5">5</option>
           </NativeSelect>
         </div>
         <div>

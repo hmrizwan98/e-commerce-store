@@ -87,6 +87,19 @@ export default function ShopTab({ draft, onChange }: TabProps) {
           </div>
         </div>
 
+        <label className="flex items-start justify-between gap-3 cursor-pointer">
+          <span>
+            <span className="block text-xs font-bold">Stretch edge to edge</span>
+            <span className="block text-[11px] text-slate-500">Products use the whole screen width (fashion look) instead of the page container</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={collection.fullWidth === true}
+            onChange={(e) => setCollection({ fullWidth: e.target.checked })}
+            className="mt-0.5 w-4 h-4 rounded accent-indigo-600"
+          />
+        </label>
+
         <div className="space-y-1.5">
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             Grid Spacing ({layout.gridGapPx ?? 24}px)

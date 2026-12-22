@@ -59,7 +59,7 @@ const PageCategory = async ({
   return (
     <div className="nc-PageCategory">
       <EventTracker type="category_view" categoryId={category.id} />
-      <div className="container py-16 lg:pb-28 lg:pt-20 space-y-16 sm:space-y-20 lg:space-y-28">
+      <div className={`${theme.collection?.fullWidth ? "w-full px-3 sm:px-5" : "container"} py-16 lg:pb-28 lg:pt-20 space-y-16 sm:space-y-20 lg:space-y-28`}>
         <div className="space-y-10 lg:space-y-14">
           {category.image && (
             <FullImageBanner src={category.image} alt={category.name} priority />

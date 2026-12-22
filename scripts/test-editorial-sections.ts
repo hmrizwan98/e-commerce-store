@@ -12,9 +12,16 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { safeHref, pickLayout, aspectClass } from "../src/components/editorial/editorial-utils";
-import { fashionHomepageSections, isStorefrontLayoutKey } from "../src/lib/themes/fashion-homepage";
+import {
+  FASHION_CATEGORIES,
+  FASHION_HERO_BANNERS,
+  FASHION_PRODUCTS,
+  fashionHomepageSections,
+  fashionPrice,
+  isStorefrontLayoutKey,
+} from "../src/lib/themes/fashion-homepage";
 import { SECTION_META } from "../src/app/(admin)/admin/(protected)/homepage/section-meta";
-import { IMAGE_BANNER_LAYOUTS, IMAGE_TILES_LAYOUTS } from "../src/types/homepage-section";
+import { IMAGE_BANNER_LAYOUTS, IMAGE_TILES_LAYOUTS, PRODUCT_GRID_LAYOUTS } from "../src/types/homepage-section";
 
 // Outside `next build` next/image takes its config from this context; mirror next.config's
 // "any https host" pattern so remote merchant pictures render here too.
@@ -93,27 +100,69 @@ test("image tiles: grid / mosaic / carousel render every tile; no tiles -> nothi
   assert.doesNotMatch(unsafe, /<a /, "a tile with an unsafe link is not a link at all");
 });
 
-test("fashion starting homepage: only known section types, ordered, tiles link to the demo categories", () => {
-  const cats = [
-    { name: "Apparel", slug: "apparel", image: "https://images.unsplash.com/photo-a?auto=format&fit=crop&w=600&q=80" },
-    { name: "Accessories", slug: "accessories", image: "https://images.unsplash.com/photo-b?auto=format&fit=crop&w=600&q=80" },
-    { name: "No picture", slug: "none" },
-  ];
+test("fashion starting homepage: only known section types, ordered, tiles link to the categories", () => {
+  const cats = [...FASHION_CATEGORIES, { name: "No picture", slug: "none" }];
   const sections = fashionHomepageSections(cats);
   assert.equal(sections[0].type, "hero", "hero slides stay first");
   sections.forEach((s, i) => {
     assert.equal(s.order, i);
     assert.ok(SECTION_META[s.type], `${s.type} is a registered section type`);
   });
-  const tiles = sections.find((s) => s.type === "imageTiles")!.config.items!;
-  assert.deepEqual(tiles.map((t) => t.href), ["/category/apparel", "/category/accessories"]);
-  assert.ok(tiles.every((t) => /w=900/.test(t.image!)), "tile pictures requested larger");
+  const tilesSection = sections.find((s) => s.type === "imageTiles")!;
+  const tiles = tilesSection.config.items!;
+  assert.deepEqual(tiles.map((t) => t.href), FASHION_CATEGORIES.map((c) => `/category/${c.slug}`), "a category without a picture gets no tile");
+  assert.equal(tilesSection.config.layout, "carousel");
+  assert.equal(tilesSection.config.labelStyle, "pill");
   for (const s of sections.filter((s) => s.type === "imageBanner")) {
-    assert.match(s.config.imageUrl!, /^https:\/\/images\.unsplash\.com\//);
+    assert.match(s.config.imageUrl!, /^https:\/\/images\.pexels\.com\//);
     assert.ok(IMAGE_BANNER_LAYOUTS.includes(s.config.layout as any));
+  }
+  for (const s of sections.filter((s) => s.type === "productGrid")) {
+    assert.ok(PRODUCT_GRID_LAYOUTS.includes(s.config.layout as any));
+    assert.equal(s.config.fullWidth, true);
+    assert.equal(s.config.headingAlign, "left");
   }
   assert.ok(isStorefrontLayoutKey("fashion") && isStorefrontLayoutKey("standard"));
   assert.ok(!isStorefrontLayoutKey("FASHION") && !isStorefrontLayoutKey(undefined));
+});
+
+test("fashion demo catalogue: model photos, valid categories, sane prices", () => {
+  assert.ok(FASHION_PRODUCTS.length >= 8);
+  const skus = new Set<string>();
+  for (const p of FASHION_PRODUCTS) {
+    assert.ok(p.images.length >= 1 && p.images.every((u) => /^https:\/\/images\.pexels\.com\/photos\/\d+\//.test(u)), p.name);
+    assert.ok(FASHION_CATEGORIES[p.categoryIndex], `${p.name} category`);
+    assert.ok(p.pricePkr > 0);
+    if (p.compareAtPkr) assert.ok(p.compareAtPkr > p.pricePkr && p.isOnSale, `${p.name} sale price`);
+    assert.ok(!skus.has(p.sku)); skus.add(p.sku);
+  }
+  for (const [flag, label] of [["isNewArrival", "New Arrivals"], ["isBestSeller", "Bestsellers"], ["isFeatured", "Featured"]] as const) {
+    assert.ok(FASHION_PRODUCTS.filter((p) => p[flag]).length >= 4, `${label} row has products`);
+  }
+  assert.equal(FASHION_HERO_BANNERS.length, 3);
+  assert.equal(fashionPrice(8990, "PKR"), 8990);
+  assert.equal(fashionPrice(8990, undefined), 8990);
+  assert.equal(fashionPrice(8990, "usd"), 32);
+  assert.equal(fashionPrice(100, "USD"), 5, "never below 5");
+});
+
+test("image tiles: pill labels and a swipe row with arrows", () => {
+  const html = render(SectionImageTiles, {
+    heading: "Shop by Collection",
+    headingAlign: "left",
+    layout: "carousel",
+    labelStyle: "pill",
+    fullWidth: true,
+    columns: 3,
+    tiles: [
+      { id: "1", image: "https://images.pexels.com/photos/1/pexels-photo-1.jpeg", title: "Lawn", href: "/category/lawn" },
+      { id: "2", image: "https://images.pexels.com/photos/2/pexels-photo-2.jpeg", title: "Formals", href: "/category/formals" },
+    ],
+  });
+  assert.match(html, /rounded-full[^"]*"[^>]*>Lawn</, "title as a pill on the picture");
+  assert.match(html, /role="region" aria-label="Shop by Collection"/, "carousel region");
+  assert.match(html, /uppercase/, "left heading style");
+  assert.match(html, /href="\/category\/formals"/);
 });
 
 test("wiring: renderer, customizer, installer and store wizard all know the new sections", () => {
@@ -124,6 +173,11 @@ test("wiring: renderer, customizer, installer and store wizard all know the new 
   const installer = read("src/lib/firebase/services/theme-installer.ts");
   assert.match(installer, /opts\.homepageLayout === "fashion"/);
   assert.match(installer, /sectionsToWrite\.map/);
+  assert.match(installer, /variant: "lookbook"/);
+  assert.match(installer, /isFashion \? FASHION_CATEGORIES/);
+  assert.match(installer, /isFashion \? \[\] : preset\.promoBanners/);
+  assert.match(read("src/components/theme/ThemeProductCardAdapter.tsx"), /case "lookbook":/);
+  assert.match(read("src/app/HomeContent.tsx"), /pickLayout\(section\.config\.layout, PRODUCT_GRID_LAYOUTS\)/);
   const actions = read("src/app/(superadmin)/superadmin/(protected)/actions.ts");
   assert.match(actions, /isStorefrontLayoutKey\(input\.storefrontLayout\) \? input\.storefrontLayout : "standard"/);
   const wizard = read("src/app/(superadmin)/superadmin/(protected)/StoreCreationWizard.tsx");

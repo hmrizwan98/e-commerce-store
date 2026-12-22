@@ -10,6 +10,7 @@ export interface TabProps {
 }
 
 const VARIANTS: { value: NonNullable<ProductCardThemeConfig["variant"]>; label: string; description: string }[] = [
+  { value: "lookbook", label: "Lookbook (fashion)", description: "Full model photo, no frame, serif name and price, small bag button. Best for clothing." },
   { value: "sleek-pill", label: "Sleek Pill", description: "Soft image tile, price pill and rating. Default for Modern Minimal." },
   { value: "trend-glass", label: "Trend Glass (2026 Modern)", description: "Gradient discount badge, frosted glass buttons, savings pill." },
   { value: "deal-card", label: "Deal Card (SS3 Style)", description: "Top original price, red discount badge, pill Buy Now button." },
@@ -22,6 +23,7 @@ type CardOption = "aspectRatio" | "imageFit" | "badgePosition" | "showSecondaryI
 
 /** Which options each card design actually renders (checked against the card components). */
 const SUPPORTED: Record<string, CardOption[]> = {
+  lookbook: ["aspectRatio", "imageFit", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist"],
   "sleek-pill": ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showWishlist", "showColorSwatches"],
   "trend-glass": ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showQuickView"],
   "deal-card": ["aspectRatio", "imageFit", "badgePosition", "showSecondaryImageOnHover", "showQuickAdd", "showWishlist", "showCompare", "showQuickView"],

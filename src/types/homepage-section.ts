@@ -27,6 +27,8 @@ export const IMAGE_BANNER_LAYOUTS = ["full", "split-left", "split-right", "boxed
 export type ImageBannerLayout = (typeof IMAGE_BANNER_LAYOUTS)[number];
 export const IMAGE_TILES_LAYOUTS = ["grid", "mosaic", "carousel"] as const;
 export type ImageTilesLayout = (typeof IMAGE_TILES_LAYOUTS)[number];
+export const PRODUCT_GRID_LAYOUTS = ["grid", "carousel"] as const;
+export type ProductGridLayout = (typeof PRODUCT_GRID_LAYOUTS)[number];
 export const PRODUCT_GRID_SOURCES = ["all", "newArrivals", "featured", "bestSellers", "onSale"] as const;
 export type ProductGridSource = (typeof PRODUCT_GRID_SOURCES)[number];
 
@@ -76,11 +78,11 @@ export interface HomepageSectionConfig {
   placeholderText?: string;
   /** Only used by type "promo" - picks which of the 3 promo banner layouts/placements to render. */
   variant?: 1 | 2 | 3;
-  /** Per-section Product Card Style override ("default" | "minimal" | "bold-grid" | "editorial" | "deal-card" | "trend-glass" | "sleek-pill"). */
+  /** Per-section Product Card Style override ("default" | "minimal" | "bold-grid" | "editorial" | "deal-card" | "trend-glass" | "sleek-pill" | "lookbook"). */
   cardVariant?: string;
   /** Tile content for discoverMore, howItWork, socialGallery, imageTiles. */
   items?: HomepageTile[];
-  /** imageBanner: ImageBannerLayout; imageTiles: ImageTilesLayout. */
+  /** imageBanner: ImageBannerLayout; imageTiles: ImageTilesLayout; productGrid: ProductGridLayout. */
   layout?: string;
   /** imageBanner: optional separate portrait image for phones. */
   imageMobileUrl?: string;
@@ -91,10 +93,12 @@ export interface HomepageSectionConfig {
   /** imageTiles / productGrid image shape. */
   aspect?: "portrait" | "square" | "landscape";
   /** imageTiles: title under the picture or on top of it. */
-  labelStyle?: "below" | "overlay";
+  labelStyle?: "below" | "overlay" | "pill";
+  /** imageTiles / productGrid: centred title (default) or the small left-aligned fashion title. */
+  headingAlign?: "center" | "left";
   /** productGrid: which products the automatic mode shows. */
   productSource?: ProductGridSource;
-  /** imageBanner / imageTiles: stretch edge to edge instead of the page container. */
+  /** imageBanner / imageTiles / productGrid: stretch edge to edge instead of the page container. */
   fullWidth?: boolean;
 }
 

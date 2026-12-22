@@ -36,3 +36,5 @@ export const FULL_BLEED_CLASS = "relative left-1/2 w-screen -translate-x-1/2";
 export function pickLayout<T extends string>(value: string | undefined, allowed: readonly T[]): T {
   return (allowed as readonly string[]).includes(value ?? "") ? (value as T) : allowed[0];
 }
+
+export type HeadingAlign = "center" | "left";

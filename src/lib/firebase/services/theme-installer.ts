@@ -3,7 +3,14 @@ import { FieldValue } from "firebase-admin/firestore";
 import { getThemePreset } from "@/lib/themes/theme-presets";
 import { PRESET_PREMIUM_LUXURY } from "@/lib/theme/theme-presets";
 import { stripUndefined } from "@/lib/firebase/repositories/utils";
-import { fashionHomepageSections, type StorefrontLayoutKey } from "@/lib/themes/fashion-homepage";
+import {
+  FASHION_CATEGORIES,
+  FASHION_HERO_BANNERS,
+  FASHION_PRODUCTS,
+  fashionHomepageSections,
+  fashionPrice,
+  type StorefrontLayoutKey,
+} from "@/lib/themes/fashion-homepage";
 import type { CmsPageStatus } from "@/types/page";
 import type { PageSectionType } from "@/types/page-section";
 import type { HomepageSectionType, HomepageSectionConfig } from "@/types/homepage-section";
@@ -137,22 +144,41 @@ export async function installDefaultTheme(
   // ~3 demo categories - real docs (not fake frontend data) so exploreGrid/
   // collections have genuine content; showOnHomepage is required for
   // getHomepageCategories() to surface them (src/lib/firebase/repositories/categories.ts).
+  // "fashion" = same header/footer/theme colours, image-led homepage + women's clothing demo
+  // catalogue shot on models. Anything else keeps the standard store exactly as before.
+  const isFashion = opts.homepageLayout === "fashion";
+  const storeCurrency = typeof storeSnap.data()?.currency === "string" ? (storeSnap.data()?.currency as string) : undefined;
+
   const categoriesCol = storeDocRef.collection("categories");
-  const categoryDefs = [
+  const standardCategoryDefs = [
     { name: "Apparel", slug: "apparel", description: "Everyday and statement pieces.", image: "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=600&q=80" },
     { name: "Accessories", slug: "accessories", description: "Finishing touches for every outfit.", image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=600&q=80" },
     { name: "Home & Living", slug: "home-living", description: "Thoughtfully designed for everyday life.", image: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=600&q=80" },
   ];
+  const categoryDefs = isFashion ? FASHION_CATEGORIES : standardCategoryDefs;
   const categoryRefs = categoryDefs.map(() => categoriesCol.doc());
 
-  // "fashion" = same header/footer/theme colours, image-led homepage middle + tall 2:3 product
-  // pictures. Anything else keeps the standard homepage exactly as before.
-  const isFashion = opts.homepageLayout === "fashion";
   const sectionsToWrite = isFashion ? fashionHomepageSections(categoryDefs) : homepageSections;
+  // Fashion: lookbook cards (full model photo, serif name), serif headings, and shop pages
+  // that use the whole screen width with 4 tall products per row - header/footer unchanged.
   const themeToWrite = isFashion
     ? {
         ...PRESET_PREMIUM_LUXURY,
-        productCard: { ...PRESET_PREMIUM_LUXURY.productCard, aspectRatio: "2:3" as const, showSecondaryImageOnHover: true },
+        typography: { ...PRESET_PREMIUM_LUXURY.typography, headingFont: "playfairDisplay" as const, headingWeight: 400 as const },
+        productCard: {
+          ...PRESET_PREMIUM_LUXURY.productCard,
+          variant: "lookbook" as const,
+          aspectRatio: "2:3" as const,
+          imageFit: "cover" as const,
+          showSecondaryImageOnHover: true,
+          showQuickAdd: true,
+          showWishlist: false,
+        },
+        // Edge-to-edge photo slider (no text box), tall, anchored at the top so faces stay in.
+        hero: { ...PRESET_PREMIUM_LUXURY.hero, variant: "image-only" as const },
+        banner: { ...PRESET_PREMIUM_LUXURY.banner, imageFit: "cover" as const, heightPx: 680, mobileHeightPx: 560, imagePosition: "top" as const, rounded: false },
+        layout: { ...PRESET_PREMIUM_LUXURY.layout, gridGapPx: 12 },
+        collection: { gridColumnsDesktop: 4 as const, gridColumnsMobile: 2 as const, fullWidth: true, showHeroBanner: false, filterPosition: "top" as const },
       }
     : PRESET_PREMIUM_LUXURY;
 
@@ -171,7 +197,21 @@ export async function installDefaultTheme(
   ];
 
   const productsCol = storeDocRef.collection("products");
-  const productDefs = [
+  interface DemoProductDef {
+    name: string;
+    description: string;
+    price: number;
+    compareAtPrice?: number;
+    sku: string;
+    categoryIndex: number;
+    images: string[];
+    isFeatured?: boolean;
+    isNewArrival?: boolean;
+    isBestSeller?: boolean;
+    isOnSale?: boolean;
+    attributes?: unknown[];
+  }
+  const standardProductDefs: DemoProductDef[] = [
     {
       name: "Classic Leather Tote",
       description: "A timeless leather tote with a spacious interior and reinforced handles - built for everyday use.",
@@ -238,7 +278,25 @@ export async function installDefaultTheme(
     },
   ];
 
-  const defaultHeroBanners = [
+  const fashionSizes = [{ type: "text", name: "Size", values: ["XS", "S", "M", "L", "XL"] }];
+  const productDefs: DemoProductDef[] = isFashion
+    ? FASHION_PRODUCTS.map((p) => ({
+        name: p.name,
+        description: p.description,
+        price: fashionPrice(p.pricePkr, storeCurrency),
+        compareAtPrice: p.compareAtPkr ? fashionPrice(p.compareAtPkr, storeCurrency) : undefined,
+        sku: p.sku,
+        categoryIndex: p.categoryIndex,
+        images: p.images,
+        isFeatured: p.isFeatured,
+        isNewArrival: p.isNewArrival,
+        isBestSeller: p.isBestSeller,
+        isOnSale: p.isOnSale,
+        attributes: fashionSizes,
+      }))
+    : standardProductDefs;
+
+  const standardHeroBanners = [
     {
       title: "New Season Collection 2026",
       subtitle: "Discover modern luxury and handcrafted style 🔥",
@@ -283,6 +341,21 @@ export async function installDefaultTheme(
     },
   ];
 
+  const defaultHeroBanners = isFashion
+    ? FASHION_HERO_BANNERS.map((b, order) => ({
+        ...standardHeroBanners[order],
+        title: b.title,
+        subtitle: b.subtitle,
+        ctaText: b.ctaText,
+        ctaHref: "/collection",
+        imageUrl: b.desktop,
+        imageDesktop: b.desktop,
+        imageMobile: b.mobile,
+      }))
+    : standardHeroBanners;
+  // The standard promo banners use general-store pictures; the fashion homepage has no promo slots.
+  const promoBanners = isFashion ? [] : preset.promoBanners;
+
   await Promise.all([
     // Real SystemThemeConfig at themeSettings/active + draft - the doc shape
     // the merchant appearance editor already reads/writes (theme-repository.ts's
@@ -312,7 +385,7 @@ export async function installDefaultTheme(
     storeDocRef.collection("announcementBars").doc().set({ ...preset.announcementBar, createdAt: now, updatedAt: now }).then(() => stage("ANNOUNCEMENT_BAR_WRITTEN")),
 
     Promise.all(
-      [...defaultHeroBanners, ...preset.promoBanners].map((banner) => bannersCol.doc().set({ ...banner, createdAt: now, updatedAt: now }))
+      [...defaultHeroBanners, ...promoBanners].map((banner) => bannersCol.doc().set({ ...banner, createdAt: now, updatedAt: now }))
     ).then(() => stage("BANNERS_WRITTEN")),
 
     Promise.all(preset.testimonials.map((t) => testimonialsCol.doc().set({ ...t, createdAt: now, updatedAt: now }))).then(() => stage("TESTIMONIALS_WRITTEN")),

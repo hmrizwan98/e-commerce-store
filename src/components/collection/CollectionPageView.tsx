@@ -71,7 +71,7 @@ export default async function CollectionPageView({
 
   return (
     <div className={`nc-PageCollection`}>
-      <div className="container py-12 lg:pb-24 lg:pt-16 space-y-12 sm:space-y-16">
+      <div className={`${theme.collection?.fullWidth ? "w-full px-3 sm:px-5" : "container"} py-12 lg:pb-24 lg:pt-16 space-y-12 sm:space-y-16`}>
         <div className="space-y-8 lg:space-y-12">
           {/* COLLECTION HERO BANNER */}
           {showHero && (

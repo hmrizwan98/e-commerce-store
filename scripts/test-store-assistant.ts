@@ -64,6 +64,9 @@ const CASES: [string, Expect][] = [
   ["Orders kahan dikhte hain?", { k: "view_orders" }],
   ["Order ka status kaise change karun?", { k: "order_status_update" }],
   ["How do I mark an order as shipped?", { k: "order_status_update" }],
+  ["Orders ko kanban board mein kaise dekhun?", { k: "orders_kanban" }],
+  ["Can I drag orders between status columns?", { k: "orders_kanban" }],
+  ["order card drag karke next column mein kesy bhejun", { k: "orders_kanban" }],
   ["Consignment number kaise enter karun?", { k: "courier_tracking_number" }],
   ["Where do I add the TCS tracking number?", { k: "courier_tracking_number" }],
   ["Order cancle kaise karun?", { k: "cancel_order" }],
@@ -231,6 +234,10 @@ const CASES: [string, Expect][] = [
   ["Which theme is active?", { stat: "activeThemeName" }],
   ["homepage par kitne sections hain", { stat: "homepageSectionCount" }],
   ["Kitne customers hain?", { stat: "customerCount" }],
+
+  // ── Image-led / fashion sections ──
+  ["products poori screen par edge to edge kesy dikhaon", { k: "image_led_sections" }],
+  ["lookbook card kesy lagaon", { k: "image_led_sections" }],
 
   // ── Greetings ──
   ["Assalam o alaikum", "greeting"],

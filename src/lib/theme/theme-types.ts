@@ -40,7 +40,7 @@ export interface FooterThemeConfig extends ThemeFooter {
 }
 
 export interface ProductCardThemeConfig extends ThemeProductCard {
-  variant?: "minimal" | "bold-grid" | "editorial" | "deal-card" | "trend-glass" | "sleek-pill" | "sleek";
+  variant?: "minimal" | "bold-grid" | "editorial" | "deal-card" | "trend-glass" | "sleek-pill" | "sleek" | "lookbook";
   aspectRatio?: "1:1" | "3:4" | "4:5" | "4:3" | "2:3";
   imageFit?: "contain" | "cover";
   showSecondaryImageOnHover?: boolean;
@@ -132,6 +132,8 @@ import type { HomepageSection } from "@/types/homepage-section";
 export interface CollectionThemeConfig {
   gridColumnsDesktop?: 2 | 3 | 4 | 5;
   gridColumnsMobile?: 1 | 2;
+  /** Shop pages use the whole screen width instead of the page container. */
+  fullWidth?: boolean;
   showSidebarFilter?: boolean;
   filterPosition?: "left" | "top";
   showSorting?: boolean;

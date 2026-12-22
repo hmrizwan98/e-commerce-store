@@ -7,6 +7,7 @@ import EditorialCard from "./variants/product-cards/EditorialCard";
 import DealCard from "./variants/product-cards/DealCard";
 import TrendGlassCard from "./variants/product-cards/TrendGlassCard";
 import SleekPillCard from "./variants/product-cards/SleekPillCard";
+import LookbookCard from "./variants/product-cards/LookbookCard";
 import ProductCard from "@/components/ProductCard";
 import type { Product } from "@/types/product";
 import type { ProductCardThemeConfig } from "@/lib/theme/theme-types";
@@ -37,6 +38,8 @@ function renderCard({ data, productCardSettings, className = "", isLiked }: Them
       return <BoldGridCard data={data} className={className} productCardSettings={productCardSettings} />;
     case "editorial":
       return <EditorialCard data={data} className={className} productCardSettings={productCardSettings} />;
+    case "lookbook":
+      return <LookbookCard data={data} className={className} productCardSettings={productCardSettings} />;
     case "minimal":
       return <MinimalCard data={data} className={className} productCardSettings={productCardSettings} />;
     default:
