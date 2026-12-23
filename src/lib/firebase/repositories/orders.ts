@@ -1,4 +1,5 @@
 import "server-only";
+import { isCatalogueStore } from "@/lib/store-mode/store-mode";
 import { readNumberedPage } from "./paged-query";
 import { cookies, headers } from "next/headers";
 import { randomUUID } from "crypto";
@@ -252,6 +253,8 @@ export async function createGuestOrder(input: CreateGuestOrderInput): Promise<Cr
   const reqHeaders = headers();
   const ip = reqHeaders.get("x-forwarded-for")?.split(",")[0].trim() || reqHeaders.get("x-real-ip") || "anonymous";
   const tenant = await getCurrentTenant();
+  // Catalogue websites (showcase, no cart) never take online orders - even from a hand-made request.
+  if (isCatalogueStore(tenant)) throw new Error("This website doesn't take online orders. Please contact the store.");
   const rateLimitKey = `${tenant?.id || "default"}:${verifiedUserId || ip}`;
   const rateCheck = await checkRateLimit("checkout", rateLimitKey);
   if (!rateCheck.allowed) {

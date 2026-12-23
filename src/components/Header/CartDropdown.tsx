@@ -1,5 +1,7 @@
 "use client";
 
+import { useIsCatalogue } from "@/lib/store-mode/StoreModeContext";
+
 import { Popover, Transition } from "@/app/headlessui";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -14,7 +16,7 @@ export interface CartDropdownProps {
   cartSettings?: CartThemeConfig;
 }
 
-export default function CartDropdown({ cartSettings }: CartDropdownProps) {
+function CartDropdownMenu({ cartSettings }: CartDropdownProps) {
   const items = useAppSelector((state) => state.cart.items);
   const dispatch = useAppDispatch();
   const itemCount = items.reduce((sum, i) => sum + i.quantity, 0);
@@ -106,4 +108,11 @@ export default function CartDropdown({ cartSettings }: CartDropdownProps) {
       )}
     </Popover>
   );
+}
+
+/** Catalogue websites (no cart/checkout) have no cart icon. */
+export default function CartDropdown({ cartSettings }: CartDropdownProps) {
+  const isCatalogue = useIsCatalogue();
+  if (isCatalogue) return null;
+  return <CartDropdownMenu cartSettings={cartSettings} />;
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { isCatalogueStore } from "@/lib/store-mode/store-mode";
 import { adminDb } from "@/lib/firebase/admin";
 import { requireAdmin } from "@/lib/firebase/require-admin";
 import { getStoreById } from "@/lib/firebase/repositories/stores";
@@ -114,6 +115,7 @@ export async function sendMessageToAssistant(
       storeId,
       liveStats,
       history: historyMessages,
+      isCatalogue: isCatalogueStore(store),
     });
 
     const assistantMsgId = `msg_ast_${now + 1}_${Math.random().toString(36).substring(2, 7)}`;

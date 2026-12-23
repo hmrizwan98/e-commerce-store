@@ -32,12 +32,13 @@ const run = Date.now().toString(36);
 const A = `ta-${run}`;
 const B = `tb-${run}`;
 
-// The server action runs as an admin of store A.
+// The server action runs as an admin of store A. `storeMode` is flipped by the catalogue test.
+const currentTenant: { id: string; slug: string; storeMode?: "ecommerce" | "catalogue" } = { id: A, slug: A };
 const STUBS: Record<string, unknown> = {
   "@/lib/firebase/require-admin": { requireAdmin: async () => ({ uid: "u-a", tenantId: A }) },
   "@/lib/tenant/current": {
-    requireCurrentTenant: async () => ({ id: A, slug: A }),
-    getCurrentTenant: async () => ({ id: A, slug: A }),
+    requireCurrentTenant: async () => currentTenant,
+    getCurrentTenant: async () => currentTenant,
   },
   "next/headers": {
     headers: () => new Headers({ "x-forwarded-for": `10.9.${run.length}.1` }),
@@ -182,6 +183,26 @@ test("checkout: the same product sent as two lines deducts stock for both (no ov
   assert.equal(saved?.items.length, 1);
   assert.equal(saved?.items[0].quantity, 4);
   assert.equal(saved?.subtotal, 400, "price comes from the database");
+});
+
+test("catalogue website: the server refuses orders; switching back to online store allows them", async () => {
+  const products = db.collection("stores").doc(A).collection("products");
+  await products.doc("pCat").set({ name: "Showcase", price: 100, stock: 9, trackInventory: true, status: "active", isDeleted: false });
+  const order = {
+    guestName: "Test Buyer",
+    shippingAddress: { fullName: "Test Buyer", phone: "03000000000", line1: "Street 1", city: "Lahore", country: "PK" },
+    paymentMethod: "cod",
+    items: [{ productId: "pCat", quantity: 1 }],
+  } as const;
+  currentTenant.storeMode = "catalogue";
+  try {
+    await assert.rejects(createGuestOrder(order as never), /doesn't take online orders/);
+    assert.equal((await products.doc("pCat").get()).data()?.stock, 9, "no stock taken");
+  } finally {
+    currentTenant.storeMode = undefined;
+  }
+  const placed = await createGuestOrder(order as never);
+  assert.ok(placed.orderId, "online store (no storeMode) still takes orders");
 });
 
 test("delivery link: opening it (link previews) changes nothing; only the button records it", async () => {

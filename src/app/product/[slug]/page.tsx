@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { getCurrentTenant } from "@/lib/tenant/current";
+import { isCatalogueStore } from "@/lib/store-mode/store-mode";
+import CatalogueProductDetail from "@/components/store-mode/CatalogueProductDetail";
 import {
   getProductBySlug,
   getProductVariants,
@@ -57,6 +60,13 @@ export default async function ProductDetailPage({
   const product = await getProductBySlug(params.slug);
   if (!product) {
     notFound();
+  }
+
+  // Catalogue website (showcase, no cart): photos, specs and an Enquire panel. It needs only the
+  // related products and the theme - no variants, reviews, shipping or payment reads.
+  if (isCatalogueStore(await getCurrentTenant())) {
+    const [related, catalogueTheme] = await Promise.all([getRelatedProducts(product), getActiveThemeConfig()]);
+    return <CatalogueProductDetail product={product} relatedProducts={related} productCardSettings={catalogueTheme.productCard} />;
   }
 
   const [variants, relatedProducts, reviews, crossSellProducts, upsellProducts, theme, shipping, payments, general] = await Promise.all([

@@ -5,6 +5,8 @@
  * Pure, deterministic checks (no Firestore, no network): every question below must resolve
  * to the expected knowledge/troubleshooting entry, live stat, greeting, or "unknown".
  */
+import { isEcommerceOnlyAssistantTopic } from "../src/lib/store-mode/store-mode";
+import { catalogueNotAvailableReply } from "../src/lib/assistant/response-provider";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -65,6 +67,9 @@ const CASES: [string, Expect][] = [
   ["Order ka status kaise change karun?", { k: "order_status_update" }],
   ["How do I mark an order as shipped?", { k: "order_status_update" }],
   ["Orders ko kanban board mein kaise dekhun?", { k: "orders_kanban" }],
+  ["Catalogue website mein enquiry kahan aati hai?", { k: "catalogue_website" }],
+  ["How do I show prices on my catalogue website?", { k: "catalogue_website" }],
+  ["product ki specifications table kaise banaun", { k: "catalogue_website" }],
   ["Can I drag orders between status columns?", { k: "orders_kanban" }],
   ["order card drag karke next column mein kesy bhejun", { k: "orders_kanban" }],
   ["Consignment number kaise enter karun?", { k: "courier_tracking_number" }],
@@ -406,4 +411,18 @@ test("each entry's own example questions resolve back to that entry", () => {
       assert.equal(r.troubleshooting?.id, e.id, `troubleshooting example "${q}" resolved to ${describe(r)}`);
     }
   }
+});
+
+test("catalogue websites: online-store topics are recognised, website/catalogue topics are not", () => {
+  const byId = new Map(KNOWLEDGE_REGISTRY.map((e) => [e.id, e]));
+  for (const id of ["view_orders", "orders_kanban", "finance_payouts", "manage_inventory", "hhc_dropshipping", "view_customers", "shipping_settings", "payment_settings", "tax_settings", "courier_integration", "product_variants"]) {
+    assert.ok(byId.has(id), `${id} exists`);
+    assert.equal(isEcommerceOnlyAssistantTopic(byId.get(id)!), true, `${id} should be online-store only`);
+  }
+  for (const id of ["add_product", "create_category", "contact_messages", "customize_homepage", "manage_pages", "whatsapp_settings", "catalogue_website", "seo_settings"]) {
+    assert.ok(byId.has(id), `${id} exists`);
+    assert.equal(isEcommerceOnlyAssistantTopic(byId.get(id)!), false, `${id} should stay available`);
+  }
+  assert.match(catalogueNotAvailableReply("Orders", "urdu"), /catalogue website/);
+  assert.match(catalogueNotAvailableReply("Orders", "english"), /Sales → Messages/);
 });

@@ -8,6 +8,8 @@ import DealCard from "./variants/product-cards/DealCard";
 import TrendGlassCard from "./variants/product-cards/TrendGlassCard";
 import SleekPillCard from "./variants/product-cards/SleekPillCard";
 import LookbookCard from "./variants/product-cards/LookbookCard";
+import CatalogueCard from "./variants/product-cards/CatalogueCard";
+import { useIsCatalogue } from "@/lib/store-mode/StoreModeContext";
 import ProductCard from "@/components/ProductCard";
 import type { Product } from "@/types/product";
 import type { ProductCardThemeConfig } from "@/lib/theme/theme-types";
@@ -22,6 +24,15 @@ export interface ThemeProductCardAdapterProps {
 export default function ThemeProductCardAdapter(props: ThemeProductCardAdapterProps) {
   // Layout-neutral wrapper (display: contents) so the theme's "Apply card style to product
   // cards" option can style the card root via CSS - see .theme-card-slot in globals.css.
+  // Catalogue website (no cart): one enquiry-style card, whatever variant the theme picked.
+  const isCatalogue = useIsCatalogue();
+  if (isCatalogue) {
+    return (
+      <div className="theme-card-slot">
+        <CatalogueCard data={props.data} className={props.className} productCardSettings={props.productCardSettings} />
+      </div>
+    );
+  }
   return <div className="theme-card-slot">{renderCard(props)}</div>;
 }
 

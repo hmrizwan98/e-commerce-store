@@ -3,6 +3,9 @@ import type { EffectiveCommissionPolicy } from "@/lib/finance/commission";
 
 export type StoreStatus = "active" | "suspended" | "archived";
 export type StoreTemplate = "empty" | "demo";
+/** "ecommerce" = normal online store (cart, checkout, orders). "catalogue" = showcase website:
+ * products are shown with an Enquire button, no cart/checkout/orders. Absent = "ecommerce". */
+export type StoreMode = "ecommerce" | "catalogue";
 
 export interface StoreSubscription {
   plan?: string;
@@ -44,6 +47,8 @@ export interface Store {
   adminTheme?: string;
   /** Controls whether the Store Assistant is enabled for this store (Super Admin setting). Defaults to true. */
   assistantEnabled?: boolean;
+  /** Set by Super Admin only (create store / store page). Absent on older stores = "ecommerce". */
+  storeMode?: StoreMode;
   status: StoreStatus;
   subscription?: StoreSubscription;
   storageLimit?: number;

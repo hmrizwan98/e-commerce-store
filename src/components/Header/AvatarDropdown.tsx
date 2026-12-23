@@ -1,10 +1,12 @@
 "use client";
 
+import { useIsCatalogue } from "@/lib/store-mode/StoreModeContext";
+
 import { Popover, Transition } from "@/app/headlessui";
 import { Fragment } from "react";
 import Link from "next/link";
 
-export default function AvatarDropdown() {
+function AvatarDropdownMenu() {
   return (
     <div className="AvatarDropdown ">
       <Popover className="relative">
@@ -204,4 +206,11 @@ export default function AvatarDropdown() {
       </Popover>
     </div>
   );
+}
+
+/** Catalogue websites (no cart/checkout) have no customer account icon. */
+export default function AvatarDropdown() {
+  const isCatalogue = useIsCatalogue();
+  if (isCatalogue) return null;
+  return <AvatarDropdownMenu />;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsCatalogue } from "@/lib/store-mode/StoreModeContext";
 import { parseColorLine } from "@/lib/products/color-swatch";
 import NativeSelect from "@/components/ui/NativeSelect";
 import React, { useRef, useState } from "react";
@@ -119,6 +120,8 @@ const ProductForm: React.FC<ProductFormProps> = ({
   const submitLockRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Catalogue website: no stock, compare-at price, variants or cross-sells - just an optional price.
+  const isCatalogue = useIsCatalogue();
   const [name, setName] = useState(product?.name ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(product?.slug));
@@ -469,6 +472,23 @@ const ProductForm: React.FC<ProductFormProps> = ({
             </div>
           </div>
 
+          {isCatalogue ? (
+            <div className={cardClass}>
+              <h2 className="font-semibold">Price &amp; reference</h2>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className={labelClass}>Price (optional)</label>
+                  <input type="number" step="0.01" min="0" className={inputClass} value={price} onChange={(e) => setPrice(e.target.value)} />
+                  <p className="mt-1 text-xs text-neutral-500">Shown only when Settings → General → &quot;Show prices on the website&quot; is on. Otherwise visitors see &quot;Price on request&quot;.</p>
+                </div>
+                <div>
+                  <label className={labelClass}>SKU / reference no.</label>
+                  <input className={inputClass} value={sku} onChange={(e) => setSku(e.target.value)} />
+                </div>
+              </div>
+            </div>
+          ) : (
+          <>
           <div className={cardClass}>
             <h2 className="font-semibold">Pricing &amp; inventory</h2>
             <div className="grid grid-cols-2 gap-4">
@@ -605,7 +625,15 @@ const ProductForm: React.FC<ProductFormProps> = ({
             </p>
           </div>
 
+          </>
+          )}
+
           <div className={cardClass}>
+            {isCatalogue && (
+              <p className="text-xs text-neutral-500 -mb-1">
+                Specifications: add one text attribute per detail (e.g. <strong>Year</strong> = 2015, <strong>Hours</strong> = 8,400). They show as a table on the product page; the first two also show on the product card.
+              </p>
+            )}
             <AttributeEditor
               attributes={attributes}
               onAdd={addAttribute}
@@ -615,6 +643,10 @@ const ProductForm: React.FC<ProductFormProps> = ({
             />
           </div>
 
+          {isCatalogue ? (
+            null
+          ) : (
+          <>
           <div className={cardClass}>
             <label className="flex items-center gap-2 text-sm font-semibold">
               <input
@@ -703,6 +735,9 @@ const ProductForm: React.FC<ProductFormProps> = ({
             )}
           </div>
 
+          </>
+          )}
+
           <div className={cardClass}>
             <h2 className="font-semibold">Search engine listing</h2>
             <div>
@@ -742,6 +777,10 @@ const ProductForm: React.FC<ProductFormProps> = ({
             </div>
           </div>
 
+          {isCatalogue ? (
+            null
+          ) : (
+          <>
           <div className={cardClass}>
             <h2 className="font-semibold">Cross-sell products</h2>
             <p className="text-xs text-neutral-500">
@@ -804,6 +843,9 @@ const ProductForm: React.FC<ProductFormProps> = ({
                 ))}
             </div>
           </div>
+
+          </>
+          )}
 
           {mode === "edit" && (
             <div className={cardClass}>
@@ -869,10 +911,12 @@ const ProductForm: React.FC<ProductFormProps> = ({
               <input type="checkbox" checked={isBestSeller} onChange={(e) => setIsBestSeller(e.target.checked)} />
               Best seller
             </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={isOnSale} onChange={(e) => setIsOnSale(e.target.checked)} />
-              On sale
-            </label>
+            {!isCatalogue && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={isOnSale} onChange={(e) => setIsOnSale(e.target.checked)} />
+                On sale
+              </label>
+            )}
           </div>
 
           <div className={cardClass}>

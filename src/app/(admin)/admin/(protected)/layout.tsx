@@ -6,6 +6,7 @@ import { ADMIN_SESSION_COOKIE } from "@/lib/firebase/require-admin";
 import { RETURN_SESSION_COOKIE } from "@/lib/firebase/impersonation";
 import { requireCurrentTenant } from "@/lib/tenant/current";
 import AdminShell from "@/components/admin/AdminShell";
+import { isCatalogueStore } from "@/lib/store-mode/store-mode";
 import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
 
 import { getBrandingSettings } from "@/lib/firebase/repositories/site-settings";
@@ -58,7 +59,9 @@ export default async function AdminProtectedLayout({
   return (
     <>
       {isImpersonating && <ImpersonationBanner />}
-      <AdminShell email={decoded.email} adminTheme={adminTheme} storefrontUrl={storefrontUrl}>{children}</AdminShell>
+      <AdminShell email={decoded.email} adminTheme={adminTheme} storefrontUrl={storefrontUrl} isCatalogue={isCatalogueStore(tenant)}>
+        {children}
+      </AdminShell>
     </>
   );
 }

@@ -17,6 +17,7 @@ import {
 } from "@/lib/firebase/repositories/site-settings";
 import { getBackupHistory } from "@/lib/firebase/repositories/backup-history";
 import SettingsPageClient from "./SettingsPageClient";
+import { isCatalogueStore } from "@/lib/store-mode/store-mode";
 import { requireCurrentTenant } from "@/lib/tenant/current";
 import { getStoreById } from "@/lib/firebase/repositories/stores";
 import { getCustomDomainView } from "@/lib/domains/custom-domain-service";
@@ -111,6 +112,7 @@ export default async function AdminSettingsPage({ searchParams }: { searchParams
         domain={getCustomDomainView(store ?? (await requireCurrentTenant()))}
         // Booleans only - provider keys/URLs never reach the browser.
         channels={{ emailProvider: Boolean(process.env.RESEND_API_KEY), whatsappGateway: isWhatsAppGatewayConfigured() }}
+        isCatalogue={isCatalogueStore(store ?? (await requireCurrentTenant()))}
         themeLogos={{
           logoLight: themeLogos.logoLight || undefined,
           favicon: themeLogos.favicon || undefined,

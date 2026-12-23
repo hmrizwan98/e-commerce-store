@@ -60,6 +60,7 @@ const StoreCreationWizard: React.FC<{ platformBaseUrl: string }> = ({ platformBa
   const [status, setStatus] = useState<StoreStatus>("active");
   const [adminTheme, setAdminTheme] = useState("indigo");
   const [storefrontLayout, setStorefrontLayout] = useState<"standard" | "fashion">("standard");
+  const [storeMode, setStoreMode] = useState<"ecommerce" | "catalogue">("ecommerce");
 
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
@@ -115,6 +116,7 @@ const StoreCreationWizard: React.FC<{ platformBaseUrl: string }> = ({ platformBa
       status,
       adminTheme,
       storefrontLayout,
+      storeMode,
     };
     setSubmitting(true);
     setError(null);
@@ -268,6 +270,37 @@ const StoreCreationWizard: React.FC<{ platformBaseUrl: string }> = ({ platformBa
           </div>
 
           <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <label className={labelClass}>Website type</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+              {(
+                [
+                  { key: "ecommerce", title: "Online store", desc: "Customers add to cart, check out and place orders. Orders, payments, delivery and finance in the admin panel." },
+                  { key: "catalogue", title: "Catalogue website", desc: "Show products only - no cart or checkout. Visitors ask by WhatsApp, call or message. For machinery, wholesale, services." },
+                ] as const
+              ).map((o) => (
+                <button
+                  key={o.key}
+                  type="button"
+                  onClick={() => setStoreMode(o.key)}
+                  aria-pressed={storeMode === o.key}
+                  className={`text-left p-3 rounded-xl border transition-all ${
+                    storeMode === o.key
+                      ? "border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/60 dark:bg-indigo-950/30"
+                      : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
+                  }`}
+                >
+                  <span className="block text-sm font-semibold">{o.title}</span>
+                  <span className="block text-xs text-neutral-500 mt-1">{o.desc}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-neutral-500 mt-1.5">
+              Can be changed later on the store&apos;s page. A catalogue website gets its own homepage and the admin panel hides orders, payments and delivery.
+            </p>
+          </div>
+
+          {storeMode === "ecommerce" && (
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
             <label className={labelClass}>Storefront homepage</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
               {(
@@ -295,6 +328,7 @@ const StoreCreationWizard: React.FC<{ platformBaseUrl: string }> = ({ platformBa
               Header, footer and colours are the same in both. The merchant can change any section later in Appearance → Customize.
             </p>
           </div>
+          )}
 
           <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
             <AdminThemeSelector selectedTheme={adminTheme} onSelect={setAdminTheme} />

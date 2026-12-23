@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
@@ -119,6 +119,7 @@ const NAV_GROUPS: NavGroup[] = [
 
 import { getAdminThemePreset } from "@/lib/theme/admin-theme-presets";
 import { generateColorScale } from "@/lib/theme/color-scale";
+import { ECOMMERCE_ONLY_ADMIN_PATHS, pathIsUnder } from "@/lib/store-mode/store-mode";
 
 const COLLAPSE_STORAGE_KEY = "admin_sidebar_collapsed";
 
@@ -126,14 +127,24 @@ export default function AdminShell({
   email,
   adminTheme = "indigo",
   storefrontUrl,
+  isCatalogue = false,
   children,
 }: {
   email?: string;
   adminTheme?: string;
   storefrontUrl?: string;
+  /** Catalogue website: hide the selling sections (orders, customers, finance, stock, dropshipping). */
+  isCatalogue?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const navGroups = useMemo(
+    () =>
+      isCatalogue
+        ? NAV_GROUPS.map((g) => ({ ...g, title: g.title === "Sales" ? "Enquiries" : g.title, items: g.items.filter((it) => !pathIsUnder(it.href, ECOMMERCE_ONLY_ADMIN_PATHS)) })).filter((g) => g.items.length > 0)
+        : NAV_GROUPS,
+    [isCatalogue]
+  );
   const searchParams = useSearchParams();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -491,7 +502,7 @@ export default function AdminShell({
           </button>
         </div>
 
-        {NAV_GROUPS.map((group, i) => (
+        {navGroups.map((group, i) => (
           <div key={i}>
             {group.title && !collapsed && (
               <div className="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-widest font-mono text-slate-400 opacity-80">
@@ -692,6 +703,7 @@ export default function AdminShell({
               )}
             </Link>
 
+            {!isCatalogue && (
             <Link
               prefetch={false}
               href="/admin/orders"
@@ -705,6 +717,7 @@ export default function AdminShell({
                 </span>
               )}
             </Link>
+            )}
 
             <div className="w-8 h-8 rounded-full bg-white/20 border border-white/30 flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-xs">
               {email ? email[0].toUpperCase() : "A"}

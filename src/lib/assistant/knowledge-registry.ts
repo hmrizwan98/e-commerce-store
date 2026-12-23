@@ -961,6 +961,40 @@ export const KNOWLEDGE_REGISTRY: KnowledgeEntry[] = [
 
   // ─────────────────────────────── Content ───────────────────────────────
   {
+    id: "catalogue_website",
+    title: "Catalogue Website (no cart) & Enquiries",
+    category: "general",
+    keywords: [
+      "catalogue website",
+      "catalog website",
+      "catalogue mode",
+      "showcase website",
+      "only view website",
+      "sirf dikhane",
+      "no cart",
+      "without cart",
+      "add to cart nahi",
+      "cart hatana",
+      "enquiry",
+      "enquire",
+      "inquiry button",
+      "price on request",
+      "show prices",
+      "qeemat chhupana",
+      "price hide",
+      "specifications",
+      "specs table",
+    ],
+    navigationPath: ["Settings", "General", "Show prices on the website"],
+    route: "/admin/settings",
+    actionLabel: "Open Settings",
+    instructionsUrdu:
+      "**Catalogue website** sirf products dikhane ke liye hai - cart, checkout aur orders nahi hote. Ye Super Admin store banate waqt (ya store ke page par) chunta hai.\n1. Products waise hi dalein: **Catalog → Products → Add product** (photos, tafseel, category).\n2. **Specifications:** product ke attributes mein har detail ka ek text attribute banayein (masalan Year = 2015, Hours = 8,400) - product page par table ban jata hai, pehle do card par bhi dikhte hain.\n3. Product page par **Enquire** panel hota hai: WhatsApp (Settings → WhatsApp mein number on ho), Call (Settings → General ka phone) aur message form.\n4. Saari enquiries **Sales → Messages** mein aati hain.\n5. Qeemat dikhani ho to **Settings → General → Show prices on the website** on karein; warna \"Price on request\" likha aata hai.",
+    instructionsEnglish:
+      "A **catalogue website** only shows products - no cart, checkout or orders. Super Admin picks it when creating the store (or on the store's page).\n1. Add products as usual: **Catalog → Products → Add product** (photos, description, category).\n2. **Specifications:** add one text attribute per detail (e.g. Year = 2015, Hours = 8,400) - they show as a table on the product page and the first two on the card.\n3. The product page has an **Enquire** panel: WhatsApp (number switched on in Settings → WhatsApp), Call (the phone in Settings → General) and a message form.\n4. Every enquiry arrives in **Sales → Messages**.\n5. To show prices turn on **Settings → General → Show prices on the website**; otherwise products say \"Price on request\".",
+    exampleQuestions: ["Catalogue website mein enquiry kahan aati hai?", "How do I show prices on my catalogue website?"],
+  },
+  {
     id: "manage_menus",
     title: "Header & Footer Navigation Menus",
     category: "content",

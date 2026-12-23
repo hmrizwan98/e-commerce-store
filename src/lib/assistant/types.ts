@@ -105,6 +105,8 @@ export interface IAssistantResponseProvider {
     storeId: string;
     liveStats?: LiveStoreStats;
     history?: AssistantMessage[];
+    /** Catalogue website: online-store topics (orders, payments, delivery...) get a short "not on your website" reply. */
+    isCatalogue?: boolean;
   }): Promise<{
     replyText: string;
     actions?: NavigationAction[];

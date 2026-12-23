@@ -11,6 +11,13 @@ import {
   fashionPrice,
   type StorefrontLayoutKey,
 } from "@/lib/themes/fashion-homepage";
+import {
+  CATALOGUE_CATEGORIES,
+  CATALOGUE_HERO_BANNERS,
+  CATALOGUE_PRODUCTS,
+  catalogueHomepageSections,
+  cataloguePrice,
+} from "@/lib/themes/catalogue-homepage";
 import type { CmsPageStatus } from "@/types/page";
 import type { PageSectionType } from "@/types/page-section";
 import type { HomepageSectionType, HomepageSectionConfig } from "@/types/homepage-section";
@@ -48,7 +55,8 @@ import type { HomepageSectionType, HomepageSectionConfig } from "@/types/homepag
  */
 export async function installDefaultTheme(
   storeDocRef: FirebaseFirestore.DocumentReference,
-  opts: { homepageLayout?: StorefrontLayoutKey } = {},
+  /** "catalogue" = showcase website starter (machinery demo, enquiry banners, no cart). */
+  opts: { homepageLayout?: StorefrontLayoutKey | "catalogue" } = {},
   stage: (name: string) => void = () => {}
 ): Promise<void> {
   const storeSnap = await storeDocRef.get();
@@ -81,6 +89,16 @@ export async function installDefaultTheme(
     { slug: "terms", title: "Terms & Conditions", content: preset.legalPages.terms },
     { slug: "refund", title: "Refund Policy", content: preset.legalPages.refund },
   ];
+  // Catalogue websites start with an About page (their menu links to it) - placeholder text the
+  // merchant replaces in Content -> Pages.
+  if (opts.homepageLayout === "catalogue") {
+    legalPages.push({
+      slug: "about",
+      title: "About Us",
+      content:
+        "<h2>About us</h2><p>We buy and sell quality used heavy machinery - excavators, dozers, wheel loaders, graders and rollers. Every machine is inspected before it is listed, with real photos, hours and condition.</p><h3>Our vision</h3><p>Honest deals, machines that work, and quick answers. Replace this text with your own story in Content → Pages.</p>",
+    });
+  }
   const faqPageRef = pagesCol.doc();
 
   const homepageSections: { type: HomepageSectionType; title: string; order: number; config: HomepageSectionConfig }[] = [
@@ -147,6 +165,7 @@ export async function installDefaultTheme(
   // "fashion" = same header/footer/theme colours, image-led homepage + women's clothing demo
   // catalogue shot on models. Anything else keeps the standard store exactly as before.
   const isFashion = opts.homepageLayout === "fashion";
+  const isCatalogue = opts.homepageLayout === "catalogue";
   const storeCurrency = typeof storeSnap.data()?.currency === "string" ? (storeSnap.data()?.currency as string) : undefined;
 
   const categoriesCol = storeDocRef.collection("categories");
@@ -155,13 +174,27 @@ export async function installDefaultTheme(
     { name: "Accessories", slug: "accessories", description: "Finishing touches for every outfit.", image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=600&q=80" },
     { name: "Home & Living", slug: "home-living", description: "Thoughtfully designed for everyday life.", image: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=600&q=80" },
   ];
-  const categoryDefs = isFashion ? FASHION_CATEGORIES : standardCategoryDefs;
+  const categoryDefs = isCatalogue ? CATALOGUE_CATEGORIES : isFashion ? FASHION_CATEGORIES : standardCategoryDefs;
   const categoryRefs = categoryDefs.map(() => categoriesCol.doc());
 
-  const sectionsToWrite = isFashion ? fashionHomepageSections(categoryDefs) : homepageSections;
+  const sectionsToWrite = isCatalogue
+    ? catalogueHomepageSections(categoryDefs)
+    : isFashion
+    ? fashionHomepageSections(categoryDefs)
+    : homepageSections;
   // Fashion: lookbook cards (full model photo, serif name), serif headings, and shop pages
   // that use the whole screen width with 4 tall products per row - header/footer unchanged.
-  const themeToWrite = isFashion
+  // Catalogue: landscape machine photos (4:3), 3 products per row, normal-width pages, and a
+  // header without cart / wishlist / compare / account (there is nothing to buy).
+  const catalogueTheme = {
+    ...PRESET_PREMIUM_LUXURY,
+    header: { ...PRESET_PREMIUM_LUXURY.header, showCart: false, showWishlist: false, showCompare: false, showAccount: false },
+    productCard: { ...PRESET_PREMIUM_LUXURY.productCard, aspectRatio: "4:3" as const, imageFit: "cover" as const, showQuickAdd: false, showWishlist: false, showQuickView: false },
+    collection: { gridColumnsDesktop: 3 as const, gridColumnsMobile: 1 as const, showHeroBanner: false },
+  };
+  const themeToWrite = isCatalogue
+    ? catalogueTheme
+    : isFashion
     ? {
         ...PRESET_PREMIUM_LUXURY,
         typography: { ...PRESET_PREMIUM_LUXURY.typography, headingFont: "playfairDisplay" as const, headingWeight: 400 as const },
@@ -279,7 +312,20 @@ export async function installDefaultTheme(
   ];
 
   const fashionSizes = [{ type: "text", name: "Size", values: ["XS", "S", "M", "L", "XL"] }];
-  const productDefs: DemoProductDef[] = isFashion
+  const productDefs: DemoProductDef[] = isCatalogue
+    ? CATALOGUE_PRODUCTS.map((p) => ({
+        name: p.name,
+        description: p.description,
+        price: cataloguePrice(p.pricePkr, storeCurrency),
+        sku: p.sku,
+        categoryIndex: p.categoryIndex,
+        images: p.images,
+        isFeatured: p.isFeatured,
+        isNewArrival: p.isNewArrival,
+        // Specifications: one text attribute per spec (Year, Hours, ...) - shown as a table.
+        attributes: p.specs.map(([name, value]) => ({ type: "text", name, values: [value] })),
+      }))
+    : isFashion
     ? FASHION_PRODUCTS.map((p) => ({
         name: p.name,
         description: p.description,
@@ -341,7 +387,18 @@ export async function installDefaultTheme(
     },
   ];
 
-  const defaultHeroBanners = isFashion
+  const defaultHeroBanners = isCatalogue
+    ? CATALOGUE_HERO_BANNERS.map((b, order) => ({
+        ...standardHeroBanners[order],
+        title: b.title,
+        subtitle: b.subtitle,
+        ctaText: b.ctaText,
+        ctaHref: "/collection",
+        imageUrl: b.desktop,
+        imageDesktop: b.desktop,
+        imageMobile: b.mobile,
+      }))
+    : isFashion
     ? FASHION_HERO_BANNERS.map((b, order) => ({
         ...standardHeroBanners[order],
         title: b.title,
@@ -354,7 +411,39 @@ export async function installDefaultTheme(
       }))
     : standardHeroBanners;
   // The standard promo banners use general-store pictures; the fashion homepage has no promo slots.
-  const promoBanners = isFashion ? [] : preset.promoBanners;
+  const promoBanners = isFashion || isCatalogue ? [] : preset.promoBanners;
+
+  // Catalogue websites: products menu (one link per category), no refund policy, enquiry FAQs,
+  // and an announcement that invites messages instead of promising shipping.
+  const nav = (name: string, href: string, children?: { id: string; name: string; href: string }[], type?: string) => ({
+    id: href.replace(/\W+/g, "-") || "home",
+    name,
+    href,
+    ...(children ? { children } : {}),
+    ...(type ? { type } : {}),
+  });
+  const headerNav = isCatalogue
+    ? [
+        nav("Home", "/"),
+        nav("Products", "/collection", categoryDefs.map((c) => nav(c.name, `/category/${c.slug}`)), "dropdown"),
+        nav("About Us", "/about"),
+        nav("Contact Us", "/contact"),
+      ]
+    : preset.navigation.header;
+  const footerNav = isCatalogue
+    ? [nav("About Us", "/about"), nav("Products", "/collection"), nav("Contact Us", "/contact"), nav("FAQ", "/pages/faq"), nav("Privacy Policy", "/privacy"), nav("Terms & Conditions", "/terms")]
+    : preset.navigation.footer;
+  const faqs = isCatalogue
+    ? [
+        { question: "Can I see the machine before buying?", answer: "Yes. Contact us to book a viewing at our yard or ask for more photos and videos.", order: 0, isActive: true },
+        { question: "Do you deliver machines?", answer: "We can arrange transport to your site. Ask us for a quote with your location.", order: 1, isActive: true },
+        { question: "Do you buy used machines?", answer: "Yes. Send us the make, model, year, hours and a few photos and we will make an offer.", order: 2, isActive: true },
+        { question: "Why are prices not shown?", answer: "Prices depend on condition and market rates. Send an enquiry and we will share the latest price.", order: 3, isActive: true },
+      ]
+    : preset.faqs;
+  const announcementBar = isCatalogue
+    ? { ...preset.announcementBar, title: "Buying or selling a machine?", subtitle: "Send us a message - we reply within one working day." }
+    : preset.announcementBar;
 
   await Promise.all([
     // Real SystemThemeConfig at themeSettings/active + draft - the doc shape
@@ -378,11 +467,11 @@ export async function installDefaultTheme(
     ).then(() => stage("HOMEPAGE_SECTIONS_WRITTEN")),
 
     Promise.all([
-      menusCol.doc("header").set({ id: "header", items: preset.navigation.header, updatedAt: now }),
-      menusCol.doc("footer").set({ id: "footer", items: preset.navigation.footer, updatedAt: now }),
+      menusCol.doc("header").set({ id: "header", items: headerNav, updatedAt: now }),
+      menusCol.doc("footer").set({ id: "footer", items: footerNav, updatedAt: now }),
     ]).then(() => stage("MENUS_WRITTEN")),
 
-    storeDocRef.collection("announcementBars").doc().set({ ...preset.announcementBar, createdAt: now, updatedAt: now }).then(() => stage("ANNOUNCEMENT_BAR_WRITTEN")),
+    storeDocRef.collection("announcementBars").doc().set({ ...announcementBar, createdAt: now, updatedAt: now }).then(() => stage("ANNOUNCEMENT_BAR_WRITTEN")),
 
     Promise.all(
       [...defaultHeroBanners, ...promoBanners].map((banner) => bannersCol.doc().set({ ...banner, createdAt: now, updatedAt: now }))
@@ -390,7 +479,7 @@ export async function installDefaultTheme(
 
     Promise.all(preset.testimonials.map((t) => testimonialsCol.doc().set({ ...t, createdAt: now, updatedAt: now }))).then(() => stage("TESTIMONIALS_WRITTEN")),
 
-    Promise.all(preset.faqs.map((f) => faqsCol.doc().set({ ...f, createdAt: now, updatedAt: now }))).then(() => stage("FAQS_WRITTEN")),
+    Promise.all(faqs.map((f) => faqsCol.doc().set({ ...f, createdAt: now, updatedAt: now }))).then(() => stage("FAQS_WRITTEN")),
 
     Promise.all([
       Promise.all(

@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { tenantCollection } from "@/lib/firebase/tenant-scope";
+import { getCurrentTenant } from "@/lib/tenant/current";
+import { isCatalogueStore } from "@/lib/store-mode/store-mode";
 import { requireAdmin } from "@/lib/firebase/require-admin";
 import { getUnreadStoreNotificationSummary } from "@/lib/firebase/repositories/store-notifications";
 import { getUnreadContactCount } from "@/lib/firebase/repositories/contact-submissions";
@@ -41,11 +43,13 @@ const EMPTY = {
  * cost no reads. Unread messages stay a live count() (they live in a root collection).
  */
 const getPendingFacts = adminCached("pollPendingFacts", async () => {
+  // Catalogue websites take no orders - don't spend reads looking for pending ones.
+  const catalogue = isCatalogueStore(await getCurrentTenant());
   const pending = (await tenantCollection("orders")).where("orderStatus", "==", "pending");
   const unreadNotes = (await tenantCollection("notifications")).where("read", "==", false);
   const [pendingCount, newestId, noteCount] = await Promise.all([
-    pending.count().get().then((s) => s.data().count),
-    pending
+    catalogue ? Promise.resolve(0) : pending.count().get().then((s) => s.data().count),
+    catalogue ? Promise.resolve("") : pending
       .orderBy("createdAt", "desc")
       .limit(1)
       .select()

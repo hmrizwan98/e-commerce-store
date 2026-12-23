@@ -3,22 +3,41 @@
 import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { setStoreStatus, archiveStore, restoreStore, toggleStoreAssistant } from "./actions";
-import type { StoreStatus } from "@/types/store";
+import { setStoreStatus, archiveStore, restoreStore, toggleStoreAssistant, setStoreMode } from "./actions";
+import type { StoreMode, StoreStatus } from "@/types/store";
 import ConfirmModal from "./ConfirmModal";
-import { SparklesIcon } from "@heroicons/react/24/outline";
+import { SparklesIcon, BuildingStorefrontIcon } from "@heroicons/react/24/outline";
 
 /** Activate/Suspend/Archive/Restore & Assistant Toggle for the Store Details page's Status tab */
-const StoreStatusActions: React.FC<{ id: string; status: StoreStatus; assistantEnabled?: boolean }> = ({
+const StoreStatusActions: React.FC<{ id: string; status: StoreStatus; assistantEnabled?: boolean; storeMode?: StoreMode }> = ({
   id,
   status,
   assistantEnabled = true,
+  storeMode = "ecommerce",
 }) => {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [current, setCurrent] = useState(status);
   const [assistantOn, setAssistantOn] = useState(assistantEnabled);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
+  const [mode, setMode] = useState<StoreMode>(storeMode);
+  const [modeConfirm, setModeConfirm] = useState<StoreMode | null>(null);
+
+  const executeModeChange = () => {
+    const next = modeConfirm;
+    setModeConfirm(null);
+    if (!next) return;
+    startTransition(async () => {
+      try {
+        await setStoreMode(id, next);
+        setMode(next);
+        toast.success(next === "catalogue" ? "Now a catalogue website" : "Now an online store");
+        router.refresh();
+      } catch {
+        toast.error("Failed to change the website type");
+      }
+    });
+  };
 
   const toggleStatus = () => {
     const next: StoreStatus = current === "active" ? "suspended" : "active";
@@ -108,6 +127,50 @@ const StoreStatusActions: React.FC<{ id: string; status: StoreStatus; assistantE
           Archive Store
         </button>
       </div>
+
+      {/* Website type: online store <-> catalogue website */}
+      <div className="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200/60 dark:border-neutral-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+            <BuildingStorefrontIcon className="w-5 h-5" />
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-neutral-900 dark:text-white">Website type</h4>
+            <p className="text-[11px] text-neutral-500">
+              {mode === "catalogue" ? "Catalogue website - products with an Enquire button, no cart or checkout." : "Online store - cart, checkout and orders."}
+            </p>
+          </div>
+        </div>
+        <div role="group" aria-label="Website type" className="inline-flex p-1 rounded-full bg-neutral-200/70 dark:bg-neutral-800 shrink-0">
+          {(["ecommerce", "catalogue"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              disabled={isPending}
+              aria-pressed={mode === m}
+              onClick={() => mode !== m && setModeConfirm(m)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                mode === m ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-sm" : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
+              }`}
+            >
+              {m === "ecommerce" ? "Online store" : "Catalogue"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <ConfirmModal
+        isOpen={modeConfirm !== null}
+        onClose={() => setModeConfirm(null)}
+        onConfirm={executeModeChange}
+        title={modeConfirm === "catalogue" ? "Make this a catalogue website?" : "Make this an online store?"}
+        message={
+          modeConfirm === "catalogue"
+            ? "The website will stop taking orders: cart, checkout and customer accounts are removed and products get an Enquire button. The admin panel hides orders, payments, delivery and finance. Nothing is deleted - switch back any time."
+            : "The website will show prices, the cart and checkout again, and the admin panel shows orders, payments, delivery and finance. Check prices, stock and delivery settings before customers start ordering."
+        }
+        confirmText={modeConfirm === "catalogue" ? "Make catalogue" : "Make online store"}
+      />
 
       {/* Assistant ON/OFF Super Admin Setting */}
       <div className="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200/60 dark:border-neutral-800/60 flex items-center justify-between">

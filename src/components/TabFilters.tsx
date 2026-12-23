@@ -1,5 +1,6 @@
 "use client";
 
+import { useStoreMode } from "@/lib/store-mode/StoreModeContext";
 import React, { Fragment, useState } from "react";
 import { Dialog, Popover, Transition } from "@/app/headlessui";
 import ButtonPrimary from "@/shared/Button/ButtonPrimary";
@@ -36,7 +37,11 @@ export interface TabFiltersProps {
 
 const DATA_sortOrderRadios = SORT_OPTIONS;
 
-const TabFilters = ({ categories = [], showSorting = true, colors = [], sizes = [], priceRange = null }: TabFiltersProps) => {
+const TabFilters = ({ categories = [], showSorting = true, colors = [], sizes = [], priceRange: priceRangeProp = null }: TabFiltersProps) => {
+  // Catalogue website with prices hidden: no price filter (it would reveal the prices).
+  const { showPrices, mode } = useStoreMode();
+  const isCatalogue = mode === "catalogue";
+  const priceRange = showPrices ? priceRangeProp : null;
   const formatMoney = useFormatMoney();
   const PRICE_RANGE: [number, number] = priceRange ?? [0, 0];
   const hasPrice = Boolean(priceRange && priceRange[1] > priceRange[0]);
@@ -1162,7 +1167,7 @@ const TabFilters = ({ categories = [], showSorting = true, colors = [], sizes = 
 
                       {/* --------- */}
                       {/* ---- */}
-                      <div className="py-7">
+                      {!isCatalogue && <div className="py-7">
                         <h3 className="text-xl font-medium">On sale!</h3>
                         <div className="mt-6 relative ">
                           <MySwitch
@@ -1172,7 +1177,7 @@ const TabFilters = ({ categories = [], showSorting = true, colors = [], sizes = 
                             onChange={setIsIsOnSale}
                           />
                         </div>
-                      </div>
+                      </div>}
                     </div>
                   </div>
 
@@ -1219,7 +1224,7 @@ const TabFilters = ({ categories = [], showSorting = true, colors = [], sizes = 
         {DATA_categories.length > 0 && renderTabsCategories()}
         {DATA_colors.length > 0 && renderTabsColor()}
         {DATA_sizes.length > 0 && renderTabsSize()}
-        {renderTabIsOnsale()}
+        {!isCatalogue && renderTabIsOnsale()}
         {showSorting && <div className="!ml-auto">{renderTabsSortOrder()}</div>}
       </div>
 

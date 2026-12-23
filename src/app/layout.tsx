@@ -24,6 +24,9 @@ import { PLATFORM_SITE_URL } from "@/lib/marketing/site-url";
 import type { Theme, FontKey } from "@/types/theme";
 import type { GeneralSettings } from "@/types/site-settings";
 import type { NavItem } from "@/types/nav";
+import { isCatalogueStore } from "@/lib/store-mode/store-mode";
+import { StoreModeProvider, type StoreModeValue } from "@/lib/store-mode/StoreModeContext";
+import { getWhatsAppSettings } from "@/lib/firebase/repositories/site-settings";
 
 /**
  * Reserved subdomains (e.g. Super Admin) have no tenant to load a theme for -
@@ -53,6 +56,7 @@ async function resolveThemeAndSettings(): Promise<{
   headerMenu: NavItem[] | null;
   footerMenu: NavItem[] | null;
   hiddenNavHrefs?: string[];
+  storeMode?: StoreModeValue;
 }> {
   return requestMemo("theme-and-settings", () => computeThemeAndSettings());
 }
@@ -65,6 +69,7 @@ async function computeThemeAndSettings(): Promise<{
   headerMenu: NavItem[] | null;
   footerMenu: NavItem[] | null;
   hiddenNavHrefs?: string[];
+  storeMode?: StoreModeValue;
 }> {
   // Checked BEFORE calling getCurrentTenant() - that function has a
   // local-dev-only "no slug matched -> fall back to the first available
@@ -95,7 +100,10 @@ async function computeThemeAndSettings(): Promise<{
   // About page, and always read theme/settings fresh (an admin must see their own save at once).
   if (headers().get(IS_ADMIN_HOST_HEADER) === "1") {
     const [theme, general] = await Promise.all([getActiveTheme(), getGeneralSettings()]);
-    return { tenantId: tenant.id, theme, general, suspended: false, headerMenu: null, footerMenu: null, hiddenNavHrefs: [] };
+    const storeMode: StoreModeValue = isCatalogueStore(tenant)
+      ? { mode: "catalogue", showPrices: general.catalogueShowPrices === true, phone: general.storePhone ?? null }
+      : { mode: "ecommerce", showPrices: true };
+    return { tenantId: tenant.id, theme, general, suspended: false, headerMenu: null, footerMenu: null, hiddenNavHrefs: [], storeMode };
   }
   // Storefront: this runs for EVERY request incl. each link prefetch. On normal pages these reads
   // come from the per-store data cache (storefront-cache.ts, cleared on every save). Cart,
@@ -115,7 +123,19 @@ async function computeThemeAndSettings(): Promise<{
     : await loadChrome();
   // No published About page (Store Admin → Pages, slug "about") -> no About links.
   const hiddenNavHrefs = aboutPage ? [] : ["/about"];
-  return { tenantId: tenant.id, theme, general, suspended: false, headerMenu, footerMenu, hiddenNavHrefs };
+  // Catalogue website (showcase, no cart): the Enquire buttons need the store's WhatsApp number.
+  // Only read for catalogue stores, and from the per-store cache - online stores read nothing extra.
+  let storeMode: StoreModeValue = { mode: "ecommerce", showPrices: true };
+  if (isCatalogueStore(tenant)) {
+    const whatsapp = await getWhatsAppSettings().catch(() => null);
+    storeMode = {
+      mode: "catalogue",
+      showPrices: general.catalogueShowPrices === true,
+      whatsappNumber: whatsapp?.enabled && whatsapp.phoneNumber ? whatsapp.phoneNumber : null,
+      phone: general.storePhone ?? null,
+    };
+  }
+  return { tenantId: tenant.id, theme, general, suspended: false, headerMenu, footerMenu, hiddenNavHrefs, storeMode };
 }
 
 export const viewport: Viewport = {
@@ -222,7 +242,7 @@ export default async function RootLayout({
   children: React.ReactNode;
   params: any;
 }) {
-  const { tenantId, theme, general, suspended, headerMenu, footerMenu, hiddenNavHrefs } = await resolveThemeAndSettings();
+  const { tenantId, theme, general, suspended, headerMenu, footerMenu, hiddenNavHrefs, storeMode } = await resolveThemeAndSettings();
   // A store with a live custom domain: visitors on its default {slug}.ROOT_DOMAIN /
   // admin-{slug}.ROOT_DOMAIN address go to the same page on the custom domain.
   // getCurrentTenant() is request-memoized - no extra read.
@@ -275,6 +295,7 @@ export default async function RootLayout({
           dark mode; see src/lib/theme/dark-mode.ts). */}
       <body className="bg-[var(--background,white)] dark:bg-[var(--background,#121212)] text-[var(--text,#111827)] dark:text-[var(--text,#e5e5e5)]">
         <CurrencyProvider currency={general.currency} currencySymbol={general.currencySymbol}>
+          <StoreModeProvider value={storeMode}>
           <ClientProviders
             isAdminHost={isAdminHost}
             headerSettings={theme.header}
@@ -301,6 +322,7 @@ export default async function RootLayout({
               children
             )}
           </ClientProviders>
+          </StoreModeProvider>
         </CurrencyProvider>
       </body>
     </html>

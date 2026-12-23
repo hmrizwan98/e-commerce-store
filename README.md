@@ -3934,3 +3934,38 @@ Layout and typography only; no behaviour changes.
 - **Dashboard:** stat cards use the normal font instead of monospace; revenue card labels and help text are tidier.
 - **Store page:** the "Clear storefront cache" button stays on one line.
 - No new environment variables.
+
+### Catalogue website mode (Dec 2026)
+A store can be a normal **Online store** (cart, checkout, orders) or a **Catalogue website**: a
+showcase site with products and an Enquire button but no cart. Same data model, same admin.
+
+- **Where it is set:** Super Admin → Create Store → "Website type", or later on the store's page
+  → Lifecycle & Actions → "Website type" (confirm dialog). Stored as `storeMode` on `stores/{id}`
+  (`"ecommerce"` | `"catalogue"`). Stores without the field are online stores, so existing stores
+  are unchanged. Switching never deletes data; switching back brings every tab and order back.
+- **Storefront (catalogue):**
+  - No Add to cart, Buy now, Quick add, wishlist/compare/account or cart icon anywhere; one
+    enquiry-style product card (photo, name, two key specs, "View details").
+  - `/cart`, `/checkout`, `/compare`, account pages and `/order-tracking` redirect to `/collection`.
+  - The server also refuses orders (`createGuestOrder`), so there is no back door.
+  - Product page: specifications table (from product attributes), "Interested in this?" panel
+    with WhatsApp (Settings → WhatsApp number), Call (store phone) and an enquiry form. Enquiries
+    arrive in Store Admin → Messages.
+  - Prices are hidden ("Price on request") unless Settings → General → "Show prices on the
+    website" is on. The price filter and "On sale" filters follow the same rule.
+- **Store Admin (catalogue):**
+  - Hidden: Orders (list and Kanban), Customers, Finance, Inventory, HHC Dropshipping; Settings
+    tabs Shipping, Courier, Payments, Commission, Tax and Email Templates; product form stock,
+    variants, cross-sell and "On sale"; customizer cart surfaces. Opening a hidden page directly
+    redirects to `/admin` (checked on the server).
+  - Dashboard shows products, categories, brands and unread enquiries.
+  - Store Assistant answers online-store-only topics with "not available on a catalogue website".
+- **New store content:** a catalogue store gets a machinery demo (5 categories, 10 machines with
+  specs, hero banners, "Products we deal" tiles, enquiry banner) using free Pexels photos.
+- **Reads:** online stores read nothing extra (the store record is already loaded per request).
+  Catalogue stores read the WhatsApp settings once (storefront cache), and their product page
+  skips variants, reviews, shipping and payment reads.
+- A mode switch shows on the storefront within ~30 seconds (same as suspend/activate).
+- No new environment variables.
+- Tests: `scripts/test-tenant-isolation-emulator.ts` (orders refused for catalogue stores),
+  `scripts/test-editorial-sections.ts` (catalogue content), `scripts/test-store-assistant.ts`.

@@ -1,3 +1,4 @@
+import { redirectIfCatalogueStore } from "@/lib/store-mode/guards";
 import {
   getShippingSettings,
   getGeneralSettings,
@@ -13,6 +14,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const CheckoutPage = async () => {
+  // Catalogue websites (showcase, no cart) have no cart/checkout - go to the products instead.
+  await redirectIfCatalogueStore();
   const [shipping, general, paymentSettings, whatsappSettings] = await Promise.all([
     getShippingSettings(),
     getGeneralSettings(),

@@ -1,3 +1,4 @@
+import { redirectIfCatalogueStore } from "@/lib/store-mode/guards";
 import React from "react";
 import Link from "next/link";
 import {
@@ -96,6 +97,7 @@ const OrderTrackingPage = async ({
 }: {
   searchParams: { orderNumber?: string; contact?: string; email?: string };
 }) => {
+  await redirectIfCatalogueStore();
   const [shippingSettings, general] = await Promise.all([getShippingSettings(), getGeneralSettings()]);
   const isTrackingEnabled = shippingSettings.trackingEnabled ?? true;
 

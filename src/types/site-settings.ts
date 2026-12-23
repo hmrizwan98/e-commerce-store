@@ -13,6 +13,8 @@ export interface GeneralSettings {
   taxInclusive: boolean;
   seoTitle?: string;
   seoDescription?: string;
+  /** Catalogue websites only: show product prices (default false - "Price on request"). */
+  catalogueShowPrices?: boolean;
   socialLinks?: {
     facebook?: string;
     instagram?: string;

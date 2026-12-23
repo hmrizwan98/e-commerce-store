@@ -1,5 +1,6 @@
 "use client";
 
+import { ECOMMERCE_ONLY_SETTINGS_TABS } from "@/lib/store-mode/store-mode";
 import React, { useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -363,6 +364,7 @@ export default function SettingsPageClient({
   initialTab,
   channels,
   themeLogos,
+  isCatalogue = false,
 }: {
   general: GeneralSettings;
   shipping: ShippingSettings;
@@ -389,8 +391,11 @@ export default function SettingsPageClient({
   channels: PlatformChannels;
   /** The store's live logos from the Theme Customizer (the single source of truth). */
   themeLogos: { logoLight?: string; favicon?: string; appleTouchIcon?: string; loadingLogo?: string };
+  /** Catalogue website: no delivery, payment, commission, tax or order-email tabs; a "show prices" switch. */
+  isCatalogue?: boolean;
 }) {
-  const [tab, setTab] = useState<Tab>(() => (TABS as readonly string[]).includes(initialTab ?? "") ? (initialTab as Tab) : "General");
+  const visibleTabs = isCatalogue ? TABS.filter((t) => !(ECOMMERCE_ONLY_SETTINGS_TABS as readonly string[]).includes(t)) : TABS;
+  const [tab, setTab] = useState<Tab>(() => ((visibleTabs as readonly string[]).includes(initialTab ?? "") ? (initialTab as Tab) : "General"));
 
   const [general, setGeneral] = useState(initialGeneral);
   const [shipping, setShipping] = useState(initialShipping);
@@ -443,7 +448,7 @@ export default function SettingsPageClient({
       {/* Theme Pill Tabs Header with Scroll Padding Fix */}
       <div className="w-full overflow-x-auto no-scrollbar p-2 rounded-3xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-lg shadow-slate-900/5">
         <div className="flex items-center gap-2 min-w-max px-1">
-          {TABS.map((t) => {
+          {visibleTabs.map((t) => {
             const Icon = TAB_ICONS[t];
             const isActiveTab = tab === t;
             return (
@@ -526,6 +531,7 @@ export default function SettingsPageClient({
               <label className={labelClass}>Currency symbol</label>
               <input className={inputClass} value={general.currencySymbol} onChange={(e) => setGeneral({ ...general, currencySymbol: e.target.value })} />
             </div>
+            {!isCatalogue && (<>
             <div>
               <label className={labelClass}>Tax rate (%)</label>
               <input
@@ -546,7 +552,26 @@ export default function SettingsPageClient({
                 Prices include tax
               </label>
             </div>
+            </>)}
           </div>
+          {isCatalogue && (
+            <div className="mt-5 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40">
+              <label className="flex items-start gap-3 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 w-4 h-4 rounded-md text-primary-6000 focus:ring-primary-500/20 border-slate-300 dark:border-slate-700"
+                  checked={general.catalogueShowPrices === true}
+                  onChange={(e) => setGeneral({ ...general, catalogueShowPrices: e.target.checked })}
+                />
+                <span>
+                  <span className="block font-semibold text-slate-800 dark:text-slate-200">Show prices on the website</span>
+                  <span className="block text-xs text-slate-500 mt-0.5">
+                    Off: products show &quot;Price on request&quot; and visitors ask for the price. On: the product price is shown (still no cart).
+                  </span>
+                </span>
+              </label>
+            </div>
+          )}
           <SaveButton onClick={() => updateGeneralSettings(general)} />
         </section>
       )}

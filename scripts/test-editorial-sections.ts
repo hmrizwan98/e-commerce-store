@@ -175,11 +175,26 @@ test("wiring: renderer, customizer, installer and store wizard all know the new 
   assert.match(installer, /sectionsToWrite\.map/);
   assert.match(installer, /variant: "lookbook"/);
   assert.match(installer, /isFashion \? FASHION_CATEGORIES/);
-  assert.match(installer, /isFashion \? \[\] : preset\.promoBanners/);
+  assert.match(installer, /isFashion (\|\| isCatalogue )?\? \[\] : preset\.promoBanners/);
   assert.match(read("src/components/theme/ThemeProductCardAdapter.tsx"), /case "lookbook":/);
   assert.match(read("src/app/HomeContent.tsx"), /pickLayout\(section\.config\.layout, PRODUCT_GRID_LAYOUTS\)/);
   const actions = read("src/app/(superadmin)/superadmin/(protected)/actions.ts");
-  assert.match(actions, /isStorefrontLayoutKey\(input\.storefrontLayout\) \? input\.storefrontLayout : "standard"/);
+  assert.match(actions, /isStorefrontLayoutKey\(input\.storefrontLayout\)\s*\?\s*input\.storefrontLayout\s*:\s*"standard"/);
+  // Catalogue websites always get the catalogue homepage, whatever layout was picked.
+  assert.match(actions, /input\.storeMode === "catalogue"\s*\?\s*"catalogue"/);
   const wizard = read("src/app/(superadmin)/superadmin/(protected)/StoreCreationWizard.tsx");
   assert.match(wizard, /storefrontLayout,/);
+});
+
+test("catalogue website content: every machine has photos, specs and a category; sections are valid", async () => {
+  const cat = await import("../src/lib/themes/catalogue-homepage");
+  assert.ok(cat.CATALOGUE_PRODUCTS.length >= 8);
+  for (const p of cat.CATALOGUE_PRODUCTS) {
+    assert.ok(p.images.length >= 1 && p.images.every((u) => /^https:\/\/images\.pexels\.com\//.test(u)), `${p.name} photos`);
+    assert.ok(p.specs.length >= 2, `${p.name} specs`);
+    assert.ok(cat.CATALOGUE_CATEGORIES[p.categoryIndex], `${p.name} category`);
+  }
+  const sections = cat.catalogueHomepageSections(cat.CATALOGUE_CATEGORIES.map((c) => ({ name: c.name, slug: c.slug, image: c.image })));
+  assert.ok(sections.length >= 4);
+  for (const s of sections) assert.ok(s.type in SECTION_META, `known section type ${s.type}`);
 });

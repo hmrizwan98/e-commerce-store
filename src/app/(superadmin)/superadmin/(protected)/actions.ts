@@ -15,6 +15,8 @@ import { getWelcomeEmailService } from "@/lib/email";
 import { logStoreActivity } from "@/lib/firebase/repositories/store-activity-logs";
 import { installDefaultTheme } from "@/lib/firebase/services/theme-installer";
 import { isStorefrontLayoutKey } from "@/lib/themes/fashion-homepage";
+import { isStoreMode } from "@/lib/store-mode/store-mode";
+import { invalidateStoreCache, invalidateAdminCache } from "@/lib/cache/cache-tags";
 import { themeConfigForClone } from "@/lib/theme/theme-safety";
 import { provisionCloudinaryMetadata } from "@/lib/firebase/services/cloudinary-provisioner";
 import { provisionDeploymentMetadata } from "@/lib/firebase/services/deployment-provisioner";
@@ -39,7 +41,7 @@ import {
   type PlatformEmailSettings,
 } from "@/lib/firebase/repositories/platform-settings";
 import { CURRENCY_OPTIONS } from "@/lib/constants/location-options";
-import type { StoreStatus } from "@/types/store";
+import type { StoreMode, StoreStatus } from "@/types/store";
 
 const HOSTNAME_PATTERN = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
 
@@ -92,6 +94,8 @@ export interface StoreFormInput {
   adminTheme?: string;
   /** Starting homepage: "standard" (default) or "fashion" (image-led). Header/footer are the same. */
   storefrontLayout?: string;
+  /** "ecommerce" (default, cart + checkout) or "catalogue" (showcase website, Enquire instead of cart). */
+  storeMode?: string;
 }
 
 export type CreateStoreResult =
@@ -344,6 +348,7 @@ export async function createStore(input: StoreFormInput): Promise<CreateStoreRes
             notes: input.notes,
             expiryDate: input.expiryDate,
             adminTheme: input.adminTheme || "indigo",
+            storeMode: isStoreMode(input.storeMode) ? input.storeMode : "ecommerce",
           },
         },
         stage
@@ -390,7 +395,14 @@ export async function createStore(input: StoreFormInput): Promise<CreateStoreRes
       // Synchronously install default theme & seed data so storefront is 100% populated on day one
       await installDefaultTheme(
         storeDocRef,
-        { homepageLayout: isStorefrontLayoutKey(input.storefrontLayout) ? input.storefrontLayout : "standard" },
+        {
+          homepageLayout:
+            input.storeMode === "catalogue"
+              ? "catalogue"
+              : isStorefrontLayoutKey(input.storefrontLayout)
+              ? input.storefrontLayout
+              : "standard",
+        },
         stage
       );
       stage("THEME_INSTALL_FINISHED", { storeId });
@@ -504,6 +516,8 @@ export async function cloneStore(sourceStoreId: string, input: CloneStoreInput):
       email: input.email,
       ownerName: input.ownerName,
       status: "active",
+      // A clone of a catalogue website is a catalogue website too.
+      ...(source.storeMode === "catalogue" ? { extra: { storeMode: "catalogue" } } : {}),
     },
     () => {}
   );
@@ -800,6 +814,19 @@ export async function toggleStoreAssistant(id: string, enabled: boolean): Promis
   });
   revalidateStoreList();
   await logStoreActivity(id, "updated", decoded.uid, { assistantEnabled: String(enabled) });
+}
+
+/** Online store <-> catalogue website. Only the setting changes - products, orders and settings
+ * stay. Clears the store's caches so the website and admin panel switch at once. */
+export async function setStoreMode(id: string, mode: StoreMode): Promise<void> {
+  const decoded = await requireSuperAdmin();
+  await enforceRateLimit(decoded.uid);
+  if (!isStoreMode(mode)) throw new Error("Unknown store type.");
+  await adminDb().collection(COLLECTION).doc(id).update({ storeMode: mode, updatedAt: FieldValue.serverTimestamp() });
+  invalidateStoreCache(id);
+  invalidateAdminCache(id);
+  revalidateStoreList();
+  await logStoreActivity(id, "updated", decoded.uid, { storeMode: mode });
 }
 
 export async function setStoreStatus(id: string, status: StoreStatus): Promise<void> {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsCatalogue } from "@/lib/store-mode/StoreModeContext";
 import NativeSelect from "@/components/ui/NativeSelect";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -196,6 +197,8 @@ export interface CustomizeShellProps {
 }
 
 export default function CustomizeShell({ initialDraft, homepage, navigation, sectionsSync }: CustomizeShellProps) {
+  // Catalogue website: there is no cart or checkout to design.
+  const isCatalogue = useIsCatalogue();
   const [editorMode, setEditorMode] = useState<"sections" | "global">("sections");
   const [activeGlobalTab, setActiveGlobalTab] = useState<GlobalSettingsTabKey | null>(null);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
@@ -867,7 +870,7 @@ export default function CustomizeShell({ initialDraft, homepage, navigation, sec
             onChange={(e) => handleSurfaceChange(e.target.value as PreviewSurfaceKey)}
             className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 cursor-pointer focus:outline-none"
           >
-            {PREVIEW_SURFACES.map((s) => (
+            {PREVIEW_SURFACES.filter((s) => !(isCatalogue && s.key === "cart")).map((s) => (
               <option key={s.key} value={s.key}>
                 {s.label}
               </option>
@@ -1534,7 +1537,7 @@ export default function CustomizeShell({ initialDraft, homepage, navigation, sec
               ) : (
                 /* Category Menu View */
                 <div className="space-y-4">
-                  {GLOBAL_TAB_GROUPS.map((group) => (
+                  {GLOBAL_TAB_GROUPS.filter((group) => !(isCatalogue && group.groupName === "Cart")).map((group) => (
                     <div key={group.groupName} className="space-y-1.5">
                       <h3 className="px-1 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
                         {group.groupName}

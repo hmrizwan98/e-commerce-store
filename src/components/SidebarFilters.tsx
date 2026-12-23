@@ -1,5 +1,6 @@
 "use client";
 
+import { useStoreMode } from "@/lib/store-mode/StoreModeContext";
 import { useFormatMoney } from "@/lib/currency/CurrencyContext";
 import React, { useState, useEffect, useMemo } from "react";
 import Checkbox from "@/shared/Checkbox/Checkbox";
@@ -107,10 +108,14 @@ const SidebarFilters = ({
   // The store's own values only (getFilterFacets) - no demo colours/sizes/categories.
   availableColors = [],
   availableSizes = [],
-  priceRange = null,
+  priceRange: priceRangeProp = null,
   showHeader = true,
   showSorting = true,
 }: SidebarFiltersProps) => {
+  // Catalogue website with prices hidden: no price filter (it would reveal the prices).
+  const { showPrices, mode } = useStoreMode();
+  const isCatalogue = mode === "catalogue";
+  const priceRange = showPrices ? priceRangeProp : null;
   const formatMoney = useFormatMoney();
   const { filters, applyFilters, clearAll } = useFilterParams();
 
@@ -444,14 +449,15 @@ const SidebarFilters = ({
         {hasPrice && renderTabsPriceRange()}
         {showSorting && renderTabsSortOrder()}
         {DATA_sizes.length > 0 && renderTabsSize()}
-        <div className="py-3">
+        {/* Catalogue websites have no discounts/sales - hide the On Sale switch there. */}
+        {!isCatalogue && <div className="py-3">
           <MySwitch
             label="On Sale Only"
             desc="Discounted items"
             enabled={isOnSale}
             onChange={handleChangeOnSale}
           />
-        </div>
+        </div>}
         {DATA_colors.length > 0 && renderTabsColor()}
       </div>
     </div>

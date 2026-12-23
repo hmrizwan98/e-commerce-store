@@ -8,6 +8,10 @@ import { getCustomerCount } from "@/lib/firebase/repositories/customers";
 import { getGeneralSettings } from "@/lib/firebase/repositories/site-settings";
 import { formatMoney } from "@/lib/currency/format";
 import { getCurrentTenant } from "@/lib/tenant/current";
+import { isCatalogueStore } from "@/lib/store-mode/store-mode";
+import { getUnreadContactCount } from "@/lib/firebase/repositories/contact-submissions";
+import { adminDb } from "@/lib/firebase/admin";
+import CatalogueDashboard from "./CatalogueDashboard";
 import {
   CurrencyDollarIcon,
   ShoppingBagIcon,
@@ -36,6 +40,30 @@ const countCollection = adminCached("dashboardCount", async (name: string) => {
 });
 
 export default async function AdminDashboardPage() {
+  // Catalogue website: no sales, orders, customers or stock - only what's on the website and the
+  // enquiries waiting. None of the order queries below run (no extra reads).
+  const currentTenant = await getCurrentTenant();
+  if (isCatalogueStore(currentTenant)) {
+    const [productCount, categoryCount, brandCount, general, unreadMessages] = await Promise.all([
+      countCollection("products"),
+      countCollection("categories"),
+      countCollection("brands"),
+      getGeneralSettings(),
+      getUnreadContactCount(adminDb(), currentTenant!.id).catch(() => 0),
+    ]);
+    const hourNow = new Date().getHours();
+    return (
+      <CatalogueDashboard
+        storeName={general.storeName || currentTenant?.brandName || currentTenant?.name || "Store Owner"}
+        greeting={hourNow < 12 ? "Good Morning" : hourNow < 18 ? "Good Afternoon" : "Good Evening"}
+        productCount={productCount}
+        categoryCount={categoryCount}
+        brandCount={brandCount}
+        unreadMessages={unreadMessages}
+      />
+    );
+  }
+
   const [
     productCount,
     categoryCount,
