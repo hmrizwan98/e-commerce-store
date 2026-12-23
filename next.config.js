@@ -51,6 +51,10 @@ const nextConfig = {
     ];
   },
   images: {
+    // Images are resized by Cloudinary / Pexels, not Vercel Image Optimization (Hobby quota:
+    // 5,000 transformations a month). See src/lib/images/loader.ts.
+    loader: "custom",
+    loaderFile: "./src/lib/images/loader.ts",
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2592000,
     remotePatterns: [

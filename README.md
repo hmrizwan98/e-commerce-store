@@ -3969,3 +3969,19 @@ showcase site with products and an Enquire button but no cart. Same data model, 
 - No new environment variables.
 - Tests: `scripts/test-tenant-isolation-emulator.ts` (orders refused for catalogue stores),
   `scripts/test-editorial-sections.ts` (catalogue content), `scripts/test-store-assistant.ts`.
+
+### Images: no Vercel Image Optimization (Dec 2026)
+Vercel Hobby allows 5,000 image transformations a month, and every image × width × format
+counts. Images are now resized by their own host instead, via a global `next/image` loader
+(`next.config.js` → `images.loader: "custom"`, file `src/lib/images/loader.ts`):
+- **Our Cloudinary images** (`NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`): Cloudinary resizes them to one
+  of 3 widths (400 / 800 / 1600), WebP, `q_auto`, never upscaled (`c_limit`). Border trim is kept
+  when the URL asked for it. Each image costs at most 3 Cloudinary transformations, once (derived
+  images are cached). Cloudinary free plan: 25 credits a month (1 credit = 1,000 transformations
+  or 1 GB bandwidth).
+- **Pexels / Unsplash demo photos:** their own free resizing (`?w=`).
+- **Everything else** (local files, SVG logos, images from other sites): served as-is.
+- Uploads were already compressed before saving (browser + sharp), unchanged.
+- No data changes; image URLs in the database stay the same. No new environment variables.
+- Test: `npx tsx --test scripts/test-image-loader.ts`.
+- To go back to Vercel optimization, remove `loader`/`loaderFile` from `next.config.js`.
